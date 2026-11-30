@@ -4,108 +4,135 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joseph Hagerty — Data Science &amp; Machine Learning Leader</title>
-<meta name="description" content="Data science and machine learning leader working in electric and gas utilities, power markets, grid analytics and DER integration.">
+<meta name="description" content="Data science and machine learning leader working across electric and gas utilities, power markets, grid analytics, and DER integration.">
+<meta name="author" content="Joseph Hagerty">
+<link rel="canonical" href="https://joe-hagerty-dsml.github.io/">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="Joseph Hagerty — Data Science &amp; Machine Learning Leader">
+<meta property="og:description" content="Forecasting, optimization, and risk modeling across power markets, grid operations, and utility asset management.">
+<meta property="og:url" content="https://joe-hagerty-dsml.github.io/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
 <style>
   :root{
-    --bg:#ffffff; --surface:#f6f7f9; --ink:#1b1f24; --muted:#5b6672;
-    --accent:#1f3864; --line:#dde2e8; --chip:#eef1f6;
-    --maxw:860px;
+    --bg:#ffffff; --surface:#f7f8fa; --ink:#1b1f24; --muted:#5a6572;
+    --accent:#1f3864; --line:#dfe4ea; --chip:#eef1f6; --maxw:880px;
   }
   @media (prefers-color-scheme: dark){
-    :root{ --bg:#0f1319; --surface:#161b23; --ink:#e7ecf2; --muted:#9aa6b4;
-           --accent:#8fb0e8; --line:#242c37; --chip:#1b222c; }
+    :root{ --bg:#0f1319; --surface:#161b23; --ink:#e8edf3; --muted:#99a5b3;
+           --accent:#8fb0e8; --line:#232b36; --chip:#1a212b; }
   }
   *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
   body{margin:0;background:var(--bg);color:var(--ink);
        font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-       -webkit-font-smoothing:antialiased}
-  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
-  header{padding:64px 0 32px;border-bottom:2px solid var(--accent)}
-  h1{margin:0;font-size:clamp(2rem,5vw,2.9rem);line-height:1.1;letter-spacing:-.02em;color:var(--accent)}
-  .tagline{margin:14px 0 0;font-size:clamp(.95rem,2.2vw,1.08rem);color:var(--muted);font-weight:500}
-  .meta{margin:18px 0 0;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:.92rem}
-  .meta a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent}
-  .meta a:hover{border-bottom-color:var(--accent)}
-  section{padding:38px 0;border-bottom:1px solid var(--line)}
-  section:last-of-type{border-bottom:0}
-  h2{margin:0 0 18px;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+       -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px}
+  a{color:var(--accent)}
+  nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);
+      backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;gap:22px;flex-wrap:wrap;align-items:center;padding-top:12px;padding-bottom:12px;
+            font-size:.86rem;letter-spacing:.04em}
+  nav a{text-decoration:none;color:var(--muted)}
+  nav a:hover,nav a:focus{color:var(--accent)}
+  nav .nm{font-weight:700;color:var(--ink);margin-right:auto}
+  header{padding:60px 0 34px}
+  h1{margin:0;font-size:clamp(2.1rem,5.4vw,3rem);line-height:1.08;letter-spacing:-.022em;color:var(--accent)}
+  .tagline{margin:16px 0 0;font-size:clamp(.98rem,2.2vw,1.1rem);color:var(--muted);font-weight:500;max-width:62ch}
+  .actions{margin:24px 0 0;display:flex;flex-wrap:wrap;gap:10px}
+  .btn{display:inline-block;padding:9px 16px;border-radius:8px;font-size:.9rem;text-decoration:none;
+       border:1px solid var(--line);color:var(--ink);background:var(--surface)}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  @media (prefers-color-scheme: dark){ .btn.primary{color:#0f1319} }
+  section{padding:40px 0;border-top:1px solid var(--line)}
+  h2{margin:0 0 20px;font-size:.8rem;letter-spacing:.15em;text-transform:uppercase;color:var(--accent)}
   h3{margin:0;font-size:1.05rem}
   p{margin:0 0 14px}
-  .lede{font-size:1.06rem}
+  .lede{font-size:1.07rem;max-width:68ch}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:14px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:18px 20px}
+  .card h3{color:var(--accent);font-size:1rem;margin-bottom:7px}
+  .card p{margin:0;font-size:.94rem;color:var(--muted)}
   .job{margin:0 0 26px}
   .job:last-child{margin-bottom:0}
-  .job-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
+  .job-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;align-items:baseline}
   .role{color:var(--muted);font-size:.95rem;margin:2px 0 8px}
-  .when{color:var(--muted);font-size:.88rem;white-space:nowrap}
+  .when{color:var(--muted);font-size:.87rem;white-space:nowrap}
   ul{margin:8px 0 0;padding-left:20px}
-  li{margin:0 0 7px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 14px}
-  .card h3{color:var(--accent);font-size:1rem;margin-bottom:6px}
-  .card p{margin:0;font-size:.95rem;color:var(--muted)}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
-  .chip{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.84rem;color:var(--muted)}
-  .skillrow{margin:0 0 12px;font-size:.95rem}
-  .skillrow b{color:var(--accent);display:block;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
-  .award{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
-  footer{padding:34px 0 60px;color:var(--muted);font-size:.88rem}
-  footer a{color:var(--accent)}
+  li{margin:0 0 7px;max-width:72ch}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+  .chip{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.83rem;color:var(--muted)}
+  .skillrow{margin:0 0 13px;font-size:.95rem;max-width:72ch}
+  .skillrow b{color:var(--accent);display:block;font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;margin-bottom:3px}
+  .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;align-items:baseline;margin:0 0 6px}
+  .note{color:var(--muted);font-size:.94rem;margin:2px 0 16px;max-width:72ch}
+  footer{padding:34px 0 64px;color:var(--muted);font-size:.89rem;border-top:1px solid var(--line)}
+  @media print{
+    nav,.actions{display:none} body{font-size:11pt} section{padding:14px 0} .card{break-inside:avoid}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+
+<nav><div class="wrap">
+  <a class="nm" href="#top">Joseph Hagerty</a>
+  <a href="#work">Work</a>
+  <a href="#experience">Experience</a>
+  <a href="#awards">Awards</a>
+  <a href="#toolkit">Toolkit</a>
+  <a href="#contact">Contact</a>
+</div></nav>
+
+<div class="wrap" id="top">
 
 <header>
   <h1>Joseph Hagerty</h1>
-  <p class="tagline">Data Science &amp; Machine Learning Leader — Electric &amp; Gas Utilities · Power Markets · Grid Analytics · DERMS &amp; Inverter-Based Resources</p>
-  <p class="meta">
-    <span>Traverse City, Michigan</span>
-    <a href="https://www.linkedin.com/in/joe-hagerty-dsml">LinkedIn</a>
-    <a href="https://github.com/raptorx-dev-1">GitHub</a>
-    <a href="mailto:joe.hagerty12@gmail.com">Email</a>
-  </p>
+  <p class="tagline">Data science and machine learning leader — electric &amp; gas utilities, power markets, grid analytics, and DER integration.</p>
+  <div class="actions">
+    <a class="btn primary" href="joseph-hagerty-cv.pdf">Curriculum vitae (PDF)</a>
+    <a class="btn" href="https://www.linkedin.com/in/joe-hagerty-dsml">LinkedIn</a>
+    <a class="btn" href="mailto:joe.hagerty12@gmail.com">Email</a>
+  </div>
 </header>
 
-<section>
+<section id="about">
   <h2>About</h2>
-  <p class="lede">I lead the enterprise data science and machine learning function at PPL Corporation — 11 data scientists and ML engineers building forecasting, optimization, and risk models across power markets, grid operations, and utility asset management — and serve concurrently as the enterprise principal AI architecture lead.</p>
-  <p>My work sits where quantitative modeling meets production engineering: price and load forecasting, stochastic optimization, Bayesian and state-space methods, paired with the MLOps and platform architecture that move models out of notebooks and into systems the business actually runs on.</p>
+  <p class="lede">I lead the enterprise data science and machine learning function at PPL Corporation — a team of 11 data scientists and ML engineers building forecasting, optimization, and risk models across power markets, grid operations, and utility asset management — and serve as the enterprise principal AI architecture lead.</p>
+  <p class="note">My work sits where quantitative modeling meets production engineering: price and load forecasting, stochastic optimization, Bayesian and state-space methods, paired with the MLOps and platform architecture that move models out of notebooks and into systems the business runs on.</p>
 </section>
 
-<section>
-  <h2>Selected Work</h2>
-
-  <div class="card">
-    <h3>Power markets &amp; price forecasting</h3>
-    <p>Load-following forward contract models for PPL Electric Utilities' power procurement team — mean-reverting jump-diffusion price processes, HJM forward curve dynamics, and regime-switching ARIMA load forecasts with stochastic simulation to allocate load acquisition in the day-ahead PJM market.</p>
-  </div>
-
-  <div class="card">
-    <h3>Load &amp; demand forecasting</h3>
-    <p>Electric and gas load forecasts and capacity plans for every operating company using spatio-temporal autoregressive models and convolutional LSTMs, feeding regulatory filings and system reliability planning.</p>
-  </div>
-
-  <div class="card">
-    <h3>Asset performance &amp; predictive maintenance</h3>
-    <p>Remaining Useful Life and failure-risk models across transformers, regulators, capacitor banks, relays, switches, bushings and wood poles using Hierarchical Panel VARX, Bayesian survival analysis, Kalman filters, and changepoint detection.</p>
-  </div>
-
-  <div class="card">
-    <h3>DER integration &amp; Volt/VAR optimization</h3>
-    <p>Voltage and reactive-power optimization on high-DER-penetration circuits — stochastic load profiling, Kalman filters, and topology-aware optimization integrated with DERMS platforms, improving visibility into inverter-based capacity on distribution circuits.</p>
-  </div>
-
-  <div class="card">
-    <h3>Enterprise AI platform</h3>
-    <p>Architecture and build-out of the enterprise AI platform on Azure AI Foundry and Databricks, with a centralized model gateway fronted by Azure API Management standardizing model access, authentication, throttling and usage monitoring across the business.</p>
-  </div>
-
-  <div class="card">
-    <h3>Hazard &amp; climate risk modeling</h3>
-    <p>Physics-based and probabilistic models — spatio-temporal Gaussian processes, Extreme Value Theory — quantifying fire, corrosion, lightning, ice accretion, flooding and avian hazards from climatological, meteorological and topographical data for long-term resiliency planning.</p>
+<section id="work">
+  <h2>Selected work</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Power markets &amp; price forecasting</h3>
+      <p>Load-following forward contract models for power procurement — mean-reverting jump-diffusion price processes, HJM forward curve dynamics, and regime-switching ARIMA load forecasts with stochastic simulation, used to allocate load acquisition in the day-ahead PJM market.</p>
+    </div>
+    <div class="card">
+      <h3>Load &amp; demand forecasting</h3>
+      <p>Electric and gas load forecasts and capacity plans across operating companies using spatio-temporal autoregressive models and convolutional LSTMs, supporting regulatory filings and system reliability planning.</p>
+    </div>
+    <div class="card">
+      <h3>Asset performance &amp; predictive maintenance</h3>
+      <p>Remaining Useful Life and failure-risk models across transformers, regulators, capacitor banks, relays, switches, bushings, and wood poles using Hierarchical Panel VARX, Bayesian survival analysis, Kalman filters, and changepoint detection.</p>
+    </div>
+    <div class="card">
+      <h3>DER integration &amp; Volt/VAR optimization</h3>
+      <p>Voltage and reactive-power optimization on high-DER-penetration circuits — stochastic load profiling, Kalman filters, and topology-aware optimization integrated with DERMS platforms, improving visibility into inverter-based capacity on distribution circuits.</p>
+    </div>
+    <div class="card">
+      <h3>Enterprise AI platform</h3>
+      <p>Architecture and build-out of an enterprise AI platform on Azure AI Foundry and Databricks, with a centralized model gateway fronted by Azure API Management standardizing model access, authentication, throttling, and usage monitoring.</p>
+    </div>
+    <div class="card">
+      <h3>Hazard &amp; climate risk modeling</h3>
+      <p>Physics-based and probabilistic models — spatio-temporal Gaussian processes and Extreme Value Theory — quantifying fire, corrosion, lightning, ice accretion, flooding, and avian hazards for long-term resiliency planning.</p>
+    </div>
   </div>
 </section>
 
-<section>
+<section id="experience">
   <h2>Experience</h2>
 
   <div class="job">
@@ -113,9 +140,9 @@
     <p class="role">Manager, Data Science &amp; Machine Learning · Enterprise Principal AI Architecture Lead</p>
     <ul>
       <li>Lead a function of 11 data scientists and ML engineers across three operating companies.</li>
-      <li>Define enterprise ML and AI strategy and the use-case portfolio with Engineering, Grid Operations, AMI/ADMS/OMS, Vegetation Management and Power Procurement.</li>
-      <li>Led design and capitalization of a Common Data Layer delivering $2.3M in annual O&amp;M savings, with an estimated $12.6M in additional capital value.</li>
-      <li>Architected the MLOps practice on Azure ML, Databricks and Azure DevOps — model registry, CI/CD, reproducible experimentation, Databricks Asset Bundles.</li>
+      <li>Own enterprise ML and AI strategy and shape the use case portfolio with leaders in Engineering, Grid Operations, Field Operations, AMI/ADMS/OMS, Vegetation Management, and Power Procurement.</li>
+      <li>Set AI platform architecture on Azure AI Foundry and Databricks, including the model gateway governing how the business consumes models.</li>
+      <li>Architected the MLOps practice on Azure ML, Databricks, and Azure DevOps — model registry, CI/CD, reproducible experimentation, Databricks Asset Bundles.</li>
     </ul>
   </div>
 
@@ -133,7 +160,7 @@
     <p class="role">Data Scientist</p>
     <ul>
       <li>Nationwide econometric demand system — Hierarchical Panel VARX with Bayesian priors and distributed MCMC in cmdStan across all channels and postal codes.</li>
-      <li>Replaced legacy forecasting with Extended Kalman Filters, BTTF, AGCRNN and DCRNN models; built an xDeepFM recommender served via AKS.</li>
+      <li>Replaced legacy forecasting with Extended Kalman Filters, BTTF, AGCRNN, and DCRNN models; built an xDeepFM recommender served via AKS.</li>
     </ul>
   </div>
 
@@ -141,7 +168,7 @@
     <div class="job-head"><h3>Urban Science</h3><span class="when">01/2016 – 07/2018</span></div>
     <p class="role">Senior Advanced Analytics Consultant · Advanced Analytics Consultant</p>
     <ul>
-      <li>BSTS models for policy impact on EV adoption; Deep Kalman Filters and structured inference networks for high-resolution vehicle demand.</li>
+      <li>BSTS models for policy impact on EV adoption; Deep Kalman Filters and structured inference networks for high-resolution vehicle demand modeling.</li>
     </ul>
   </div>
 
@@ -157,24 +184,24 @@
     <div class="job-head"><h3>Black Pine Engineering</h3><span class="when">11/2012 – 04/2014</span></div>
     <p class="role">Econometric Analyst</p>
     <ul>
-      <li>Economic analysis for a geothermal and desalination manufacturing startup; national clean energy competition finalist and winner.</li>
+      <li>Economic analysis for a geothermal and desalination manufacturing startup; national clean energy competition winner and finalist.</li>
     </ul>
   </div>
 </section>
 
-<section>
+<section id="awards">
   <h2>Awards</h2>
-  <p class="award"><span><b>AEIC President's Award</b> — Automated Distribution Coordination, PPL Corporation</span> <span class="when">2026</span></p>
-  <p style="margin-top:6px;color:var(--muted);font-size:.95rem">Technical lead for the initiative, which automated distribution protection settings coordination. AEIC's highest honor, selected from fifty blind-reviewed nominations across member utilities.</p>
+  <div class="row"><span><b>AEIC President's Award</b> — Automated Distribution Coordination, PPL Corporation</span><span class="when">2026</span></div>
+  <p class="note">Technical lead for the initiative, which automated distribution protection settings coordination. AEIC's highest honor, selected by member executives from fifty blind-reviewed nominations across member utilities.</p>
 </section>
 
-<section>
+<section id="education">
   <h2>Education</h2>
-  <p class="award"><span><b>M.S. Data Science</b> — Michigan State University</span> <span class="when">2015</span></p>
-  <p class="award"><span><b>B.S. Economics (Econometrics)</b> — Michigan State University</span> <span class="when">2012</span></p>
+  <div class="row"><span><b>M.S. Data Science</b> — Michigan State University</span><span class="when">2015</span></div>
+  <div class="row"><span><b>B.S. Economics (Econometrics)</b> — Michigan State University</span><span class="when">2012</span></div>
 </section>
 
-<section>
+<section id="toolkit">
   <h2>Toolkit</h2>
   <div class="chips">
     <span class="chip">Python</span><span class="chip">R</span><span class="chip">SQL</span><span class="chip">C++</span>
@@ -183,14 +210,34 @@
   </div>
   <p class="skillrow"><b>Methods</b>Kalman filters · Hierarchical Panel VARX · spatio-temporal Gaussian processes · Extreme Value Theory · Bayesian survival analysis · changepoint detection · Markov switching · MILP/LP and stochastic optimization · jump-diffusion price models · HJM forward curves</p>
   <p class="skillrow"><b>Geospatial &amp; Earth observation</b>LiDAR · SAR · Sentinel · MODIS · PostGIS · ArcGIS · QGIS</p>
-  <p class="skillrow"><b>HPC</b>CUDA · OpenMP · MPI · Nsight · TensorRT · SLURM — certified through NVIDIA DLI, Barcelona Supercomputing Center, Université Paris-Saclay, NCSA and LRZ</p>
+  <p class="skillrow"><b>High-performance computing</b>CUDA · OpenMP · MPI · Nsight · TensorRT · SLURM — certified through NVIDIA DLI, Barcelona Supercomputing Center, Université Paris-Saclay, NCSA, and LRZ</p>
 </section>
 
-<footer class="wrap">
-  <p>IEEE · EPRI · SIAM member · Climate Change AI contributor · Guest lecturer, University of Michigan and Johns Hopkins</p>
-  <p><a href="mailto:joe.hagerty12@gmail.com">joe.hagerty12@gmail.com</a></p>
+<section id="contact">
+  <h2>Contact</h2>
+  <p class="note">Open to conversations about data science leadership in energy — utilities, power markets, grid analytics, and DER.</p>
+  <div class="actions">
+    <a class="btn primary" href="mailto:joe.hagerty12@gmail.com">joe.hagerty12@gmail.com</a>
+    <a class="btn" href="https://www.linkedin.com/in/joe-hagerty-dsml">LinkedIn</a>
+    <a class="btn" href="joseph-hagerty-cv.pdf">Download CV</a>
+  </div>
+</section>
+
+<footer>
+  <p>IEEE · EPRI · SIAM member · Climate Change AI contributor · Guest lecturer, University of Michigan and Johns Hopkins · MSU SPARTA Initiative founder</p>
+  <p>Traverse City, Michigan</p>
 </footer>
 
 </div>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Joseph Hagerty",
+ "jobTitle":"Manager, Data Science & Machine Learning",
+ "worksFor":{"@type":"Organization","name":"PPL Corporation"},
+ "address":{"@type":"PostalAddress","addressLocality":"Traverse City","addressRegion":"MI","addressCountry":"US"},
+ "alumniOf":{"@type":"CollegeOrUniversity","name":"Michigan State University"},
+ "sameAs":["https://www.linkedin.com/in/joe-hagerty-dsml"],
+ "knowsAbout":["Power markets","Load forecasting","Machine learning","Grid analytics","DERMS","MLOps"]}
+</script>
 </body>
 </html>
