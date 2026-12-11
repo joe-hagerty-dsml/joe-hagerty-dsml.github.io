@@ -159,7 +159,7 @@ likelihood-ratio test instead and makes no symmetry assumption at all.</p>
 """
             + eq(
                 "profile-interval",
-                "The set of xi such that twice the difference between the maximised log-likelihood and the profile log-likelihood at xi is at most the chi-squared critical value with one degree of freedom.",
+                "The set of xi such that twice the difference between the maximized log-likelihood and the profile log-likelihood at xi is at most the chi-squared critical value with one degree of freedom.",
                 "md",
             )
             + fig(
@@ -549,7 +549,7 @@ physics. The bound is not achievable and that is the point of it.</p>
 """
             + eq(
                 "dispatch-lp",
-                "Maximise over charge and discharge the sum over t of price times discharge minus charge, less gamma times the sum of discharge.",
+                "Maximize over charge and discharge the sum over t of price times discharge minus charge, less gamma times the sum of discharge.",
                 "md",
             )
             + eq(
@@ -626,7 +626,7 @@ measured CRPS rather than a label.</p>
                 "interquartile range rather than end to end — the curve flattens as the forecast "
                 "approaches perfect, so a line through the endpoints describes no part of it. "
                 "This is the exchange rate between a forecasting result and a trading one, and it "
-                "is the reason CRPS is worth minimising rather than merely reporting.",
+                "is the reason CRPS is worth minimizing rather than merely reporting.",
             )
             + """
 <h3>Settling where the asset actually is</h3>
@@ -658,7 +658,7 @@ the relationship and is not a forecast. So the last step is to run
 report the same capture rate.</p>
 
 <p>I expected the perturbed-truth ensemble to be an upper bound: unbiased, correctly
-centred, with none of the structure a real model has to learn. It is not, and the margin
+centered, with none of the structure a real model has to learn. It is not, and the margin
 is not small.</p>
 """
             + fig(
@@ -760,6 +760,90 @@ the clipping in a way that is not obvious until you run it.</p>
                 "is not: the tax-credit constraint costs more where the spill is smaller. The "
                 "credit is cheapest to keep exactly where the project is most over-built, because "
                 "there the battery has plenty to charge from without touching the grid.",
+            ),
+        ),
+        Section(
+            "Generation",
+            "What a generation forecast is worth, and what it is not",
+            """
+<p>That co-located study takes the plant's output as given, which leaves the obvious
+question unasked: what would a <em>better</em> generation forecast be worth? It is the
+same question the price study answers, and it turned out to be a harder one, because a
+price forecast is consumed as an ordering and a generation forecast is consumed as a
+quantity. If the plan says charge nine megawatts from the plant's own output and seven
+show up, the schedule is not merely suboptimal. It is infeasible, and something has to
+give.</p>
+
+<p>What gives is modeled rather than assumed away. Charging is capped at what arrived,
+discharge is capped at what is actually in the battery, and an hour that undercharged
+leaves every later hour of the commitment short — which is how a missed morning costs an
+evening peak. Nothing re-optimizes to recover it, because the point is to price the
+forecast, not to price a smarter intraday desk.</p>
+
+<p>Then the data refused to cooperate, in a way worth more than the study.</p>
+"""
+            + fig(
+                "arb/caiso-generation-value",
+                "Left: CAISO's day-ahead renewable forecast exceeds metered NP15 solar by "
+                "551 MW averaged across the middle of the day and by nothing at night. That "
+                "shape is not forecast error. It is economic curtailment — the operator "
+                "forecasts an available resource and meters a dispatch decision, and on a "
+                "sunny California afternoon those differ by half a gigawatt. Wind, flat at "
+                "−22 MW all day, is the one series here that can honestly be scored, so "
+                "everything to its right uses it.",
+            )
+            + note(
+                "The metric is load-bearing, not cosmetic",
+                "<p>Selling the plant's output at the market price is most of the money, "
+                "and it happens whether the battery is scheduled well or badly. So capture "
+                "of total revenue lands between 96.4% and 97.8% for every forecast I tried "
+                "— it cannot tell them apart at all.</p><p>Capture of the <em>uplift</em>, "
+                "the dollars the storage added over the plant alone, spreads from 34% to "
+                "60% across the same three forecasts. Reporting the first number would not "
+                "be wrong exactly. It would just be useless, and it would look "
+                "flattering.</p>",
+            )
+            + """
+<h3>One configuration is not a result</h3>
+
+<p>The wiring I set out to test was <a href="firm.html"><code>firm</code></a>'s: reconcile
+an incoherent set of forecasts across a temporal hierarchy — twenty-four hours, six
+four-hour blocks, the day — so that the day's energy total and the shape that spends it
+finally agree, then dispatch against the result. Coherence ought to matter here more than
+anywhere, because an infeasible plan is exactly what the settlement punishes.</p>
+
+<p>At the first project configuration I ran it gained 3.1 capture points. That number was
+ready to publish. Across twelve configurations it gains a mean of <b>−1.9</b>, six of
+twelve positive, spanning −12.6 to +3.4 — and the sign of that mean flipped when I
+changed an unrelated modeling choice. It is a null result, and the sweep is the only
+reason I know that.</p>
+"""
+            + table(
+                ["forecast", "CRPS, MW", "uplift capture", "gained over the climatology"],
+                [
+                    ["rolling climatology", "14.62", "34.7%", "—"],
+                    ["reconciled, MinT shrink", "18.69", "34.1%", "−1.9 pts, 6 of 12"],
+                    ["CAISO day-ahead", "6.03", "60.3%", "+21.6 pts, 12 of 12"],
+                ],
+            )
+            + """
+<p>What the same sweep did find is one-directional and large. CAISO's own day-ahead
+forecast, with numerical weather prediction behind it, beats a rolling climatology by
+<b>21.6 capture points in every one of the twelve configurations</b>, from +13.1 to
++28.8. So the exchange rate between forecast skill and dispatch dollars is real, and on
+this project it is worth about a fifth of the battery's entire upside. It is simply not
+something reconciliation buys.</p>
+"""
+            + note(
+                "Why a null result is on the page",
+                "<p>Because the alternative was publishing the 3.1. I had the figure, the "
+                "caption and the argument for why coherence should pay — a plan that "
+                "promises more energy than the day delivers is infeasible, and feasibility "
+                "is invisible to a metric computed hour by hour. The argument is still "
+                "good. The effect is not there at 151 days of one fleet.</p><p>Reconciled "
+                "forecasts also cost about four points of CRPS here, so this is not a case "
+                "of an accuracy metric missing something the dollars caught. Both say the "
+                "same thing, and the thing they say is no.</p>",
             ),
         ),
         Section(
@@ -1012,7 +1096,7 @@ measurement error divided by a very small slope.</p>
                 "<p>No amount of filtering recovers information the measurement does "
                 "not contain. The charge-discharge hysteresis half-width is 18 mV, a "
                 "fifth of the entire 87 mV plateau rise, so which direction the battery "
-                "last moved shifts the implied state of charge further than travelling a "
+                "last moved shifts the implied state of charge further than traveling a "
                 "long way along the plateau does.</p>",
             )
             + """
@@ -1546,7 +1630,7 @@ tends back toward circular and is not.</p>
                 "hzrd/galloping-nonmonotone",
                 "Because W·e^(−W/2) peaks at W = 2, the derivative of hazard with respect to ice "
                 "load changes sign there, and the rime curve stays flat at the top of the left "
-                "panel because an eccentricity near zero cannot destabilise anything however much "
+                "panel because an eccentricity near zero cannot destabilize anything however much "
                 "of it accumulates. The crosswind term is a band rather than a threshold, so the "
                 "wind derivative flips as well. No other model here has two sign changes in its "
                 "own partial derivatives.",
@@ -1564,7 +1648,7 @@ conductors only inside a band of roughly one to seven meters per second.</p>
             )
             + fig(
                 "hzrd/wind-fatigue-band",
-                "Above the band the flow goes turbulent and the organised shedding that drives the "
+                "Above the band the flow goes turbulent and the organized shedding that drives the "
                 "resonance breaks down, which is why a storm contributes nothing and why rough "
                 "terrain is protective rather than hazardous. The right panel is the distinction "
                 "that matters: shedding frequency climbs without limit, and the cycles that "
@@ -1834,7 +1918,7 @@ question being asked.</p>
             )
             + """
 <p>Then there is dependence, which is the part most portfolios get wrong in the direction
-that flatters them. Assets a few kilometres apart fail in the same storm. Treating them
+that flatters them. Assets a few kilometers apart fail in the same storm. Treating them
 as independent leaves expected loss exactly where it was and understates the tail badly,
 because independence is precisely the assumption that bad things do not coincide.</p>
 """
