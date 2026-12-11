@@ -1065,10 +1065,39 @@ is what ranking assets needs and what a cell index cannot provide, and held agai
 grid while the resolution changes it prices the roll-up instead of asserting it is
 small.</p>
 
+<h3>What a click returns</h3>
+
+<p>A readout that gives one number is spending the only place in a viewer where a reader
+gets a number rather than a color. So clicking any hexagon, structure or span opens a
+dossier on it: its own thirteen-day series, <b>its percentile against every peer at that
+step</b> — which is the form the question is actually asked in, is this one of the bad
+ones — and <b>the same place under every other model</b>, so the comparison the selector
+would otherwise make you do from memory is just there. A span high in galloping and low
+in wet snow is a different maintenance problem from one high in both.</p>
+
+<p>For a structure or a span it also shows what the grid would have handed that asset at
+the resolution on screen, and the gap. Where the gap is smaller than the byte the page
+ships the readout says <em>same</em> rather than printing a zero it cannot stand behind —
+which, at the native resolution, is what it says almost everywhere.</p>
+
+<p>That is the finding, and it makes the feature nearly unusable on its own: if the
+typical asset agrees with its cell, a reader clicking around will never find the ones
+that do not. So the readout names <b>the worst disagreement anywhere on the network at
+that step</b> and links to it. On this circuit at r8 that is span 90 — the grid says
+0.921, the span sees 0.792, a gap of 0.13 on a 0-to-1 onset scale. One click from the
+claim to the evidence.</p>
+
+<p>Two smaller things that change how it feels to use. A strip above the transport shows
+the share of cells above the floor at each step, so you can see <em>which days matter</em>
+before scrubbing through any of them. And the whole view — model, resolution, geometry,
+ramp, step, stacked or isolated, floor — is eight numbers in the URL, so a link lands on
+the state it was taken from. Playback deliberately does not write it: the step an
+animation happened to stop on is not a state anyone chose.</p>
+
 <p class="muted"><a href="../maps/space-time-cube-dark.html"><b>Open the live
 cube</b></a> — six hazard models over 3,103 cells, 179 structures and 181 spans,
-thirteen days of a real storm. Space plays it; the arrow keys step; clicking anything
-returns its history.</p>
+thirteen days of a real storm. Space plays it; the arrow keys step; <kbd>r</kbd> refits
+the view; clicking anything opens its dossier.</p>
 
 <h3>Three limits</h3>
 
@@ -1681,11 +1710,17 @@ comparison reaches <b>0.94 on a 0-to-1 galloping onset scale</b> — a cell repo
 onset that no structure inside it ever sees. That is the cost of aggregation, measured
 rather than asserted, and the viewer lets you watch it appear.</p>
 
+<p>The viewer will also find the gap for you. Click any span and it reports what the grid
+would have handed that asset at the resolution on screen — and because the typical asset
+agrees with its cell, it names the worst disagreement anywhere on the network at that
+step and links to it. At r8 on 2 December that is span 90: the grid says 0.921, the span
+sees 0.792. One click from the claim above to the span it is about.</p>
+
 <p class="muted"><a href="../maps/space-time-cube-dark.html"><b>Open the space-time
 cube</b></a> — galloping onset, wind loading, wet snow accretion, ice load, wind fatigue
 cycles and time of wetness, over 3,103 cells, 179 structures and 181 spans. Space plays
-it, the arrow keys step, and clicking any hexagon, structure or span returns that
-feature's own thirteen-day history. Also the flat interactive maps:
+it, the arrow keys step, <kbd>r</kbd> refits the view, and clicking any hexagon,
+structure or span opens its full thirteen-day dossier. Also the flat interactive maps:
 <a href="../maps/circuit-hazard-light.html">hazard grid</a> and
 <a href="../maps/circuit-risk-light.html">allocated capital</a>. These are the only pages
 on this site that fetch anything at view time, because plat's output loads deck.gl and
