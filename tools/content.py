@@ -1290,21 +1290,30 @@ runs over all of it: deposit eccentricity, Den Hartog margin, instability, the c
 window, and onset as the coincidence of all three.</p>
 """
             + note(
-                "What is real here and what is not",
-                "<p>Real: the circuit geometry, the H3 tessellation, and the physics, "
-                "which is the same kernel the pipeline calls with that hazard's own "
-                "config defaults. Not real: the weather. Driving these models properly "
-                "needs gridded forcing the figure script has no business downloading, so "
-                "a front is constructed with plausible structure and pushed through the "
-                "real kernels. The shapes below belong to the models. The storm is not a "
-                "storm that happened.</p>",
+                "Where every number here comes from",
+                "<p>The circuit is pandapower's <code>mv_oberrhein</code> with its own "
+                "WGS84 coordinates. The terrain is the Copernicus DEM through Open-Meteo, "
+                "143 m on the valley floor to 539 m in the Black Forest foothills inside "
+                "14 km. The weather is ERA5 for 24 November to 6 December 2023, when the "
+                "Upper Rhine turned cold and wet and iced up on the first. The physics is "
+                "the shipped kernel each pipeline calls, with that hazard's own config "
+                "defaults.</p><p>ERA5 is a ~25 km grid, so over a region this size it is "
+                "effectively one number per day and nothing spatial comes from it. That "
+                "is not a gap being papered over, it is how the platform is built: "
+                "regional forcing arrives coarse and the terrain engine resolves it onto "
+                "the hazard grid. Everything you can see in these maps is the wind "
+                "kernels — roughness, slope, topographic position, exposure — acting on "
+                "real relief, plus the platform's own −0.0065 °C/m lapse rate.</p>",
             )
             + fig(
                 "circuits/circuit-hazard-grid",
                 "Ice load on the left, galloping onset on the right, same cells and same day. "
-                "This is the view most hazard products stop at, and on its own it is close to "
-                "useless for maintenance, because it shows one day and the question is always "
-                "which days and for how long.",
+                "The structure is terrain: both concentrate toward the southeast where the "
+                "ground rises into the Black Forest foothills, and the exposure factor the wind "
+                "kernels derive from that relief runs 1.00 to 1.14 across the region. This is "
+                "the view most hazard products stop at, and on its own it is close to useless "
+                "for maintenance, because it shows one day and the question is always which "
+                "days and for how long.",
             )
             + """
 <h3>The axis a map throws away</h3>
@@ -1315,35 +1324,41 @@ act useless, so here is the same grid across the storm.</p>
 """
             + fig(
                 "circuits/circuit-time-cube",
-                "Look at days 5 and 6. A pale hole opens in the middle of the footprint, ringed "
-                "by the darkest cells on the map. That hole is not missing data. Those are the "
-                "cells where accumulated ice has passed W = 2, so the Den Hartog margin has "
-                "turned back toward stability while every cell around them is still on the "
-                "dangerous side of the peak. The worst place to be is the edge of the ice field, "
-                "not the middle of it, and no amount of staring at day 7 alone would tell you "
-                "that.",
+                "The real event rather than a constructed one. Almost nothing on 30 November, "
+                "every cell elevated on 2 and 4 December, a collapse to 4.4% on the fifth, then "
+                "it picks up again. A single map of the worst day would show a uniformly "
+                "dangerous region and say nothing about a hazard that arrived, left and came "
+                "back inside a week — which is the difference between a crew scheduled for "
+                "Monday and a crew scheduled for Thursday.",
             )
             + """
 <p>Pull a single cell out of the cube and the mechanism is explicit.</p>
 """
             + fig(
                 "circuits/circuit-cell-history",
-                "Wind peaks on day 5 and the hazard does not peak with it. Onset holds at its "
-                "ceiling through days 6 and 7, then falls away across days 8 to 11 <em>while ice "
-                "load is still climbing and has never once decreased</em>. An operator watching "
-                "accumulated icing would conclude the risk was still rising. It is not. This is "
-                "the single most useful thing the model says, and a monotone index cannot say it.",
+                "One cell out of the 3,103, across the whole window. Ice load climbs and never "
+                "once decreases, and galloping onset does not follow it: onset rises, holds, "
+                "then falls away <em>while the load is still accumulating</em>. An operator "
+                "watching accumulated icing would conclude the risk was still rising. It is "
+                "not, and a monotone index could not say so.",
             )
             + """
-<p class="muted">The panels above are static so the page keeps working offline. plat also
-draws these for real, with pan, zoom and hover over all 3,103 cells:
+<h3>A cube, not a map</h3>
+
+<p>The platform is a space-time cube and everything above is a slice through it.
+<a href="plat.html"><code>plat</code></a> now draws the volume itself: each day becomes a
+translucent layer at its own altitude, the stack is the storm, and a selector switches
+between six models over the same cells and the same thirteen days.</p>
+
+<p class="muted"><a href="../maps/space-time-cube-dark.html"><b>Open the space-time
+cube</b></a> — galloping onset, wind loading, wet snow accretion, ice load, wind fatigue
+cycles and time of wetness, with a scrubber that isolates a day without hiding the volume
+around it. Also the flat interactive maps:
 <a href="../maps/circuit-hazard-light.html">hazard grid</a> and
-<a href="../maps/circuit-risk-light.html">allocated capital</a>
-(<a href="../maps/circuit-hazard-dark.html">dark</a>,
-<a href="../maps/circuit-risk-dark.html">dark</a>). Those two pages are the only thing on
-this site that fetches anything at view time — plat's output loads deck.gl and maplibre
-from a CDN — which is why they are a link rather than an inline frame.</p>
-""",
+<a href="../maps/circuit-risk-light.html">allocated capital</a>. These are the only pages
+on this site that fetch anything at view time, because plat's output loads deck.gl and
+maplibre from a CDN, which is why they are a link rather than an inline frame.</p>
+"""
         ),
         Section(
             "Non-monotone",

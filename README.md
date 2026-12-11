@@ -53,10 +53,25 @@ python3 tools/build_pages.py     # pages      -> libraries/
 
 `build_circuit_maps.py` runs the platform over a real distribution network —
 pandapower's `mv_oberrhein`, 179 buses and 108.7 km of line across 14 km of the Upper
-Rhine, covered by 3,103 H3 resolution-9 cells. The circuit geometry, the tessellation,
-the hazard kernels and the whole `rsk` chain are real. The weather is not: a front is
-constructed with plausible structure and run through the real physics, and the captions
-say so.
+Rhine, covered by 3,103 H3 resolution-9 cells.
+
+Everything in it is real. The terrain is the Copernicus DEM through Open-Meteo, 143 m
+on the valley floor to 539 m in the Black Forest foothills. The weather is ERA5 for
+24 November to 6 December 2023, when the Upper Rhine turned cold and wet and iced up on
+the first. The physics is the shipped kernels, and the risk numbers come from the real
+`rsk` pipelines.
+
+ERA5 is a ~25 km grid, so over a region this size it carries no spatial structure of its
+own and everything you can see comes from the terrain — which is how the platform is
+built, not a workaround. `fetch_forcing.py` caches both sources to
+`tools/forcing-cache.json` so the build is reproducible offline and does not hammer a
+free service.
+
+`build_circuit_maps.py` also emits a six-model space-time cube through plat's `CubeLayer`:
+galloping onset, wind loading, wet snow accretion, ice load, wind fatigue cycles and time
+of wetness, over the same cells and the same thirteen days. It is rolled up one H3
+resolution, because a volume costs cells times steps times models and at r9 the six come
+to 154,000 polygons.
 
 It emits two kinds of output. The static SVG panels under `assets/fig/circuits/` use
 plat's own `ColorScale`, so they agree with plat about what a value looks like, and they

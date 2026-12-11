@@ -132,40 +132,77 @@ def cover(circuit: Circuit, res: int = H3_RES, pad: float = 0.012) -> list[str]:
 
 
 # ----------------------------------------------------------------------
-# forcing: a constructed storm, run through the shipped kernels
+# forcing: real terrain, real weather, the platform's own terrain kernels
 # ----------------------------------------------------------------------
-def storm_field(cells: list[str], n_days: int = 12, seed: int = 7):
-    """Wind and temperature per cell per day for a front crossing the region.
+def real_forcing(cells: list[str]):
+    """Per-cell wind and temperature for a real storm over real terrain.
 
-    Structure only: a track that moves west to east, wind decaying with
-    perpendicular distance from it, and a temperature dip as the front
-    passes. No observation is being reproduced.
+    The weather is ERA5 for 24 November to 6 December 2023, when the Upper
+    Rhine turned cold and wet and iced up on the first. ERA5 is a ~25 km
+    grid, so over a 14 km region it is effectively one number per day, and
+    everything spatial in the result comes from the terrain instead.
+
+    That is not a shortcut around missing data. It is the platform's own
+    design: regional forcing arrives coarse, and the resolution and wind
+    engines resolve it onto the hazard grid. Here that means the shipped
+    wind kernels - roughness, slope, topographic position, exposure - over a
+    real Copernicus DEM, and the platform's own lapse rate for temperature.
     """
-    rng = np.random.default_rng(seed)
+    import hazard_platform.hazards.wind.kernels as wk
+    from fetch_forcing import build
+
+    forcing = build(cells)
+    elev = np.asarray(forcing["elevation_m"], dtype=float)
+    daily = forcing["daily"]
+    days = daily["time"]
+    n_days, n = len(days), len(cells)
+
+    # Terrain descriptors from the DEM. Slope and topographic position come
+    # from the elevation of each cell against its H3 neighbours, which is
+    # the same k-ring the spatial framework uses.
+    index = {c: i for i, c in enumerate(cells)}
     ll = np.array([h3.cell_to_latlng(c) for c in cells])
-    lat, lon = ll[:, 0], ll[:, 1]
-    lon0, lon1 = lon.min(), lon.max()
-    span = max(lon1 - lon0, 1e-6)
+    neighbour_mean = np.empty(n)
+    slope_rad = np.empty(n)
+    for i, c in enumerate(cells):
+        ring = [index[d] for d in h3.grid_disk(c, 1) if d in index and d != c]
+        if not ring:
+            neighbour_mean[i] = elev[i]
+            slope_rad[i] = 0.0
+            continue
+        neighbour_mean[i] = elev[ring].mean()
+        # Rise over run against the neighbour centres, ~330 m apart at r9.
+        drop = np.abs(elev[i] - elev[ring]).max()
+        slope_rad[i] = np.arctan2(drop, 330.0)
 
-    wind = np.zeros((n_days, len(cells)))
-    temp = np.zeros((n_days, len(cells)))
+    tpi = elev - neighbour_mean  # positive on ridges, negative in valleys
+    position = wk.topographic_position_weight(tpi)
+    # Roughness from land cover is not in the DEM, so it is held at the
+    # open-country reference and the terrain signal comes from relief alone.
+    f_r = wk.roughness_factor(np.full(n, 0.03))
+    f_s = wk.slope_factor(slope_rad, position=position)
+    f_e = wk.exposure_factor(f_r, f_s)
+
+    LAPSE_C_PER_M = -0.0065  # hazard_platform.foundation.resolution default
+    reference_elev = float(np.median(elev))
+
+    wind = np.empty((n_days, n))
+    temp = np.empty((n_days, n))
+    precip = np.empty((n_days, n))
     for d in range(n_days):
-        # Front centre sweeps across and a little north over the window.
-        cx = lon0 - 0.35 * span + (1.7 * span) * d / max(n_days - 1, 1)
-        cy = lat.mean() + 0.02 * (d - n_days / 2) / n_days
-        dist = np.hypot((lon - cx) / span, (lat - cy) / max(np.ptp(lat), 1e-6) * 0.6)
-        peak = 26.0 * np.exp(-(((d - n_days * 0.45) / (n_days * 0.16)) ** 2))
-        wind[d] = 3.5 + peak * np.exp(-(dist**2) / 0.14) + rng.normal(0, 0.6, len(cells))
-        temp[d] = (
-            6.0
-            - 7.5 * np.exp(-(dist**2) / 0.30)
-            + 2.0 * np.sin(2 * np.pi * d / n_days)
-            + rng.normal(0, 0.35, len(cells))
+        regional = float(daily["wind_speed_10m_max"][d]) / 3.6  # km/h -> m/s
+        wind[d] = wk.terrain_adjusted_speed(np.full(n, regional), f_e)
+        temp[d] = float(daily["temperature_2m_mean"][d]) + LAPSE_C_PER_M * (
+            elev - reference_elev
         )
-    return np.clip(wind, 0.0, None), temp
+        precip[d] = float(daily["precipitation_sum"][d])
+    return {
+        "days": days, "wind": wind, "temp": temp, "precip": precip,
+        "elevation": elev, "exposure": f_e, "source": forcing["source"],
+    }
 
 
-def ice_load_field(wind, temp):
+def ice_load_field(wind, temp, precip=None):
     """Accumulated icing exposure, from the galloping model's own inputs.
 
     Deposit eccentricity is the shipped kernel. The load proxy is the
@@ -183,9 +220,12 @@ def ice_load_field(wind, temp):
         )
         for d in range(temp.shape[0])
     ])
-    # Accretion needs liquid water and a surface below freezing: strongest
-    # just below zero, absent when it is warm or very cold.
+    # Accretion needs liquid water arriving at a surface near freezing, so
+    # the opportunity is gated on real precipitation rather than inferred
+    # from temperature alone.
     opportunity = np.exp(-((temp + 1.0) ** 2) / 8.0) * (temp < 2.0)
+    if precip is not None:
+        opportunity = opportunity * np.clip(np.asarray(precip) / 2.0, 0.0, 2.0)
     load = np.cumsum(opportunity * np.clip(wind / 8.0, 0.2, 2.0), axis=0) * 0.45
     return ecc, load
 
@@ -275,7 +315,7 @@ def title(ax, text, t, size=10.5):
 # ----------------------------------------------------------------------
 # figures
 # ----------------------------------------------------------------------
-def galloping_onset(cells, wind, temp):
+def galloping_onset(cells, wind, temp, precip=None):
     """Run the galloping chain over the whole grid, day by day."""
     import hazard_platform.hazards.galloping.kernels as gk
     from hazard_platform.hazards.galloping.config import (
@@ -284,7 +324,7 @@ def galloping_onset(cells, wind, temp):
     )
 
     ish, wc = IceShapeConfig(), WindConfig()
-    ecc, load = ice_load_field(wind, temp)
+    ecc, load = ice_load_field(wind, temp, precip)
     n_days, n = wind.shape
     onset = np.zeros((n_days, n))
     for d in range(n_days):
@@ -322,10 +362,25 @@ def fig_circuit_grid(mode, circuit, cells, onset, load, peak):
     save(fig, "circuit-hazard-grid", mode)
 
 
-def fig_time_cube(mode, circuit, cells, onset, days=(2, 4, 5, 6, 7, 9)):
+def fig_time_cube(mode, circuit, cells, onset, labels=None, days=None):
     """The same grid across the storm, which is the axis a map loses."""
-    fig, axes, t = new_fig(mode, (10.2, 6.2), nrows=2, ncols=3)
     vmax = float(onset.max())
+    if days is None:
+        # Six days around the event rather than six fixed indices: the two
+        # days either side of the peak, plus the quietest day for contrast.
+        mean = onset.mean(axis=1)
+        peak = int(np.argmax(mean))
+        picks = sorted({max(peak - 4, 0), max(peak - 2, 0), max(peak - 1, 0),
+                        peak, min(peak + 1, onset.shape[0] - 1),
+                        min(peak + 3, onset.shape[0] - 1)})
+        while len(picks) < 6:
+            for cand in range(onset.shape[0]):
+                if cand not in picks:
+                    picks.append(cand)
+                    break
+            picks = sorted(set(picks))
+        days = tuple(picks[:6])
+    fig, axes, t = new_fig(mode, (10.2, 6.2), nrows=2, ncols=3)
     scale = plat.sequential((0.0, vmax), mode)
     for ax, d in zip(np.ravel(axes), days, strict=True):
         hexes = PolyCollection(_hex_polys(cells), facecolors=_rgba(scale, onset[d]),
@@ -346,15 +401,17 @@ def fig_time_cube(mode, circuit, cells, onset, days=(2, 4, 5, 6, 7, 9)):
         for s in ax.spines.values():
             s.set_color(t["grid"])
         share = 100.0 * float((onset[d] > 0.25 * vmax).mean())
-        title(ax, f"day {d}   ·   {share:4.1f}% of cells elevated", t, size=9.5)
+        lbl = labels[d][5:] if labels is not None else f"day {d}"
+        title(ax, f"{lbl}   ·   {share:4.1f}% of cells elevated", t, size=9.5)
+    span = f"{labels[0][5:]} to {labels[-1][5:]}" if labels is not None else "the window"
     fig.suptitle(
-        "One cell, twelve days: the axis a single map throws away",
+        f"The same grid across {span}: the axis a single map throws away",
         color=t["ink"], fontsize=11.5, x=0.012, ha="left", y=0.995,
     )
     save(fig, "circuit-time-cube", mode)
 
 
-def fig_cell_history(mode, circuit, cells, onset, wind, temp, load):
+def fig_cell_history(mode, circuit, cells, onset, wind, temp, load, labels=None):
     """Pull one cell out of the cube and show why its index moved."""
     # The cell that peaks highest, which is the one an operator would ask about.
     worst = int(np.argmax(onset.max(axis=0)))
@@ -368,7 +425,8 @@ def fig_cell_history(mode, circuit, cells, onset, wind, temp, load):
                  show_buses=False)
     poly = _hex_polys([cells[worst]])[0]
     left.plot(*np.vstack([poly, poly[:1]]).T, color=t["s2"], linewidth=2.2, zorder=6)
-    title(left, f"cell {cells[worst][:9]}…, day {peak_day}", t)
+    when = labels[peak_day][5:] if labels is not None else f"day {peak_day}"
+    title(left, f"cell {cells[worst][:9]}…, {when}", t)
 
     right.plot(d, wind[:, worst], color=t["s1"], linewidth=2.0, label="wind (m/s)")
     right.plot(d, temp[:, worst], color=t["s3"], linewidth=2.0, label="temperature (°C)")
@@ -553,27 +611,162 @@ def interactive_maps(circuit: Circuit, cells, onset, chain):
 def main() -> None:
     circuit = load_oberrhein()
     cells = cover(circuit)
-    wind, temp = storm_field(cells)
-    onset, load = galloping_onset(cells, wind, temp)
+    forcing = real_forcing(cells)
+    wind, temp, precip = forcing["wind"], forcing["temp"], forcing["precip"]
+    onset, load = galloping_onset(cells, wind, temp, precip)
     peak = int(np.argmax(onset.mean(axis=1)))
     chain = risk_chain(circuit, cells, onset)
 
     for mode in ("light", "dark"):
         fig_circuit_grid(mode, circuit, cells, onset, load, peak)
-        fig_time_cube(mode, circuit, cells, onset)
-        fig_cell_history(mode, circuit, cells, onset, wind, temp, load)
+        fig_time_cube(mode, circuit, cells, onset, forcing["days"])
+        fig_cell_history(mode, circuit, cells, onset, wind, temp, load, forcing["days"])
         fig_risk_allocation(mode, circuit, cells, onset, chain)
     print(f"  4 static figures x 2 modes -> {OUT}")
 
     try:
         paths = interactive_maps(circuit, cells, onset, chain)
         print(f"  {len(paths)} interactive maps -> {MAPS}")
+        forcing["daily"] = __import__("json").loads(
+            (Path(__file__).resolve().parent / "forcing-cache.json").read_text()
+        )["daily"]
+        cubes = model_cubes(cells, forcing)
+        for mode in ("light", "dark"):
+            path, summaries = build_cube_page(circuit, cells, forcing, cubes, mode)
+        print(f"  space-time cube: {len(cubes)} models -> {path.name}")
+        for name, sm in summaries.items():
+            print(f"    {name:<22} {sm['drawn']:>7,} of "
+                  f"{sm['cells'] * sm['times']:,} drawn ({100 * sm['occupancy']:.1f}%)")
     except Exception as exc:
         print(f"  interactive maps FAILED: {type(exc).__name__}: {exc}")
 
+    e = forcing["elevation"]
     print(f"  circuit: {circuit.name}, {len(cells):,} H3 r{H3_RES} cells, "
-          f"{circuit.line_km:.0f} km of line, peak day {peak}")
+          f"{circuit.line_km:.0f} km of line")
+    print(f"  terrain: {e.min():.0f}-{e.max():.0f} m, exposure factor "
+          f"{forcing['exposure'].min():.2f}-{forcing['exposure'].max():.2f}")
+    print(f"  weather: {forcing['source']['window'][0]} to "
+          f"{forcing['source']['window'][1]}, peak hazard on day {peak} "
+          f"({forcing['days'][peak]})")
 
+
+
+# ----------------------------------------------------------------------
+# the space-time cube: every model, over the same grid and window
+# ----------------------------------------------------------------------
+def model_cubes(cells: list[str], forcing: dict) -> dict[str, np.ndarray]:
+    """Run six hazard models over the real forcing, on the same grid.
+
+    One cube per model, all sharing cells and days, so switching between
+    them in the viewer compares like with like. Each is normalised to its
+    own range because the models do not share units - what is being compared
+    is where and when each one lights up, not whose number is larger.
+    """
+    import hazard_platform.hazards.corrosion.kernels as ck
+    import hazard_platform.hazards.snow.kernels as sk
+    import hazard_platform.hazards.wind.kernels as wk
+    import hazard_platform.hazards.wind_fatigue.kernels as fk
+    from hazard_platform.hazards.wind_fatigue.config import ConductorConfig, FlowConfig
+
+    wind, temp, precip = forcing["wind"], forcing["temp"], forcing["precip"]
+    daily = forcing.get("daily", {})
+    n_days, n = wind.shape
+    out: dict[str, np.ndarray] = {}
+
+    onset, load = galloping_onset(cells, wind, temp, precip)
+    out["Galloping onset"] = onset
+
+    # Wind: gust dynamic pressure, which is the load rather than the speed.
+    gust = wk.gust_speed(wind, np.full_like(wind, 1.45))
+    out["Wind loading"] = wk.dynamic_pressure(gust)
+
+    # Wet snow: the sticky band against real precipitation.
+    rh_series = daily.get("relative_humidity_2m_mean")
+    rh = (np.array(rh_series, dtype=float)[:, None] * np.ones((1, n))
+          if rh_series else np.full((n_days, n), 88.0))
+    band = np.vstack([sk.wet_snow_temp_band(temp[d]) for d in range(n_days)])
+    stick = np.vstack([sk.sticking_efficiency(band[d], rh[d], wind[d]) for d in range(n_days)])
+    out["Wet snow accretion"] = stick * np.clip(precip / 3.0, 0.0, 2.0)
+
+    out["Ice load"] = load
+
+    # Wind fatigue: cycles delivered inside the aeolian band.
+    flow, cond = FlowConfig(), ConductorConfig()
+    win = np.vstack([
+        fk.aeolian_wind_window(wind[d], low_mps=flow.low_mps, high_mps=flow.high_mps,
+                               edge_sigma_mps=flow.edge_sigma_mps)
+        for d in range(n_days)
+    ])
+    freq = np.vstack([
+        fk.vortex_shedding_frequency(wind[d], np.full(n, cond.default_diameter_m),
+                                     strouhal=cond.strouhal)
+        for d in range(n_days)
+    ])
+    out["Wind fatigue cycles"] = win * freq
+
+    # Corrosion: time of wetness, the clock the whole model runs on.
+    out["Time of wetness"] = np.vstack([
+        ck.time_of_wetness_daily(rh[d], np.minimum(rh[d] + 7.0, 100.0), precip[d], temp[d])
+        for d in range(n_days)
+    ])
+    return out
+
+
+CUBE_RES = 8  # one step coarser than the hazard grid
+
+
+def coarsen(cells: list[str], values: np.ndarray, res: int = CUBE_RES):
+    """Aggregate the grid up one H3 resolution for the cube.
+
+    A volume is geometry in three dimensions, so the cost grows with cells
+    *times* time steps *times* models, and at r9 the six cubes here come to
+    154,000 polygons and a five-megabyte page. One step coarser is a seventh
+    of the cells and reads better anyway: the cube is for seeing where and
+    when a model fires, and the detail view is the map.
+    """
+    parents = [h3.cell_to_parent(c, res) for c in cells]
+    order = sorted(set(parents))
+    at = {c: i for i, c in enumerate(order)}
+    idx = np.array([at[p] for p in parents])
+    out = np.zeros((values.shape[0], len(order)))
+    counts = np.bincount(idx, minlength=len(order)).astype(float)
+    for t in range(values.shape[0]):
+        out[t] = np.bincount(idx, weights=values[t], minlength=len(order)) / counts
+    return order, out
+
+
+def build_cube_page(circuit: Circuit, cells: list[str], forcing: dict,
+                    cubes: dict[str, np.ndarray], mode: str) -> Path:
+    """plat's space-time cube, one layer per model, with a selector."""
+    MAPS.mkdir(parents=True, exist_ok=True)
+    days = [str(d) for d in forcing["days"]]
+
+    m = plat.Map(
+        title="Space-time cube · mv_oberrhein",
+        subtitle=(f"{len(cells):,} H3 r{H3_RES} cells × {len(days)} days · "
+                  "ERA5 over Copernicus terrain, 24 Nov – 6 Dec 2023"),
+        mode=mode,
+    )
+    summaries = {}
+    for name, values in cubes.items():
+        coarse_cells, coarse = coarsen(cells, values)
+        finite = coarse[np.isfinite(coarse)]
+        hi = float(np.nanpercentile(finite, 99.5)) if finite.size else 1.0
+        norm = np.clip(coarse / hi, 0.0, 1.0) if hi > 0 else coarse
+        layer = plat.CubeLayer(
+            name=name,
+            frame=plat.CubeFrame(np.array(coarse_cells, dtype=object), days, norm),
+            threshold=0.22,
+            slice_height_m=1150.0,
+            opacity=0.74,
+        )
+        m.add(layer, legend=name)
+        summaries[name] = layer.summary()
+    m.add(plat.PathLayer(name="Circuit",
+                         frame=plat.PathFrame([s.tolist() for s in circuit.segments])))
+    path = MAPS / f"space-time-cube-{mode}.html"
+    m.save(str(path))
+    return path, summaries
 
 if __name__ == "__main__":
     main()
