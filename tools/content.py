@@ -1053,7 +1053,7 @@ HZRD = Library(
     role="hazard indices",
     standfirst="Physics-first hazard modeling for overhead lines and poles: "
     "sixteen models over one shared foundation, scored against what actually "
-    "happened.",
+    "happened to the grid.",
     blurb="Physics-first spatio-temporal hazard modeling: sixteen hazard models over a "
     "shared foundation of terrain, climatology, hydrology and soil physics.",
     chips=["H3 resolution 9, daily", "Sixteen hazard models",
@@ -1065,15 +1065,15 @@ HZRD = Library(
             """
 <p class="lede">Sixteen hazard models need the same things underneath. Rolling windows,
 climatology, reference evapotranspiration, precipitation phase partitioning, a soil-water
-balance. Write those sixteen times and they drift apart, and a platform where the wind
-model and the ice model disagree about yesterday's temperature is not one anybody can
-reason about.</p>
+balance. Write those sixteen times and they drift, and a platform where the wind model
+and the ice model disagree about yesterday's temperature is not one anybody can reason
+about.</p>
 
-<p>So the platform is three layers with one direction of dependency. Seven cross-cutting
-frameworks own H3 grids, neighbor graphs, rolling windows, ensemble propagation and
-multi-source fusion. Eight foundation engines compute canonical physics once and emit
-tables. Sixteen hazard models consume those tables and add only what is specific to their
-own failure mode.</p>
+<p>So it is three layers with one direction of dependency. Seven cross-cutting frameworks
+own H3 grids, neighbor graphs, rolling windows, ensemble propagation and multi-source
+fusion. Eight foundation engines compute canonical physics once and emit tables. Sixteen
+hazard models consume those tables and add only what belongs to their own failure
+mode.</p>
 
 <div class="cards">
   <div class="card"><h4>frameworks</h4><p>Spatial topology, temporal state and memory,
@@ -1081,247 +1081,278 @@ own failure mode.</p>
   contracts and QA.</p></div>
   <div class="card"><h4>engines</h4><p>Terrain, climatology, forecast, hydrology,
   energy balance, moisture, precipitation phase, soil state.</p></div>
-  <div class="card"><h4>hazards</h4><p>The sixteen models below, each one a daily index
-  per cell with a confidence score attached.</p></div>
+  <div class="card"><h4>hazards</h4><p>Sixteen pipelines of ten to thirteen steps, each
+  ending in a daily index per cell with a confidence score attached.</p></div>
 </div>
 
 <p>Everything runs on one H3 resolution-9 grid, roughly 330 m across, at daily
 resolution, flowing bronze to silver to foundation to gold. Every hazard stamps a
-confidence score drawn from the shared uncertainty framework and carries a full envelope:
-run identifier, model version, config version, processing timestamp, source forcing.
-That envelope is what makes it possible to go back six months later and work out why a
-number was what it was.</p>
+confidence score from the shared uncertainty framework and carries a full envelope: run
+identifier, model version, config version, processing timestamp, source forcing. That
+envelope is the difference between being able to explain a number six months later and
+not.</p>
+
+<p class="muted">Every curve on this page is produced by calling the kernel the pipeline
+calls, with that hazard's own config defaults, by
+<code>tools/build_hzrd_figures.py</code> in the site repository. The panels that plot
+measured outcomes rather than computed physics say so.</p>
 """,
         ),
         Section(
-            "The models",
-            "Sixteen models, and what each one is looking at",
+            "Loading",
+            "Loading: something is physically on the conductor",
             """
-<p>Each is a pipeline of ten to thirteen steps that starts from foundation tables and
-ends in a daily index. They fall into four rough groups.</p>
-
-<h3>Loading: something is physically on the conductor</h3>
-
 <p><b>Wind</b> combines sustained and gust loading with surface roughness and marine
-exposure. <b>Ice</b> works from freezing-rain opportunity, near-freezing precipitation
-and icing efficiency rather than from precipitation totals, because the question is not
-how much fell but how much stuck. <b>Wet snow</b> looks for the sticky-snow regime, a
-narrow temperature band where snow adheres instead of blowing off, then tracks density
-and retention.</p>
-
-<p><b>Snow shedding</b> and <b>line slap</b> are the pair that follow. Shedding looks for
+exposure. <b>Ice</b> starts not from precipitation totals but from freezing-rain
+opportunity, near-freezing precipitation and icing efficiency, because the question is
+never how much fell, it is how much stuck and in what shape.</p>
+"""
+            + fig(
+                "hzrd/ice-deposit-shape",
+                "Eccentricity of the deposit against air temperature, from the shipped kernel at "
+                "three wind speeds. Below about −10 °C you get rime, which is opaque, low density "
+                "and close to circular. In a window a few degrees wide just below freezing you get "
+                "glaze, which is clear, dense and distinctly not circular, and wind makes the "
+                "asymmetry worse because it drives the droplets onto one face. The galloping "
+                "model consumes exactly this quantity.",
+            )
+            + """
+<p><b>Wet snow</b> looks for the sticky regime, a narrow temperature band where snow
+adheres instead of blowing off, then tracks density baseline and retention.
+<b>Snow shedding</b> and <b>line slap</b> are the pair that follow it. Shedding looks for
 the temperature, radiation and wind combination that releases an accumulated load; line
-slap then looks for recent release, asymmetric loading between spans, dynamic excitation
-and rebound, because a conductor that has just thrown its load jumps, and the one beside
-it may not have.</p>
-
-<h3>Ground: the structure's footing moves</h3>
-
-<p><b>Soil saturation</b> runs a daily soil-water balance with Hortonian and
+slap then looks for recent release, asymmetric loading between adjacent spans, dynamic
+excitation and rebound. A conductor that has just thrown its load jumps, and the one next
+to it may still be carrying.</p>
+""",
+        ),
+        Section(
+            "Ground",
+            "Ground: the footing moves underneath the structure",
+            """
+<p><b>Soil saturation</b> runs a daily water balance with Hortonian and
 saturation-excess runoff and tracks exceedance. <b>Flood</b> partitions precipitation
-phase, melts the snowpack, forms a total water input, generates runoff, then routes it
-with terrain wetness index and relief before adding multi-duration storm-burst intensity
-and static inundation susceptibility.</p>
+phase, melts the snowpack, forms a total water input, generates runoff, then routes it by
+terrain wetness index and relief before adding multi-duration burst intensity and static
+inundation susceptibility.</p>
+"""
+            + fig(
+                "hzrd/flood-lag-decay",
+                "Measured, not computed: 346 USGS gauges, AUC against observed exceedance. Flood "
+                "beats raw precipitation comfortably, and it loses at lag zero to a two-line "
+                "seven-day antecedent baseline. The part that argues the routing is real is the "
+                "shape rather than the level: skill holds for a day and then decays, which is what "
+                "water moving through a catchment does, and what a model that had simply "
+                "rediscovered today's rainfall would not do.",
+            )
+            + """
+<p><b>Drought</b> couples climatic water deficit and an SPEI-style z-score to shrink-swell
+soil behavior, because what threatens a pole foundation in a drought is the soil
+retreating from it. <b>Wet-dry cycling</b> extracts turning points from the saturation
+series through a deadband, converts each half-cycle into a swell strain, and accumulates
+amplitude-weighted damage, with desiccation crack depth and the infiltration feedback
+cracks create.</p>
 
-<p><b>Drought</b> couples climatic water deficit and an SPEI-style z-score to
-shrink-swell soil behavior, because what damages a pole foundation in a drought is the
-soil moving away from it. <b>Frost heave</b> is the longest chain in the platform at
-thirteen steps: surface energy balance to surface temperature, phase split and snowpack
-to insulation, freezing degree-days, equilibrium frost depth damped by snow cover,
-frost-front advance, capillary water supply to the front, segregation potential, heave
-rate, and then spring thaw weakening on the ice-rich profile it just built.</p>
-
-<p><b>Wet-dry cycling</b> extracts turning points from the saturation series with a
-deadband, converts each half-cycle into a swell strain, and accumulates
-amplitude-weighted damage, adding desiccation crack depth and the infiltration feedback
-that cracks create.</p>
-
-<h3>Chemistry and temperature: slow damage</h3>
-
+<p><b>Frost heave</b> is the longest chain in the platform, thirteen steps, and worth
+reading as a sequence: surface energy balance to surface temperature; phase split and
+snowpack to insulation; freezing and thawing degree-days; equilibrium frost depth damped
+by snow cover; frost-front advance and penetration rate; soil-water balance and shallow
+groundwater; capillary water supply to the front; frost susceptibility; segregation
+potential to heave rate to cumulative heave; and finally thaw weakening on the ice-rich
+spring profile the previous steps just built. Snow is insulation here, so a cold winter
+with heavy snow can heave less than a milder one without it.</p>
+""",
+        ),
+        Section(
+            "Chemistry",
+            "Chemistry and temperature: damage that takes years",
+            """
 <p><b>Corrosion</b> works from time-of-wetness, chloride and sulfur loading, and wet-dry
-cycle counts. <b>Salt spray</b> produces the chloride field corrosion consumes: a
-whitecap aerosol source, an onshore-alignment gate, inland transport stretched by wind
-speed and cut by terrain shelter, wet and dry deposition, washoff, and finally equivalent
-salt deposit density and contamination flashover risk.</p>
+cycle counts. <b>Salt spray</b> produces the chloride field corrosion consumes, through a
+whitecap aerosol source with a steep wind dependence, an onshore-alignment gate, inland
+transport stretched by wind and cut by terrain shelter, wet and dry deposition, washoff,
+and finally equivalent salt deposit density and flashover risk.</p>
 """
             + eq(
                 "whitecap",
                 "Aerosol source strength is proportional to wind speed to the power 3.4.",
                 "sm",
             )
+            + fig(
+                "hzrd/salt-spray-decay",
+                "The transport decay, from the shipped kernel at 8 m/s, against the observed "
+                "profile. The calibrated curve lies almost on top of the NADP measurement. The "
+                "shipped one leaves the chart. This figure is the subject of the second section "
+                "below.",
+            )
             + """
-<p><b>Thermal</b> covers heat and cold stress with diurnal cycling and degree-day
-fatigue. <b>Tropical cyclone</b> classifies intensity, accumulates loading over a storm's
-fixes, and adds coastal surge exposure from elevation and coast distance.</p>
-
-<h3>Dynamics: the conductor moves on its own</h3>
-
-<p>These three are where the platform earns its keep, and they get their own section
-below, because in each one the hazard is not monotone in the driver everybody measures.</p>
+<p><b>Thermal</b> covers heat and cold stress with diurnal cycling and degree-day fatigue,
+and is the subject of the first section below. <b>Tropical cyclone</b> classifies
+intensity on Saffir-Simpson, accumulates loading across a storm's fixes, and adds coastal
+surge exposure from elevation and distance to the coast.</p>
 """,
         ),
         Section(
             "Non-monotone",
-            "Three places more of the driver means less of the hazard",
+            "Three places where more of the driver means less of the hazard",
             """
-<p>Almost all hazard scoring assumes that more wind, or more ice, means more danger. For
-three of these models that assumption is not merely imprecise, it has the sign wrong, and
-an index built by ranking the obvious weather variable would be actively misleading.</p>
+<p>Nearly all hazard scoring assumes more wind, or more ice, means more danger. For three
+of these models that is not merely imprecise, it has the sign wrong, and an index built by
+ranking the obvious weather variable would point maintenance at the wrong days.</p>
 
-<h3>Galloping: a heavier ice load can be safer</h3>
+<h3>Galloping is an ice shape problem, not an ice mass problem</h3>
 
 <p>Galloping is an aerodynamic instability of an iced conductor, governed by the Den
-Hartog criterion. What matters is the <em>shape</em> of the ice, not its mass. A thin
-eccentric glaze deposit makes an aerofoil; a thick rime accretion tends back toward
-circular and is far less dangerous. The implemented stability margin carries ice load
-through a term that rises and then falls.</p>
+Hartog criterion: a deposit that makes the conductor into a crude aerofoil can extract
+energy from a steady crosswind and oscillate through meters of amplitude. What decides it
+is the shape of the deposit. A thin eccentric glaze is dangerous; a thick rime accretion
+tends back toward circular and is not.</p>
 """
             + eq(
                 "den-hartog",
                 "The stability margin M equals one minus six times the ice eccentricity, times the ice load W, times e to the minus W over two.",
                 "md",
-                "Negative margin means unstable.",
+                "Negative margin means unstable. The shipped lift_slope_gain is 6.0 and thickness_symmetry_scale is 2.0.",
+            )
+            + fig(
+                "hzrd/galloping-nonmonotone",
+                "Because W·e^(−W/2) peaks at W = 2, the derivative of hazard with respect to ice "
+                "load changes sign there, and the rime curve stays flat at the top of the left "
+                "panel because an eccentricity near zero cannot destabilise anything however much "
+                "of it accumulates. The crosswind term is a band rather than a threshold, so the "
+                "wind derivative flips as well. No other model here has two sign changes in its "
+                "own partial derivatives.",
             )
             + """
-<p>Because <i>W</i>·e<sup>−W/2</sup> peaks at <i>W</i> = 2, the derivative of hazard with
-respect to ice load changes sign there. The crosswind term is a band rather than a
-threshold, so the wind derivative flips too. The model consumes both the wind and ice
-gold tables and is the only one with two sign changes in its own partial derivatives.</p>
-
-<h3>Wind fatigue: gales are harmless</h3>
+<h3>Wind fatigue: gales are harmless and rough terrain protects</h3>
 
 <p>Aeolian vibration is vortex shedding at the Strouhal frequency, and it damages
-conductors only inside a narrow band of roughly one to seven meters per second.</p>
+conductors only inside a band of roughly one to seven meters per second.</p>
 """
             + eq(
                 "strouhal",
                 "The shedding frequency f sub s equals the Strouhal number times wind speed over conductor diameter.",
                 "sm",
             )
-            + """
-<p>Above that band the flow goes turbulent and the organized shedding that drives the
-resonance breaks down, so rough terrain protects and a storm contributes nothing. Damage
-accumulates by Miner's rule against an endurance limit, which means cycles below the
-limit contribute exactly zero rather than a small amount. The strain scale is derived
-from Poffenberger-Swart rather than set by hand, which was a change made specifically
-because a hand-set constant there was doing too much work.</p>
-"""
+            + fig(
+                "hzrd/wind-fatigue-band",
+                "Above the band the flow goes turbulent and the organised shedding that drives the "
+                "resonance breaks down, which is why a storm contributes nothing and why rough "
+                "terrain is protective rather than hazardous. The right panel is the distinction "
+                "that matters: shedding frequency climbs without limit, and the cycles that "
+                "actually reach the conductor are a narrow hump. Damage accumulates by Miner's "
+                "rule against an endurance limit, so cycles below the limit contribute exactly "
+                "zero rather than a little.",
+            )
             + eq(
                 "miner",
                 "Damage at time t equals damage at the previous step plus an increment, where the increment is the sum over stress blocks of cycles applied divided by cycles to failure.",
                 "md",
             )
             + """
-<h3>Thermal sag: wind is protective</h3>
+<p>The strain scale comes from Poffenberger-Swart rather than being set by hand. That
+changed after a sweep measured which hand-set constants were actually doing work, and
+this one was doing too much.</p>
+
+<h3>Thermal sag: the worst day is hot and still</h3>
 
 <p>Sag is a clearance problem rather than a temperature problem. An IEEE-738-shaped heat
 balance turns current and weather into a conductor temperature, which drives thermal
-elongation, then catenary sag, then a ground-clearance margin.</p>
+elongation, then catenary sag, then a margin against design clearance.</p>
 """
             + eq(
                 "conductor-temperature",
                 "Conductor temperature equals air temperature plus heat input divided by diameter times the quantity 3.6 plus 2.1 times wind over diameter to the power 0.6.",
                 "lg",
             )
-            + """
-<p>The sub-unity exponent on wind is the whole story: cooling is steepest near calm, so
-the worst case is a hot still day under load, and whether a given span actually violates
-clearance is decided by its geometry rather than by the weather. The model takes span and
-attachment height for that reason instead of scoring the cell and leaving you to guess.</p>
-""",
+            + fig(
+                "hzrd/thermal-sag-cooling",
+                "The sub-unity exponent on wind is the whole story. At 800 A on a 35 °C day the "
+                "conductor runs about 135 °C in near-calm and about 60 °C at 12 m/s, and most of "
+                "that difference is bought in the first two meters per second. Wind is protective "
+                "here, which is the opposite of its role in every loading model on this page. "
+                "Whether a given span actually violates clearance is then decided by its geometry, "
+                "so the model takes span and attachment height instead of scoring the cell and "
+                "leaving you to guess.",
+            ),
         ),
     ],
 )
-
 
 HZRD.sections.extend(
     [
         Section(
             "Scoring",
-            "Scoring sixteen models against what actually happened",
+            "Scoring the models against what actually happened",
             """
-<p>A hazard index that has never been compared with an outcome is a plausible-looking
-number. Three observational harnesses now sit against the platform: NOAA Storm Events
-county-days for wind, snow, heat, cold, frost heave, flood and soil; USGS NWIS gauge
-exceedance for flood routing; and NADP wet chloride deposition for salt spray. That takes
-it from two hazards compared against observed outcomes to nine of sixteen.</p>
-
-<p>The results are mixed, and published mixed.</p>
+<p>A hazard index nobody has compared with an outcome is a plausible-looking number.
+Three observational harnesses now sit against the platform: NOAA Storm Events county-days
+for wind, snow, heat, cold, frost heave, flood and soil; USGS NWIS gauge exceedance for
+flood routing; and NADP wet chloride for salt spray. That took it from two hazards
+compared against observed outcomes to nine of sixteen.</p>
 """
-            + table(
-                ["hazard", "AUC", "best single input", "", "verdict"],
-                [
-                    ["flood (per gauge, lag 0)", "0.834", "precipitation", "0.630", "beats its inputs"],
-                    ["thermal, heat", "0.912", "—", "—", "strong"],
-                    ["thermal, cold (after fix)", "0.796", "—", "—", "fixed, see below"],
-                    ["wind", "0.822", "wind_speed_max", "0.931", "loses to an input"],
-                    ["soil", "0.719", "precipitation", "0.895", "loses to an input"],
-                    ["snow", "0.707", "cold_and_wet", "0.916", "loses to an input"],
-                    ["frost heave", "0.362", "—", "—", "worse than chance"],
-                ],
+            + fig(
+                "hzrd/hazard-validation",
+                "Measured, not computed. Four composites do not beat one of their own inputs: "
+                "wind loses to raw wind_speed_max, soil to precipitation, snow to a two-variable "
+                "cold-and-wet indicator. Frost heave scores 0.362 on 46 events, which is worse "
+                "than guessing. Those rows are on this page for the same reason they are in the "
+                "repository, which is that a platform reporting only its wins is not a "
+                "measurement system.",
             )
             + """
-<p>Four composites do not beat one of their own inputs. Frost heave, on 46 events, scores
-0.362, which is worse than guessing. Those rows are on this page for the same reason they
-are in the repository: a platform that reports only its wins is not a measurement
-system.</p>
-
-<p>Flood is the clear success and even it comes with a qualifier. It reaches 0.834
-against precipitation's 0.630 over 346 gauges, and it loses at lag 0 to a two-line
-seven-day antecedent baseline at 0.812. What it does do is decay with lag exactly as
-routing should: 0.834, 0.829, 0.734, 0.680. That pattern is evidence the routing is doing
-something real, in a way the headline number alone is not.</p>
-
-<p>Average precision sits near the base rate nearly everywhere, which is the usual story
-for a ranking index on rare events: wind posts 0.023 against a 0.21% base rate. It is
-reported next to AUC rather than instead of it, and the case-control subsampling that
-makes 309,000-row comparisons tractable is safe for AUC, which is a rank statistic over
-pairs, and is <em>not</em> safe for average precision or calibrated probabilities. Those
-are labeled accordingly.</p>
+<p>Average precision sits near the base rate nearly everywhere: wind posts 0.023 against
+a 0.21% base rate. That is the ordinary outcome for a ranking index on rare events, and
+it is reported next to AUC rather than instead of it. The case-control subsampling that
+makes 309,000-row comparisons tractable keeps every positive and stratifies the negatives
+by blocking group, which is safe for AUC because AUC is a rank statistic over pairs, and
+is <em>not</em> safe for average precision or calibrated probabilities. Those carry a
+label saying so.</p>
 """,
         ),
         Section(
             "Two wrong",
-            "Two models that were wrong, and why rank statistics hid it",
+            "Two models that were wrong, and why the statistics hid it",
             """
-<p>Both were found only because the comparison against observations was made absolute
-rather than rank-based. Both had passed everything else.</p>
+<p>Both were caught only when the comparison against observations stopped being
+rank-based. Both had passed everything else in place at the time.</p>
 
-<h3>The thermal index ranked extreme cold as the safest weather</h3>
+<h3>The thermal index ranked extreme cold as the safest weather on the board</h3>
 
 <p><code>mean_temperature</code> and <code>temperature_anomaly</code> entered the
 composite as signed values, so heat reached the index through five separate paths and
-cold reached it through one. Across a controlled −25 °C to +40 °C sweep the index ran
-0.237 at the cold extreme, 0.349 in the mild middle and 0.749 at the hot extreme: cold
-weather scored as safer than a pleasant spring day.</p>
-
-<p>Against Storm Events over 95 counties, scored separately rather than pooled — pooling
-averages the two into one mediocre number and hides it completely — the shipped index
-reached AUC 0.925 on Excessive Heat and 0.118 on Extreme Cold. Not unskilled on cold.
-Strongly anti-correlated with it. Taking the magnitude of both terms about the degree-day
-balance point moves cold to 0.796 and costs heat 0.013.</p>
-
-<p>What makes this one uncomfortable is that every other part of the model already
-disagreed with the composite. The hot and cold thresholds, the freeze-day count, the
-heating degree days and the published analytical sensitivity surrogate were all two-sided
-already. The composite was the only piece that was not, and the partial derivatives in
-the documentation described behavior the shipped index did not have.</p>
+cold reached it through one.</p>
+"""
+            + fig(
+                "hzrd/thermal-asymmetry",
+                "A controlled sweep says it plainly: 0.237 at −25 °C, 0.349 in the mild middle, "
+                "0.749 at +40 °C. Cold weather scored as safer than a pleasant spring day. "
+                "Against Storm Events over 95 counties, scored separately rather than pooled, the "
+                "shipped index reached 0.925 on Excessive Heat and 0.118 on Extreme Cold. Not "
+                "unskilled on cold. Strongly anti-correlated with it. Pooling the two averages "
+                "them into one mediocre number and hides the whole thing.",
+            )
+            + """
+<p>Taking the magnitude of both terms about the degree-day balance point moves cold to
+0.796 and costs heat 0.013. What makes this one uncomfortable is that every other part of
+the model already disagreed with the composite. The hot and cold thresholds, the
+freeze-day count, the heating degree days and the published analytical sensitivity
+surrogate were all two-sided. The composite was the lone holdout, and the partial
+derivatives in the documentation described behavior the shipped index did not have.</p>
 
 <h3>Salt spray was 2,427× too low, and the statistic preferred it that way</h3>
 
 <p>On 180 New England cells spanning 0 to 250 km inland, observed wet chloride decays
 with a length of 84.4 km and falls 8.4× from the coast to 150 km inland. The shipped
-<code>base_length_km = 2.0</code> gave an effective decay of 4.4 km and a coast-to-inland
-contrast of 10<sup>11</sup>.</p>
+<code>base_length_km = 2.0</code> produced a coast-to-inland contrast of
+10<sup>11</sup>. Calibrated to 45.0 km the model reproduces 84.6 km <em>and</em> 8.4×,
+and only the decay length was fitted, which is what makes the contrast evidence rather
+than a tautology.</p>
 
-<p>Calibrated to 45.0 km the model reproduces 84.6 km <em>and</em> 8.4×. Only the decay
-length was fitted; the contrast was not, which is what makes it evidence rather than a
-tautology.</p>
-
-<p>Here is the part worth remembering. Spearman correlation is 0.747 at the broken
-setting and 0.732 at the calibrated one. The rank statistic slightly <em>prefers</em> a
-gradient that is wrong by ten orders of magnitude, because a scale-free statistic cannot
-see a scale error. Every validation that had been run on this model was rank-based.</p>
+<p>Here is the part worth keeping. Spearman correlation is 0.747 at the broken setting
+and 0.732 at the calibrated one. The rank statistic slightly <em>prefers</em> a gradient
+wrong by ten orders of magnitude, because a scale-free statistic cannot see a scale
+error, and every validation that had been run on this model was rank-based.</p>
 """,
         ),
         Section(
@@ -1330,74 +1361,79 @@ see a scale error. Every validation that had been run on this model was rank-bas
             """
 <p>The terrain parameters carry real information: over 99% of their variance is
 independent of elevation and slope. The question was whether any of them earns a weight
-in a shipped composite. The answer, after blocked cross-validation on three footprints,
-was no. Nothing shipped, no weight changed, no model version bumped, and the negative
+in a shipped composite. After blocked cross-validation on three footprints the answer was
+no, and nothing shipped. No weight changed, no model version bumped, and the negative
 result is recorded in the config files where the question had been left open.</p>
 
-<p>The useful part is not the answer. It is that every guard below was added
-<em>after</em> a candidate had already passed everything then in place.</p>
+<p>The useful part is not the answer. Every guard below was added <em>after</em> a
+candidate had already passed everything then in place.</p>
 
-<p>The first and worst: a modulator hiding in the baseline. A term like terrain ×
+<p>The worst of them was a modulator hiding in the baseline. A term like terrain ×
 precipitation <em>contains</em> precipitation, so against an index-only baseline any
 interaction injects the very signal the baseline is missing. Flood's elevation ×
-precipitation read +0.0103 and fell to +0.0008 once precipitation was controlled for.
-Ninety-two percent of the apparent terrain gain was the smuggled modulator. A
+precipitation read +0.0103 and fell to +0.0008 once precipitation was controlled for:
+ninety-two percent of the apparent terrain gain was the smuggled modulator. A
 <em>random</em> county column multiplied by precipitation buys +0.15 AUC on soil. I had
 already reported flood as accepted before that guard existed.</p>
 
-<p>The second: one orientation table, written from flood physics, had been shared across
+<p>The second was a single orientation table, written from flood physics, shared across
 five hazards. It was accepting heat load index at +1 on soil saturation, where more
 radiation means less saturation, and plan curvature at +1 on snowfall. There are now four
 tables with an explicit zero wherever a parameter has no first-principles link to that
 hazard, which drops it rather than letting it fit.</p>
 
-<p>The pattern matters more than any individual number: a false positive can clear every
-check you have built and still be an artifact of what you chose to compare it against.</p>
+<h3>The same shape again, in the cyclone surge term</h3>
 
-<h3>The same shape, in the tropical cyclone surge term</h3>
+<p>Surge exposure shipped with a Spearman of +0.0159 against property damage and a caveat
+that the number meant nothing, because that run had no elevation model or coastline and
+the term fell back to constants. The caveat was too generous. With elevation defaulting
+to 50 m and coast distance to 500 km the term was exactly constant across every county,
+to machine zero, so its Spearman is undefined and +0.0159 was a tie-handling artifact.
+Removing the gate makes the same run report <code>nan</code>, which is what settled
+it.</p>
 
-<p>Surge exposure had shipped with a Spearman of +0.0159 against property damage, and a
-caveat saying the number meant nothing because that run had no digital elevation model or
-coastline and the term had fallen back to constants. The caveat was too generous. With
-elevation defaulting to 50 m and coast distance to 500 km, the term was exactly constant
-across every county, to machine zero, so its Spearman is undefined and +0.0159 was a
-tie-handling artifact. Removing the gate makes the same run report <code>nan</code>,
-which is what settled it.</p>
-
-<p>Reading real terrain changed the sign of the conclusion as well. 3DEP over 256
-counties within 50 km of the coast, taking the tenth percentile of land elevation over a
-county-sized box rather than the centroid, because Miami-Dade's centroid is in the
-Everglades while its assets are on the shoreline. With real elevation the surge term
-reads +0.3255, and the onshore gate that was supposed to improve it was costing it a
-factor of 2.7. The gate is off by default now.</p>
+<p>Reading real terrain then reversed the conclusion. 3DEP over 256 counties within 50 km
+of the coast, taking the tenth percentile of land elevation over a county-sized box
+rather than the centroid, because Miami-Dade's centroid is in the Everglades while its
+assets are on the shoreline. With real elevation the surge term reads +0.3255, and the
+onshore gate that was supposed to sharpen it was costing it a factor of 2.7. The gate is
+off by default now.</p>
 """,
         ),
         Section(
             "Open",
             "What is still open",
             """
-<p>Seven of sixteen hazards have no observational comparison yet. Corrosion, galloping,
-wind fatigue, thermal sag, wet-dry cycling, snow shedding and line slap are physically
-reasoned and unvalidated, and the honest status of an unvalidated index is that it is a
-hypothesis.</p>
+<p>Seven of sixteen hazards have no observational comparison at all. Corrosion,
+galloping, wind fatigue, thermal sag, wet-dry cycling, snow shedding and line slap are
+physically reasoned and unvalidated, and the honest status of an unvalidated index is
+that it is a hypothesis with a confidence score attached.</p>
 
-<p>Four composites lose to one of their own inputs. Either the composites are adding
-noise, or the outcome labels are too coarse to reward what the composites know, and until
-that is settled the raw inputs are the better predictor for those four.</p>
+<p>Four composites lose to one of their own inputs. Either they are adding noise, or the
+outcome labels are too coarse to reward what they know. Until that is settled the raw
+inputs are the better predictor for those four, and the composites should not be used in
+preference to them.</p>
 
-<p>Frost heave at 0.362 needs re-examining from the physics up rather than re-weighting.
-A score that far below chance usually means a sign error or a missing gate, and the
-thermal case above is the precedent.</p>
+<p>Frost heave at 0.362 needs reworking from the physics up rather than reweighting. A
+score that far below chance usually means a sign error or a missing gate, and the thermal
+case above is the precedent for exactly that.</p>
 
 <p>Only the wet deposition maximum in salt spray has an observation behind it. NADP's
-network collects precipitation and measures no dry fallout at all, so the dry maximum
-inherits a 1.5× scaling with no independent evidence. CASTNET is the dataset that would
-test it.</p>
+network collects precipitation and measures no dry fallout, so the dry maximum inherits a
+1.5× scaling with no independent evidence. CASTNET is the dataset that would test it.</p>
 
-<p>Throughput on the frost-heave and flood pipelines is around 18,000 rows per second
-because the runoff coefficient depends on the previous day's storage and the loop cannot
-vectorize as written. Full Rhode Island at resolution 9 takes about 21 minutes, which is
-fine, and CONUS is not reachable without either vectorizing it or wrapping it in Spark.</p>
+<p>The galloping config says this out loud and it applies more widely: the structure is
+literature-anchored and the numbers are not fitted. Read those outputs as a relative
+ranking of prone cells and days, not as a predicted amplitude or an event probability.
+The ice-load proxy is itself an index rather than a measured radial thickness, which
+makes a cell's position on that non-monotone curve the least certain thing in the
+model.</p>
+
+<p>Throughput on the frost-heave and flood pipelines is about 18,000 rows per second,
+because the runoff coefficient depends on the previous day's storage and the loop does
+not vectorize as written. Full Rhode Island at resolution 9 takes around 21 minutes,
+which is fine. CONUS is not reachable without either vectorizing it or wrapping it in
+Spark.</p>
 """,
         ),
     ]
