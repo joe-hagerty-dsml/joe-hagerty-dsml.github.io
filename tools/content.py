@@ -529,7 +529,8 @@ ARB = Library(
     "argues about it: percent of perfect-foresight revenue captured.",
     blurb="Degradation-aware battery dispatch, risk-aware optimization and capture-rate "
     "backtests against a perfect-foresight upper bound.",
-    chips=["Perfect-foresight upper bound", "Mean–CVaR frontier"],
+    chips=["Perfect-foresight upper bound", "CAISO OASIS loaders",
+           "Mean–CVaR frontier"],
     docs=[("Mathematical reference", "docs/theory.md")],
     sections=[
         Section(
@@ -588,6 +589,79 @@ comparable central accuracy is the entire argument for everything upstream in th
 suite.</p>
 """
             + fig("arb/forecast-value", "Capture rate against forecast CRPS, falling monotonically."),
+        ),
+        Section(
+            "A real year",
+            "A real year, at a real node",
+            """
+<p>Everything above runs on constructed prices, which is fine for showing that a solver
+respects a state-of-charge limit and useless for saying what a battery earns. So: CAISO
+NP15, all 8,760 hours of 2025, pulled from OASIS, 25 MW / 100 MWh at an $8/MWh cycle
+cost.</p>
+
+<p>With a perfect forecast a rolling-intrinsic policy captures <b>99.8%</b> of the bound.
+That number is not about forecasting — it measures what a 24-hour horizon and hourly
+commitment cost against an oracle, and the answer is almost nothing. Give it a realistic
+$12/MWh ensemble instead and it captures <b>82.4%</b>.</p>
+"""
+            + fig(
+                "arb/caiso-monthly-capture",
+                "The monthly split is the part worth looking at: 93.3% in March against 37.6% in "
+                "December. The right panel says why, and it is not seasonality in any direct "
+                "sense. Capture tracks the top-bottom spread almost linearly, because the same "
+                "$12 forecast error is survivable in a $50/MWh market and fatal in a $15/MWh one. "
+                "A capture rate quoted without the spread beside it is not comparable across "
+                "months, let alone across ISOs — which is most of how the number gets used.",
+            )
+            + """
+<h3>What a better forecast is worth, in dispatch dollars</h3>
+
+<p>The forecast-value table earlier on this page varies forecast quality against
+constructed prices. This is the same experiment on the real year, with the x-axis a
+measured CRPS rather than a label.</p>
+"""
+            + fig(
+                "arb/caiso-forecast-sensitivity",
+                "<b>1.26 capture points per 1% of forecast error removed</b>, fitted across the "
+                "interquartile range rather than end to end — the curve flattens as the forecast "
+                "approaches perfect, so a line through the endpoints describes no part of it. "
+                "This is the exchange rate between a forecasting result and a trading one, and it "
+                "is the reason CRPS is worth minimising rather than merely reporting.",
+            )
+            + """
+<h3>Settling where the asset actually is</h3>
+
+<p>A revenue study almost always runs on a hub price, because that is what is easy to
+get. The asset settles at its own node.</p>
+"""
+            + fig(
+                "arb/caiso-nodal-basis",
+                "PG&E Bay sub-LAP sits $3.48/MWh above NP15 across 2025, and the decomposition "
+                "closes exactly: $2.29 congestion plus $1.19 loss. That split matters more than "
+                "the total. A basis that is all loss is a stable haircut; a basis that is all "
+                "congestion is an option that pays only in the hours a constraint binds, and the "
+                "left panel shows those hours are not spread evenly through the day.",
+            )
+            + """
+<h3>A reinforcement learning baseline, scored the same way</h3>
+
+<p>"RL beats classical dispatch" is claimed constantly and almost never against a stated
+denominator. Here it reports the same number as everything else: a soft actor-critic
+agent, trained on one period and evaluated on held-out time, captures <b>77.8%</b>.</p>
+"""
+            + note(
+                "Why the agent is not written here",
+                "<p>The first version was, with hand-rolled backpropagation, and it did "
+                "not learn. It converged on discharge-at-full-power-always, emptied the "
+                "battery in the opening hours of every episode and captured 0.5% of the "
+                "bound.</p><p>That chart would have been satisfying to publish — "
+                "reinforcement learning losing badly to a classical policy — and it would "
+                "have been a result about my gradients rather than about reinforcement "
+                "learning. An agent is only a fair baseline if it is a correct one, so the "
+                "implementation is stable-baselines3 and the part written here is the "
+                "environment, which is where the physics lives and where an error would "
+                "flatter the agent instead of hobbling it.</p>",
+            ),
         ),
         Section(
             "Risk",
