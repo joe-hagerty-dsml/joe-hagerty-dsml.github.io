@@ -80,6 +80,7 @@
   <a href="#work">Work</a>
   <a href="libraries/index.html">Libraries</a>
   <a href="#experience">Experience</a>
+  <a href="#advisory">Advisory</a>
   <a href="#awards">Awards</a>
   <a href="#toolkit">Toolkit</a>
   <a href="#contact">Contact</a>
@@ -159,21 +160,28 @@
 
   <div class="job">
     <div class="job-head"><h3>PPL Corporation</h3><span class="when">12/2022 – Present</span></div>
-    <p class="role">Manager, Data Science &amp; Machine Learning · Enterprise Principal AI Architecture Lead</p>
+    <p class="role">Manager, Data Science &amp; Machine Learning</p>
     <ul>
-      <li>Lead a function of 11 data scientists and ML engineers across three operating companies.</li>
-      <li>Own enterprise ML and AI strategy and shape the use case portfolio with leaders in Engineering, Grid Operations, Field Operations, AMI/ADMS/OMS, Vegetation Management, and Power Procurement.</li>
-      <li>Set AI platform architecture on Azure AI Foundry and Databricks, including the model gateway governing how the business consumes models.</li>
-      <li>Architected the MLOps practice on Azure ML, Databricks, and Azure DevOps — model registry, CI/CD, reproducible experimentation, Databricks Asset Bundles.</li>
+      <li>Serve concurrently as <b>Enterprise Principal AI Architecture Lead</b>, owning PPL-wide AI architecture strategy and technical direction for AI/ML and generative AI across all operating companies.</li>
+      <li>Manage, mentor and develop a team of 11 data scientists and ML engineers; brief and collaborate with OpCo COOs, Presidents and Vice Presidents, and the PPL Corporate Services CTO and COO.</li>
+      <li>Lead architecture of the enterprise AI platform on Azure AI Foundry and Databricks, including a centralized model gateway fronted by Azure API Management standardizing access, authentication, throttling and usage monitoring; authored the reference architectures and engineering standards behind it.</li>
+      <li>Architected the MLOps function on Azure ML, Databricks and Azure DevOps — model registry, CI/CD, reproducible experimentation, and VS Code interoperability through Databricks Asset Bundles.</li>
+      <li>Led design and capitalization of the DSML Common Data Layer standardizing input pipelines across three operating companies, enabling a shift from O&amp;M to capital funding: <b>$2.3M in annual O&amp;M savings</b> and an estimated <b>$12.6M in additional capital value</b> from unstructured data collocated with Distribution and Transmission asset footprints.</li>
+      <li>Co-founded and scaled Continuous Process Improvement teams lifting documentation standards, object-oriented patterns, unit testing and reusability; launched an internal DS/ML training program for production-grade ML engineering.</li>
+      <li>Product owner for CallVolt, an internal LLM/NLP platform extracting call drivers, agent training gaps and repeat-caller issues from call center transcripts, driving IVR and customer-experience changes.</li>
+      <li>Spearheaded a vehicle-mounted sub-foot-resolution LiDAR acquisition system, with U-Net variants, feature pyramid networks and EfficientNet backbones for semantic and instance segmentation of vegetation, terrain and power infrastructure.</li>
     </ul>
+    <p class="note" style="margin-top:12px">Technical workstreams delivered in SAFe Agile: hazard modeling (spatio-temporal Gaussian processes, spatio-temporal autoregressions, Extreme Value Theory) for fire, corrosion, lightning, snow and ice accretion, flooding and avian risk · asset condition and Remaining Useful Life models across transformers, regulators, capacitor banks, relays, switches, fuses, bushings, connectors and wood poles · LiDAR-derived vegetation encroachment, canopy overshoot and 3D fall-in risk with genus-level tree classification · electric and gas load forecasting and capacity planning supporting regulatory filings · Volt/VAR optimization and DERMS integration on high-DER circuits · load-following forward contracts in the day-ahead PJM market.</p>
   </div>
 
   <div class="job">
     <div class="job-head"><h3>Avanade <span style="font-weight:400;color:var(--muted)">(Accenture + Microsoft JV)</span></h3><span class="when">01/2022 – 12/2022</span></div>
     <p class="role">Senior Data Scientist</p>
     <ul>
-      <li>OCR for transactional legal documents using CNN-BiLSTM, attention, and ensemble LDA topic models.</li>
-      <li>Semi-supervised transfer learning for semantic segmentation of C-band SAR data to identify global surface water stress.</li>
+      <li>OCR for transactional legal documents using CNN-BiLSTM, attention mechanisms and ensemble LDA topic models for classification.</li>
+      <li>Semi-supervised transfer learning — pseudo-labeling, U-Net ensembles and conditional random fields — for semantic segmentation of C-band SAR to identify global surface water stress.</li>
+      <li>Built and deployed an SMS chatbot on Flask and Twilio via Azure App Services, App Insights and Azure Pipelines.</li>
+      <li>Trained and mentored junior practitioners in reproducibility, Docker, Azure ML, CI/CD and parallel computing including MPI, OpenMP and shared-memory optimization.</li>
     </ul>
   </div>
 
@@ -181,8 +189,11 @@
     <div class="job-head"><h3>Carhartt</h3><span class="when">07/2018 – 01/2022</span></div>
     <p class="role">Data Scientist</p>
     <ul>
-      <li>Nationwide econometric demand system — Hierarchical Panel VARX with Bayesian priors and distributed MCMC in cmdStan across all channels and postal codes.</li>
-      <li>Replaced legacy forecasting with Extended Kalman Filters, BTTF, AGCRNN, and DCRNN models; built an xDeepFM recommender served via AKS.</li>
+      <li>Nationwide econometric demand system — Hierarchical Panel VARX with Bayesian hierarchical priors and distributed MCMC inference in cmdStan, across every channel and postal code.</li>
+      <li>Replaced the legacy PRIME forecast with Extended Kalman Filters, BTTF, adaptive graph convolutional RNNs and diffusion convolutional RNNs.</li>
+      <li>Built an xDeepFM recommender exposed to the CANVAS platform through Azure Kubernetes Service, and a Bayesian decision network integrated with ArcGIS web apps for investment planning in markets of varied microstructure.</li>
+      <li>Engineered a stochastic time-series engine on Markov switching, generalized autoregressive score models and changepoint detection, integrated into IBM Planning Analytics.</li>
+      <li>Led the enterprise ML operations transformation across Microsoft, IT security, infrastructure and data engineering.</li>
     </ul>
   </div>
 
@@ -190,7 +201,10 @@
     <div class="job-head"><h3>Urban Science</h3><span class="when">01/2016 – 07/2018</span></div>
     <p class="role">Senior Advanced Analytics Consultant · Advanced Analytics Consultant</p>
     <ul>
-      <li>BSTS models for policy impact on EV adoption; Deep Kalman Filters and structured inference networks for high-resolution vehicle demand modeling.</li>
+      <li>Bayesian structural time series quantifying policy impact on EV adoption.</li>
+      <li>Temporal Chinese restaurant process mixtures, deep Kalman filters and mean-field structured inference networks for high-resolution vehicle demand.</li>
+      <li>A paid-search optimization engine on Bayesian multilevel models and metaheuristic search; automated structural time series in SAS and PyStan reaching 97.5% accuracy.</li>
+      <li>An R&amp;D prediction-markets proof of concept in C++11, under Microsoft Research guidance.</li>
     </ul>
   </div>
 
@@ -198,7 +212,8 @@
     <div class="job-head"><h3>Michigan State University — ChEMS</h3><span class="when">04/2014 – 12/2015</span></div>
     <p class="role">Data Analyst / Graduate Assistant</p>
     <ul>
-      <li>Solar PV LCOE forecasts, DER roadmap optimization (MILP/LP), and solar feasibility studies.</li>
+      <li>Solar PV levelized-cost forecasts using polynomial distributed lag regressions and seasonal time-series models.</li>
+      <li>DER roadmap optimization in MILP and LP, with solar feasibility studies using Helioscope and in-house LiDAR; introduced ensemble tree methods for energy-efficiency and retrofit planning.</li>
     </ul>
   </div>
 
@@ -206,8 +221,31 @@
     <div class="job-head"><h3>Black Pine Engineering</h3><span class="when">11/2012 – 04/2014</span></div>
     <p class="role">Econometric Analyst</p>
     <ul>
-      <li>Economic analysis for a geothermal and desalination manufacturing startup; national clean energy competition winner and finalist.</li>
+      <li>Owned all economic analysis for an advanced-manufacturing startup in geothermal and desalination: long-term panel regression and demand elasticity models, pro forma DCF for investors, and market-entry analyses in R.</li>
+      <li>Represented the firm nationally — 2014 Clean Energy Trust winner, MIT Clean Energy Prize semifinalist, U.S. DOE Clean Energy Championship, Michigan Collegiate Innovation Prize second place, and 2013 Global Clean Tech Open finalist.</li>
     </ul>
+  </div>
+</section>
+
+<section id="advisory">
+  <h2>Consulting &amp; advisory</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Quadric LLC — Founder</h3>
+      <p>2021–2022. ESG and spatial finance engagements; Bayesian spatial models for deforestation forecasting, and advisory on Earth-observation workflows.</p>
+    </div>
+    <div class="card">
+      <h3>Planet Tracker — ESG think tank, UK</h3>
+      <p>2021. ETL pipelines and PostGIS spatial models for deforestation, carbon sequestration and drought detection on NASA and Sentinel imagery, with deep learning for segmentation and object detection.</p>
+    </div>
+    <div class="card">
+      <h3>ClientEarth — environmental law NGO, France</h3>
+      <p>2021. An EU-wide mapping platform in Python and PostGIS correlating plastics infrastructure against protected biodiversity zones.</p>
+    </div>
+    <div class="card">
+      <h3>Resource Recycling Systems — US</h3>
+      <p>2021–2022. Batch LLM classification of accepted against non-accepted recyclable materials, built on Azure ML and hosted on AKS.</p>
+    </div>
   </div>
 </section>
 
@@ -230,9 +268,11 @@
     <span class="chip">PyTorch</span><span class="chip">TensorFlow</span><span class="chip">Stan</span><span class="chip">PySpark</span>
     <span class="chip">Azure ML</span><span class="chip">Databricks</span><span class="chip">Azure AI Foundry</span><span class="chip">CUDA / MPI</span>
   </div>
-  <p class="skillrow"><b>Methods</b>Kalman filters · Hierarchical Panel VARX · spatio-temporal Gaussian processes · Extreme Value Theory · Bayesian survival analysis · changepoint detection · Markov switching · MILP/LP and stochastic optimization · jump-diffusion price models · HJM forward curves</p>
+  <p class="skillrow"><b>Methods</b>Kalman filters · Hierarchical Panel VARX · spatio-temporal Gaussian processes · Extreme Value Theory · Bayesian survival analysis · changepoint detection · Markov switching · MILP/LP and stochastic optimization · jump-diffusion price models · HJM forward curves · temporal Chinese restaurant processes · generalized autoregressive score models · BSTS · xDeepFM · AGCRNN and DCRNN</p>
   <p class="skillrow"><b>Geospatial &amp; Earth observation</b>LiDAR · SAR · Sentinel · MODIS · PostGIS · ArcGIS · QGIS</p>
-  <p class="skillrow"><b>High-performance computing</b>CUDA · OpenMP · MPI · Nsight · TensorRT · SLURM — certified through NVIDIA DLI, Barcelona Supercomputing Center, Université Paris-Saclay, NCSA, and LRZ</p>
+  <p class="skillrow"><b>High-performance computing</b>CUDA · OpenMP · MPI · Nsight · TensorRT · DALI · SLURM · Intel MPI</p>
+  <p class="skillrow"><b>Cloud &amp; MLOps</b>Azure ML · Azure AI Foundry · Databricks · AKS · Azure API Management · Terraform · Jenkins · Docker · Azure DevOps · MLflow</p>
+  <p class="skillrow"><b>HPC certification</b>NVIDIA DLI — CUDA C++ fundamentals, concurrent streams, multi-GPU scaling, Nsight optimization, HPC with containers · Barcelona Supercomputing Center — heterogeneous programming with MPI and OmpSs · Université Paris-Saclay — parallel IO and post-processing, ScaLAPACK and MAGMA · NCSA at UIUC — MPI, OpenACC and OpenMP · Leibniz Supercomputing Centre — node-level performance engineering</p>
 </section>
 
 <section id="contact">
@@ -246,7 +286,7 @@
 </section>
 
 <footer>
-  <p>IEEE · EPRI · SIAM member · Climate Change AI contributor · Guest lecturer, University of Michigan and Johns Hopkins · MSU SPARTA Initiative founder</p>
+  <p>IEEE · EPRI · SIAM member · ICLR Climate Change AI contributor · Climate Reality Leader · Guest lecturer, University of Michigan and Johns Hopkins · MSU SPARTA Initiative founder</p>
   <p>Traverse City, Michigan</p>
 </footer>
 

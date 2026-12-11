@@ -43,7 +43,31 @@ python3 tools/build_pages.py     # pages      -> libraries/
 # hzrd has no committed figures of its own, so its panels are generated here
 # by calling the shipped kernels. Needs that checkout's interpreter:
 ~/Documents/repos/hzrd/.venv/bin/python tools/build_hzrd_figures.py
+
+# The circuit maps need pandapower, pyproj, h3, plat and the hazard kernels
+# in one place, which is the rsk checkout:
+~/Documents/repos/rsk/.venv/bin/python tools/build_circuit_maps.py
 ```
+
+## The circuit maps, and the one place this site fetches something
+
+`build_circuit_maps.py` runs the platform over a real distribution network —
+pandapower's `mv_oberrhein`, 179 buses and 108.7 km of line across 14 km of the Upper
+Rhine, covered by 3,103 H3 resolution-9 cells. The circuit geometry, the tessellation,
+the hazard kernels and the whole `rsk` chain are real. The weather is not: a front is
+constructed with plausible structure and run through the real physics, and the captions
+say so.
+
+It emits two kinds of output. The static SVG panels under `assets/fig/circuits/` use
+plat's own `ColorScale`, so they agree with plat about what a value looks like, and they
+are embedded directly in the pages — self-contained, theme-aware, and printable like
+everything else here.
+
+It also writes plat's own WebGL maps to `maps/`. Those are the real article, with pan,
+zoom and hover over all 3,103 cells. They are **linked rather than embedded**, because
+plat's HTML loads deck.gl and maplibre from unpkg and a basemap style from Carto. The
+pages themselves still fetch nothing at view time; only that one map, if a reader chooses
+to open it.
 
 `tools/content.py` holds the page copy. `tools/figures.manifest` lists which figures
 are published and `tools/figure-alt.json` carries their alt text, taken from the
