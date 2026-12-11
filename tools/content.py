@@ -649,6 +649,39 @@ get. The asset settles at its own node.</p>
 denominator. Here it reports the same number as everything else: a soft actor-critic
 agent, trained on one period and evaluated on held-out time, captures <b>77.8%</b>.</p>
 """
+            + """
+<h3>What a real forecast is worth, as opposed to an idealized one</h3>
+
+<p>Everything above varies forecast quality by adding noise to the truth, which isolates
+the relationship and is not a forecast. So the last step is to run
+<a href="nodal.html"><code>nodal</code></a>'s actual models through the same dispatch and
+report the same capture rate.</p>
+
+<p>I expected the perturbed-truth ensemble to be an upper bound: unbiased, correctly
+centred, with none of the structure a real model has to learn. It is not, and the margin
+is not small.</p>
+"""
+            + fig(
+                "arb/caiso-model-value",
+                "At a CRPS of 11.27 the jump-diffusion model captures 66.1%, where a "
+                "perturbed-truth ensemble of the same CRPS captures about 26%. Forty points, at "
+                "identical forecast error. The reason is that i.i.d. noise destroys the "
+                "<em>ordering</em> of hours, and ordering is the only thing a dispatch optimizer "
+                "consumes — a forecast wrong about the level all day but right about which hours "
+                "are cheap still schedules correctly. CRPS averages over exactly that "
+                "distinction.",
+            )
+            + note(
+                "Which means the sensitivity number needs a caveat",
+                "<p>It shows up inside the real models too. Regime switching has the "
+                "<em>better</em> CRPS, 10.11 against 11.27, and captures slightly less, "
+                "65.3% against 66.1%. So 1.26 capture points per percent of CRPS removed "
+                "describes a family of forecasts that differ only in noise, and is not the "
+                "value of improving a real model by the same margin.</p><p>Two forecasts "
+                "with identical CRPS can be forty points apart in dispatch, and which one "
+                "you have depends on the structure of the error rather than its size. The "
+                "module docstring asserted the opposite before the study was run.</p>",
+            )
             + note(
                 "Why the agent is not written here",
                 "<p>The first version was, with hand-rolled backpropagation, and it did "
@@ -780,9 +813,10 @@ PLAT = Library(
     slug="plat",
     role="cartography",
     standfirst="Maps for H3-keyed data that stay interactive at fifty thousand "
-    "cells, because the geometry never reaches the DOM.",
-    blurb="GPU-rendered maps for H3-keyed and point geospatial data, with palettes "
-    "designed per color scheme and verified for color-vision deficiency.",
+    "cells, and space-time cubes for the data that has a clock as well as a "
+    "place.",
+    blurb="GPU-rendered maps and space-time cubes for H3-keyed and point geospatial "
+    "data, with palettes designed per color scheme and verified for CVD.",
     chips=["NumPy core", "Self-contained HTML output", "Palettes verified for CVD"],
     docs=[("Renderers", "docs/renderers.md"), ("Architecture", "docs/architecture.md")],
     sections=[
@@ -859,6 +893,58 @@ in the test suite rather than by eye.</p>
                 "annotated with its closest-separated pair. Accessibility here is a minimum "
                 "separation that gets measured, rather than an intention that gets stated.",
             ),
+        ),
+        Section(
+            "Space-time cubes",
+            "A map answers where; most data answers where and when",
+            """
+<p>Almost everything that gets drawn on a map has a time axis that gets flattened to fit
+it. A hazard index per cell per day, a price surface by hour, a forecast by lead time.
+Flattening is the step that makes a product look authoritative and act useless, because
+the two questions an operator actually has — when does this start, and is it still
+getting worse — are both in the axis that was discarded.</p>
+
+<p><code>CubeLayer</code> keeps it. Each time step becomes a translucent slice at its own
+altitude and the stack is the volume.</p>
+"""
+            + fig(
+                "circuits/circuit-time-cube",
+                "The same thing drawn flat, as small multiples, for comparison: thirteen days of "
+                "a real storm over a real distribution circuit. The cube is this, stacked, with "
+                "the days as altitude instead of as panels.",
+            )
+            + """
+<p>The page opens tilted, because a stack of slices seen from directly overhead is
+indistinguishable from a single map — a cube that opens flat is a bug rather than a
+preference. The panel carries a scrubber that isolates one step by fading the others to
+12% rather than hiding them, so a slice keeps the volume it sits inside. Pass more than
+one cube and it grows a model selector, and only the chosen volume draws: two cubes
+occupy the same altitudes and stacking them produces mud rather than a comparison.</p>
+
+<h3>The threshold is load-bearing</h3>
+
+<p>A full cube is cells × time steps of geometry. The six-model reference built on
+<a href="hzrd.html#on-a-circuit">hzrd</a> comes to 154,000 polygons at H3 resolution 9,
+which is a five-megabyte page that stutters. Dropping cells that do not clear a threshold
+is what makes it render at all, so <code>summary()</code> reports what it dropped — an
+occupancy near 1.0 means the threshold is doing nothing, near 0.0 means it is doing too
+much, and neither is visible from the picture. Rolled up one resolution, the same six
+models are 0.77 MB.</p>
+
+<p class="muted"><a href="../maps/space-time-cube-dark.html"><b>Open the live
+cube</b></a> — six hazard models over 3,103 cells and thirteen days. Ring geometry is
+sent once for the whole volume and each slice costs a cell index, a time index, an
+altitude and a color: fourteen bytes against seven coordinate pairs.</p>
+
+<h3>Three limits</h3>
+
+<p>Translucent slices do not depth-sort perfectly — deck.gl draws them in buffer order,
+so a steep camera angle can show a lower slice through an upper one. There is no Leaflet
+fallback, because a cube is a three-dimensional object and the Leaflet path has no
+altitude at all. And the altitude axis is a display quantity rather than a measurement,
+which is why the scrubber labels every step with its own time value rather than its
+height.</p>
+""",
         ),
         Section(
             "Honesty",

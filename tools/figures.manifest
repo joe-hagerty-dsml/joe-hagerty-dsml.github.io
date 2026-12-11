@@ -32,3 +32,4 @@ rsk     convergence
 arb     caiso-monthly-capture
 arb     caiso-forecast-sensitivity
 arb     caiso-nodal-basis
+arb     caiso-model-value
