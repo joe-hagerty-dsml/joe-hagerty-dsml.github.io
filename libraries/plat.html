@@ -40,9 +40,8 @@
       <li><a class="lib on" href="plat.html"><b>plat</b><i>cartography</i></a>
         <div class="sub current">
           <a href="#the-bottleneck">The bottleneck</a>
-          <a href="#measured">Measured</a>
           <a href="#color">Color</a>
-          <a href="#limits">Limits</a>
+          <a href="#honesty">Honesty</a>
         </div>
       </li>
       <li><a class="lib" href="pack.html"><b>pack</b><i>asset monitoring</i></a>
@@ -60,79 +59,66 @@
 <header>
   <p class="eyebrow">Open-source work</p>
   <h1>plat</h1>
-  <p class="standfirst">Fast, legible maps for H3-keyed geospatial data — with the DOM kept out of the hot path and Leaflet kept as a fallback.</p>
+  <p class="standfirst">Maps for H3-keyed data that stay interactive at fifty thousand cells, because the geometry never reaches the DOM.</p>
 <div class="repolinks">
   <a class="btn primary" href="https://github.com/joe-hagerty-dsml/plat">Repository</a>
   <a class="btn" href="https://github.com/joe-hagerty-dsml/plat/blob/main/docs/renderers.md">Renderers</a>
   <a class="btn" href="https://github.com/joe-hagerty-dsml/plat/blob/main/docs/architecture.md">Architecture</a>
 </div>
-  <div class="chips"><span class="chip">NumPy core</span><span class="chip">Self-contained HTML output</span><span class="chip">Palettes verified for color-vision deficiency</span></div>
+  <div class="chips"><span class="chip">NumPy core</span><span class="chip">Self-contained HTML output</span><span class="chip">Palettes verified for CVD</span></div>
 </header>
 
 <section id="the-bottleneck">
-<h2 class="sec">The bottleneck is the DOM, not the drawing</h2>
+<h2 class="sec">The browser gives up before the GPU does</h2>
 
 <p class="lede">A plat is a surveyed map of land parcels, which is roughly what this
-draws: hazard indices, asset exposure and network geometry over a hexagonal grid.</p>
+draws: hazard indices, asset exposure and network geometry over a hexagonal grid. The
+problem it solves is not drawing. It is that Leaflet-style libraries serialize one SVG
+element per feature into the page, and somewhere around ten thousand features the
+browser's layout engine becomes the constraint.</p>
 
-<p>Leaflet-based libraries serialize one SVG element per feature into the page, so the
-browser's layout engine — not the rendering — becomes the bottleneck somewhere around
-ten thousand features. <code>plat</code> ships the same data as typed arrays and lets
-the GPU resolve H3 identifiers to geometry, so a map holding a full state at resolution
-8 stays interactive.</p>
-
-<p>The pressure is structural: each H3 resolution multiplies cell count by roughly
-seven, so a two-step refinement is a fiftyfold increase in features.</p>
+<p>Ship the same data as typed arrays, let the GPU resolve H3 identifiers to geometry,
+and the page holds a full state at resolution 8 without the DOM growing at all. The
+pressure to do this is structural rather than occasional: each H3 resolution multiplies
+the cell count by roughly seven, so refining twice is a fiftyfold increase in features.</p>
 <div class="eq sm">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/h3-growth-dark.svg">
     <img alt="The number of cells at resolution r is approximately the base count times seven to the power r." src="../assets/math/h3-growth-light.svg" loading="lazy" decoding="async">
   </picture>
-</div>
-</section>
-
-<section id="measured">
-<h2 class="sec">Measured against folium</h2>
-
-<p>Same data, both renderers.</p>
-<div class="tw"><table>
+</div><div class="tw"><table>
 <thead><tr><th>cells</th><th>renderer</th><th>generate</th><th>page size</th><th>bytes/cell</th><th>DOM nodes</th></tr></thead>
 <tbody>
 <tr><td>500</td><td class="num">folium</td><td class="num">0.31 s</td><td class="num">0.49 MB</td><td class="num">987</td><td class="num">500</td></tr>
 <tr><td>500</td><td class="num">plat</td><td class="num">0.00 s</td><td class="num">0.02 MB</td><td class="num">40</td><td class="num">0</td></tr>
 <tr><td>10,000</td><td class="num">folium</td><td class="num">6.18 s</td><td class="num">9.56 MB</td><td class="num">956</td><td class="num">10,000</td></tr>
-<tr class="win"><td>10,000</td><td class="num">plat</td><td class="num"><b class='hl'>0.05 s</b></td><td class="num"><b class='hl'>0.29 MB</b></td><td class="num">29</td><td class="num"><b class='hl'>0</b></td></tr>
+<tr><td>10,000</td><td class="num">plat</td><td class="num">0.05 s</td><td class="num">0.29 MB</td><td class="num">29</td><td class="num">0</td></tr>
 <tr><td>50,000</td><td class="num">folium</td><td class="num">> 60 s</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
 <tr><td>50,000</td><td class="num">plat</td><td class="num">0.23 s</td><td class="num">1.44 MB</td><td class="num">29</td><td class="num">0</td></tr>
 </tbody>
-</table></div><div class="eq sm">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/page-weight-dark.svg">
-    <img alt="Page weight in bytes equals a per-feature constant beta times the feature count N, plus a constant." src="../assets/math/page-weight-light.svg" loading="lazy" decoding="async">
-  </picture>
-  <span class="eqnote">Both renderers are linear in features. The gap is a constant factor — about thirty — that does not close with scale.</span>
-</div><figure>
+</table></div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/plat/renderer-scaling-dark.svg">
     <img alt="Two log-log panels. Left: page size against hexagon count, with the Leaflet line about thirty times above the WebGL line at every size. Right: vector elements the browser must lay out, rising linearly for Leaflet and pinned at zero for the canvas renderer." src="../assets/fig/plat/renderer-scaling-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption><b>The right panel is the one with no equivalent in a page-size comparison.</b> A canvas emits no vector elements at all, so the cost of <em>using</em> the map does not grow with the data. Leaflet re-lays-out every node it holds; a canvas redraws one surface.</figcaption>
-</figure><figure>
+  <figcaption>Page weight on the left, and on the right the column that decides whether panning feels smooth. Leaflet re-lays-out every node it is holding; a canvas redraws one surface. The right panel has no equivalent in a page-size comparison, which is why page-size comparisons tend to understate the difference.</figcaption>
+</figure><div class="eq sm">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/plat/renderer-timing-dark.svg">
-    <img alt="Log-log plot of page generation time against hexagon count. Both renderers scale linearly, with the Leaflet line roughly two orders of magnitude above the WebGL line." src="../assets/fig/plat/renderer-timing-light.svg" loading="lazy" decoding="async">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/page-weight-dark.svg">
+    <img alt="Page weight in bytes equals a per-feature constant beta times the feature count N, plus a constant." src="../assets/math/page-weight-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>Generation time, two orders of magnitude apart. Rendering speed inside a browser cannot be measured from Python, so the benchmark reports the things that cause it — page weight, node count and generation time — <b>rather than asserting a frame rate it cannot observe.</b></figcaption>
-</figure>
+  <span class="eqnote">Both renderers are linear in features. The gap is a constant factor of about thirty that does not close with scale.</span>
+</div>
 </section>
 
 <section id="color">
-<h2 class="sec">Color is a computation, not a taste</h2>
+<h2 class="sec">Picking color by the job the data does</h2>
 
-<p>A scale is chosen by the job the data does: one hue light-to-dark for magnitude, two
-poles around a neutral for polarity, a fixed order for identity. Sequential ramps are
-asserted monotone in relative luminance, and the diverging midpoint is asserted neutral
-— in the test suite rather than by eye.</p>
+<p>The scale follows the job the data is doing. One hue running light to dark for
+magnitude, two poles around a neutral for polarity, a fixed order for identity. What
+makes that more than a style guide is that the properties get asserted: sequential ramps
+are checked monotone in relative luminance and the diverging midpoint is checked neutral,
+in the test suite rather than by eye.</p>
 <div class="eq sm">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/relative-luminance-dark.svg">
@@ -143,29 +129,32 @@ asserted monotone in relative luminance, and the diverging midpoint is asserted 
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/plat/palette-dark.svg">
     <img alt="Four palette rows on a light surface: eight categorical hues, a ten-step sequential blue ramp, a seven-step diverging blue-to-red ramp with a neutral center, and four reserved status colors." src="../assets/fig/plat/palette-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption><b>Both modes are designed, not derived.</b> Each palette was stepped against its own surface, basemap included, because darkening a light palette produces mud. <code>categorical</code> refuses to cycle past its eighth hue rather than silently claiming two series are the same thing.</figcaption>
+  <figcaption>Both modes were designed against their own surface, basemap included. The dark palette is not the light one darkened, because darkening a light palette produces mud and inherits its spacing. The categorical scale refuses to cycle past its eighth hue rather than silently claiming two series are the same thing.</figcaption>
 </figure><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/plat/palette-cvd-dark.svg">
     <img alt="The eight categorical hues shown four times: as seen normally, and simulated under deuteranopia, protanopia and tritanopia. Each row is annotated with its closest-separated pair and the separation value." src="../assets/fig/plat/palette-cvd-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>The categorical hues simulated under deuteranopia, protanopia and tritanopia, each row annotated with its closest-separated pair. <b>Accessibility here is a measured minimum separation, not an intention.</b></figcaption>
+  <figcaption>The same eight hues under deuteranopia, protanopia and tritanopia, each row annotated with its closest-separated pair. Accessibility here is a minimum separation that gets measured, rather than an intention that gets stated.</figcaption>
 </figure>
 </section>
 
-<section id="limits">
-<h2 class="sec">Where it stops</h2>
+<section id="honesty">
+<h2 class="sec">What the benchmark cannot see</h2>
 
-<p><b>No frame-rate claim is made.</b> What happens inside the browser's compositor is
-not observable from the process that generated the page, and the benchmark reports only
-what it can measure.</p>
+<p>No frame-rate claim appears anywhere in this library, and that is deliberate. What
+happens inside the browser's compositor is not observable from the Python process that
+generated the page, so the benchmark reports the things it can measure and that cause the
+frame rate: page weight, node count, generation time. Asserting sixty frames a second
+would be easy to write and impossible to defend.</p>
 
-<p><b>Leaflet is kept, deliberately.</b> The GPU path falls back when WebGL is
-unavailable, and <code>renderer="folium"</code> forces the comparison. A faster renderer
-that cannot be checked against a familiar one is harder to trust, not easier.</p>
+<p>Leaflet stays as a supported renderer rather than being removed once the GPU path
+worked. It is the fallback when WebGL is unavailable, and <code>renderer="folium"</code>
+forces the comparison on demand. A faster renderer you cannot check against a familiar
+one is harder to trust, not easier.</p>
 
-<p><b>Validation happens at construction</b>, so a malformed frame fails where the
-caller can see it rather than somewhere inside a renderer, as a blank map.</p>
+<p>Validation happens at construction, so a malformed frame raises where the caller can
+see it instead of producing a blank map somewhere downstream.</p>
 
 </section>
 

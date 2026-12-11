@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nodal — price scenarios</title>
-<meta name="description" content="Multi-ISO probabilistic price forecasting with a leakage-safe benchmark harness: the evaluation is fixed first and the models second.">
+<meta name="description" content="Multi-ISO probabilistic price forecasting with a leakage-safe benchmark harness: the evaluation is fixed first and the models come second.">
 <meta name="author" content="Joseph Hagerty">
 <link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/nodal.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="nodal — price scenarios">
-<meta property="og:description" content="Multi-ISO probabilistic price forecasting with a leakage-safe benchmark harness: the evaluation is fixed first and the models second.">
+<meta property="og:description" content="Multi-ISO probabilistic price forecasting with a leakage-safe benchmark harness: the evaluation is fixed first and the models come second.">
 <meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/nodal.html">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
@@ -33,10 +33,10 @@
       </li>
       <li><a class="lib on" href="nodal.html"><b>nodal</b><i>price scenarios</i></a>
         <div class="sub current">
-          <a href="#the-problem">The problem</a>
+          <a href="#the-harness">The harness</a>
           <a href="#price-structure">Price structure</a>
-          <a href="#the-leaderboard">The leaderboard</a>
-          <a href="#limits">Limits</a>
+          <a href="#results">Results</a>
+          <a href="#what-it-proves">What it proves</a>
         </div>
       </li>
       <li><a class="lib" href="firm.html"><b>firm</b><i>generation scenarios</i></a>
@@ -60,83 +60,83 @@
 <header>
   <p class="eyebrow">Open-source work</p>
   <h1>nodal</h1>
-  <p class="standfirst">Probabilistic electricity price forecasting across ISOs, with an evaluation harness built so that leakage is hard rather than merely discouraged.</p>
+  <p class="standfirst">Probabilistic electricity price forecasting across ISOs, with a backtest harness built so that cheating is difficult rather than merely discouraged.</p>
 <div class="repolinks">
   <a class="btn primary" href="https://github.com/joe-hagerty-dsml/nodal">Repository</a>
   <a class="btn" href="https://github.com/joe-hagerty-dsml/nodal/blob/main/docs/theory.md">Mathematical reference</a>
 </div>
-  <div class="chips"><span class="chip">Rolling-origin backtests with embargo</span><span class="chip">CRPS-ranked leaderboard</span><span class="chip">No fold sees its own future</span></div>
+  <div class="chips"><span class="chip">Rolling-origin backtests with embargo</span><span class="chip">CRPS-ranked leaderboard</span></div>
 </header>
 
-<section id="the-problem">
-<h2 class="sec">The problem is the evaluation</h2>
+<section id="the-harness">
+<h2 class="sec">Fix the evaluation first</h2>
 
-<p class="lede">Most published price-forecasting results are not comparable with one
-another: different ISOs, different periods, different splits, different metrics, and
-frequently an undisclosed look at the future. A model that beats a baseline under its
-own evaluation has demonstrated very little.</p>
+<p class="lede">Published price-forecasting results are mostly not comparable with one
+another. Different ISO, different period, different split, different metric, and often
+enough a look at the future that nobody mentions because nobody noticed. A model that
+beats a baseline under an evaluation it chose for itself has demonstrated very little.</p>
 
-<p><code>nodal</code> inverts the usual order. The backtest harness is the primary
-artifact and the models are clients of it. Every model receives identical folds, returns
-the same scenario type, and is ranked by the same proper scoring rule.</p>
+<p>So in this library the backtest harness is the primary thing and the models are its
+clients. Every model gets identical folds. Every model returns the same scenario type, so
+a seasonal-naive baseline and a regime-switching model are interchangeable at the call
+site. Ranking is by CRPS, with pinball loss at the tenth and ninetieth percentiles for
+the tails.</p>
 
-<h3>What the harness guarantees</h3>
-<ol class="body">
-  <li><b>Models never choose their own splits.</b> <code>RollingOrigin</code> owns them,
-      with an explicit embargo option, and a test asserts that no fold's training window
-      reaches past its test window.</li>
-  <li><b>Every model returns a <code>ScenarioSet</code></b>, so a naive baseline and a
-      structural model are interchangeable at the call site.</li>
-  <li><b>Ranking is by CRPS</b>, with pinball loss at the tenth and ninetieth
-      percentiles for the tails. Point error is reported for familiarity and never
-      ranked on.</li>
-</ol>
+<p><code>RollingOrigin</code> owns the splits, and a test asserts that no fold's training
+window reaches past its test window. That test exists because the assertion is cheap and
+the failure is silent.</p>
 <figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/nodal/rolling-origin-dark.svg">
     <img alt="Eight folds drawn as horizontal bars: an expanding blue training window, a gray embargo gap, then an orange test window of fixed length, stepping forward each fold." src="../assets/fig/nodal/rolling-origin-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>An expanding training window, an embargo gap, then a test window of fixed length. The embargo exists because slow-moving features correlate across the boundary <b>even when the indices do not overlap</b> — a rolling statistic whose window straddles the split leaks without any index ever doing so.</figcaption>
+  <figcaption>An expanding training window, a gap, then a fixed-length test window, stepping forward each fold. The gap is the embargo, and it exists because a rolling seven-day statistic computed near the boundary straddles it even though no index ever overlaps.</figcaption>
 </figure>
-<h3>Four routes by which leakage enters a price backtest</h3>
-<ul class="body">
-  <li><b>Scaling on the full sample.</b> A mean or standard deviation computed over all
-      data leaks the future level into every fold.</li>
-  <li><b>Feature lags shorter than the horizon.</b> A lag-one feature is simply not
-      available when forecasting twenty-four hours ahead.</li>
-  <li><b>Hyperparameters tuned on the test period</b>, and then reported on it.</li>
-  <li><b>Revised data.</b> Load and outage series are revised after the fact; a backtest
-      using revised values forecasts with information the operator did not have.</li>
-</ul>
+<p>Four routes carry information backwards into a price backtest, and in my experience
+the first is the one that gets people:</p>
+
+<ol class="body">
+  <li>Scaling on the full sample. A mean or standard deviation computed across all the
+      data leaks the future level into every fold, and it happens inside a preprocessing
+      step nobody is looking at.</li>
+  <li>Feature lags shorter than the horizon. A lag-one feature is not available when you
+      are forecasting twenty-four hours ahead, however available it looks in the frame.</li>
+  <li>Hyperparameters tuned on the test period and then reported on it.</li>
+  <li>Revised data. Load and outage series get revised after the fact, so a backtest run
+      on revised values is forecasting with information the operator did not have.</li>
+</ol>
 
 </section>
 
 <section id="price-structure">
-<h2 class="sec">What a power price actually does</h2>
+<h2 class="sec">Power prices jump, and the jumps come back down</h2>
 
-<p>A power price reverts to a level, it jumps, and — the property that decides the model
-class — <b>the jumps revert too</b>. Mean reversion with a compound-Poisson jump term
-captures all three.</p>
+<p>A power price reverts to a level, it spikes, and the spikes decay. That last property
+is the one that decides what kind of model you need, and it rules out the obvious
+alternative before you have written any code.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/jump-diffusion-dark.svg">
     <img alt="The change in X at time t equals kappa times the quantity theta minus X at t, times dt, plus sigma times the change in a Wiener process, plus the change in a jump process." src="../assets/math/jump-diffusion-light.svg" loading="lazy" decoding="async">
   </picture>
 </div>
-<p>The reversion speed sets how long scarcity persists, which is the quantity a dispatch
-or bidding decision actually consumes.</p>
+<p>You could fit something with heavy-tailed independent innovations instead. It would
+match the marginal distribution of prices essentially perfectly, and it would be useless,
+because it generates a three-thousand-dollar hour and then treats the next hour as a
+fresh draw. Real scarcity decays within hours. On this sample the half-life is 3.8 hours,
+and a battery deciding whether to hold its charge cares about that number far more than
+it cares about the shape of the marginal.</p>
 <div class="eq sm">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/spike-halflife-dark.svg">
     <img alt="The half-life equals the natural logarithm of two divided by kappa." src="../assets/math/spike-halflife-light.svg" loading="lazy" decoding="async">
   </picture>
-  <span class="eqnote">On the sample below, a 3.8-hour half-life.</span>
-</div><div class="note"><span class="lbl">Why not simply a heavy-tailed model</span><p>A model with heavy-tailed independent innovations can match the marginal price distribution <em>exactly</em> and still be useless, because it produces a $3,000/MWh hour followed by another with the same probability as any other hour. Real scarcity decays within hours. The dynamics, not the marginals, are what a battery or a bid responds to.</p></div><figure>
+</div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/nodal/price-structure-dark.svg">
     <img alt="Upper panel: three months of hourly prices on a symmetric-log axis, with a dozen spikes rising two orders of magnitude above the diurnal band. Lower panel: a ten-day zoom around the largest spike, with the filtered probability of the stressed regime shaded behind it, rising only at the two spikes." src="../assets/fig/nodal/price-structure-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>The lower panel is the regime filter earning its place: it switches at the spikes and nowhere else, <b>having seen only the past at each point</b>. A smoothed probability would look cleaner and could not be used.</figcaption>
+  <figcaption>The lower panel is the regime filter doing the job it was brought in for: it switches at the two spikes and stays quiet everywhere else, having seen only the past at each point. The smoothed version of that same curve looks tidier and cannot be used, for the reasons set out on the filt page.</figcaption>
 </figure><div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/regime-switching-dark.svg">
@@ -145,47 +145,58 @@ or bidding decision actually consumes.</p>
 </div>
 </section>
 
-<section id="the-leaderboard">
-<h2 class="sec">Every model, identical folds</h2>
+<section id="results">
+<h2 class="sec">Three months of ERCOT, identical folds</h2>
 
-<p>Three months of ERCOT HB_HOUSTON at a day-ahead horizon, ranked by CRPS against a
-seasonal-naive reference.</p>
+<p>HB_HOUSTON at a day-ahead horizon, every model on the same folds, ranked by CRPS
+against a seasonal-naive reference.</p>
 <div class="tw"><table>
 <thead><tr><th>model</th><th>CRPS</th><th>skill</th><th>p10</th><th>p90</th><th>MAE</th><th>cov80</th></tr></thead>
 <tbody>
-<tr class="win"><td>regime switching</td><td class="num">6.073</td><td class="num"><b class='hl'>+39.8%</b></td><td class="num">1.431</td><td class="num">3.339</td><td class="num">9.305</td><td class="num">70.4%</td></tr>
+<tr><td>regime switching</td><td class="num">6.073</td><td class="num">+39.8%</td><td class="num">1.431</td><td class="num">3.339</td><td class="num">9.305</td><td class="num">70.4%</td></tr>
 <tr><td>jump diffusion</td><td class="num">6.869</td><td class="num">+31.9%</td><td class="num">2.113</td><td class="num">3.444</td><td class="num">8.986</td><td class="num">79.8%</td></tr>
 <tr><td>seasonal naive</td><td class="num">10.088</td><td class="num">ref</td><td class="num">4.298</td><td class="num">4.446</td><td class="num">12.943</td><td class="num">43.2%</td></tr>
 </tbody>
-</table></div><figure>
+</table></div>
+<p>The column to read first is the last one. The baseline's nominal eighty percent
+interval covers 43.2% of outcomes, which means it is not simply less accurate than the
+structural models, it is wrong about its own uncertainty by nearly a factor of two. A
+bootstrap around a seasonal mean has no representation of scarcity in it at all, so it
+cannot produce an interval wide enough to contain a spike.</p>
+
+<p>Jump diffusion lands at 79.8%, within noise of nominal. Regime switching wins on CRPS
+and gives some of that back at 70.4%, which makes it sharper and mildly overconfident.
+Whether that trade is acceptable depends entirely on what the forecast feeds.</p>
+<figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/nodal/leaderboard-dark.svg">
     <img alt="Two panels. Left: CRPS by model, with regime switching lowest and seasonal naive the reference. Right: empirical coverage of the nominal eighty percent interval, with a dashed line at eighty; the baseline reaches only forty-three percent." src="../assets/fig/nodal/leaderboard-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption><b>Read the right-hand panel first.</b> The baseline's nominal 80% interval covers 43.2% of outcomes — it is not merely less accurate, it is wrong about its own uncertainty, because a bootstrap around a seasonal mean has no representation of scarcity at all. Jump diffusion lands at 79.8%, close to nominal. Regime switching wins on CRPS and gives some of that back at 70.4%: sharper, and mildly overconfident.</figcaption>
+  <figcaption>Coverage on the right, CRPS on the left.</figcaption>
 </figure><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/nodal/scores-by-horizon-dark.svg">
     <img alt="CRPS and pinball loss at the tenth and ninetieth percentiles, plotted against forecast horizons from 6 to 72 hours. All three rise with horizon." src="../assets/fig/nodal/scores-by-horizon-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>Skill decays with horizon, as it must. Reporting a single headline score at one horizon hides which part of the curve a model is good on.</figcaption>
+  <figcaption>Skill decays with horizon, as it has to. A single headline number at one horizon hides which part of this curve a model is actually good on.</figcaption>
 </figure>
 </section>
 
-<section id="limits">
-<h2 class="sec">Where it stops</h2>
+<section id="what-it-proves">
+<h2 class="sec">And what it does not</h2>
 
-<p><b>A leakage-safe harness does not make a model good.</b> It makes the comparison
-honest. The structural models here beat a seasonal baseline by a wide margin; that is a
-statement about the baseline as much as about them.</p>
+<p>A leakage-safe harness does not make a model good. It makes a comparison honest. The
+structural models here beat a seasonal baseline by a wide margin, and that is a statement
+about the baseline at least as much as about them.</p>
 
-<p><b>Coverage and sharpness trade against each other</b>, and the leaderboard reports
-both rather than collapsing them. The CRPS winner on this sample is mildly
-overconfident, and a reserve study should care about that even though the ranking does
-not.</p>
+<p>Three months of one hub is a demonstration, not a result. The harness exists so the
+same comparison can be re-run on a period and a node that matter to whoever is asking.
+Nothing in the leaderboard above should be cited as a property of ERCOT.</p>
 
-<p><b>Three months of one hub is a demonstration, not a result.</b> The harness exists
-so the same comparison can be re-run on a period and a node that matter to the reader.</p>
+<p>Coverage and sharpness trade against each other and the board reports both rather than
+collapsing them into one number. The CRPS winner on this sample is overconfident, and if
+the output were sizing a reserve rather than placing a bid, that would be the column that
+mattered.</p>
 
 </section>
 

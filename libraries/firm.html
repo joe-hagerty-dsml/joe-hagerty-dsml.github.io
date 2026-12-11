@@ -35,11 +35,11 @@
       </li>
       <li><a class="lib on" href="firm.html"><b>firm</b><i>generation scenarios</i></a>
         <div class="sub current">
-          <a href="#coherence">Coherence</a>
+          <a href="#three-numbers">Three numbers</a>
           <a href="#the-ladder">The ladder</a>
-          <a href="#distributions">Distributions</a>
+          <a href="#quantiles">Quantiles</a>
           <a href="#calibration">Calibration</a>
-          <a href="#limits">Limits</a>
+          <a href="#when-mint-loses">When MinT loses</a>
         </div>
       </li>
       <li><a class="lib" href="arb.html"><b>arb</b><i>storage dispatch</i></a>
@@ -61,37 +61,39 @@
 <header>
   <p class="eyebrow">Open-source work</p>
   <h1>firm</h1>
-  <p class="standfirst">Renewable generation forecasts that are probabilistic, calibrated, and coherent from individual site to whole ISO.</p>
+  <p class="standfirst">Renewable generation forecasts that stay consistent from one turbine to a whole ISO, and get more accurate for it.</p>
 <div class="repolinks">
   <a class="btn primary" href="https://github.com/joe-hagerty-dsml/firm">Repository</a>
   <a class="btn" href="https://github.com/joe-hagerty-dsml/firm/blob/main/docs/theory.md">Mathematical reference</a>
 </div>
-  <div class="chips"><span class="chip">Nested and crossed hierarchies</span><span class="chip">MinT with Schäfer–Strimmer shrinkage</span><span class="chip">Projection identities asserted</span></div>
+  <div class="chips"><span class="chip">Nested and crossed hierarchies</span><span class="chip">MinT with Schäfer–Strimmer shrinkage</span></div>
 </header>
 
-<section id="coherence">
-<h2 class="sec">A fleet forecast is not one forecast</h2>
+<section id="three-numbers">
+<h2 class="sec">Three people, three numbers, one fleet</h2>
 
-<p class="lede">It is a site forecast for the scheduler, a zone forecast for the trader,
-and an ISO forecast for the reserve study. Unless those add up, three people are acting
-on three different views of the same fleet. <code>firm</code> makes them add up — and
-does it in the way that also makes them more accurate.</p>
+<p class="lede">The scheduler wants a forecast for the site. The trader wants one for the
+zone. The reserve study wants one for the ISO. If those three numbers are produced
+independently they will not add up, and three people are now acting on three different
+descriptions of the same set of turbines.</p>
 
-<p>A hierarchy is a summing matrix. Every series in the fleet, at every level, is a
-fixed linear combination of the leaves.</p>
+<p>The usual fix is to forecast the sites and add them up, which guarantees consistency
+and throws away every aggregate model you built. On the fleet below that costs you 34%
+accuracy at the top level against simply not reconciling at all, because zone and
+system-level models see weather structure that no individual site sees.</p>
+
+<p>The better fix is to forecast everything, then project the whole vector back onto the
+set of forecasts that are internally consistent. A hierarchy is a summing matrix, and
+every series at every level is a fixed linear combination of the leaves.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/coherence-dark.svg">
     <img alt="The vector y equals S times b, where S is a zero-one matrix with n rows and one column per leaf series." src="../assets/math/coherence-light.svg" loading="lazy" decoding="async">
   </picture>
 </div>
-<p>Treating the structure as a column space rather than a tree is what lets nested
-hierarchies (site inside zone inside ISO) and crossed ones (technology by zone) work
-through the same code path.</p>
-
-<p>Forecasts produced independently at each level will not be coherent. Reconciliation
-projects the incoherent vector back onto the coherent subspace — and the choice of
-projection is where the accuracy comes from.</p>
+<p>Treating the structure as a column space rather than a tree is what lets a nested
+hierarchy, site inside zone inside ISO, and a crossed one, technology by region, run
+through exactly the same code.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/mint-dark.svg">
@@ -102,35 +104,36 @@ projection is where the accuracy comes from.</p>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/projection-dark.svg">
     <img alt="P squared equals P, and P times S equals S." src="../assets/math/projection-light.svg" loading="lazy" decoding="async">
   </picture>
-  <span class="eqnote">Idempotent, and it leaves already-coherent forecasts alone. Both identities are asserted in the test suite.</span>
+  <span class="eqnote">Idempotent, and it leaves an already-coherent forecast alone. The test suite asserts both.</span>
 </div>
 </section>
 
 <section id="the-ladder">
-<h2 class="sec">Five ways to reconcile, measured</h2>
+<h2 class="sec">Five ways to reconcile, measured against each other</h2>
 
-<p>Out-of-sample RMSE on a simulated fleet of three zones and twelve sites, broken out
-by hierarchy level.</p>
+<p>Out-of-sample RMSE on a simulated fleet of three zones and twelve sites, broken out by
+level so you can see where each method wins and loses.</p>
 <div class="tw"><table>
 <thead><tr><th>method</th><th>RMSE</th><th>skill</th><th>L3</th><th>L2</th><th>L1</th><th>leaf</th></tr></thead>
 <tbody>
 <tr><td>base</td><td class="num">47.19</td><td class="num">—</td><td class="num">72.47</td><td class="num">67.39</td><td class="num">54.82</td><td class="num">31.74</td></tr>
-<tr><td>bottom_up</td><td class="num">63.13</td><td class="num"><b class='hl'>−33.8%</b></td><td class="num">159.49</td><td class="num">92.34</td><td class="num">63.98</td><td class="num">31.74</td></tr>
+<tr><td>bottom_up</td><td class="num">63.13</td><td class="num">−33.8%</td><td class="num">159.49</td><td class="num">92.34</td><td class="num">63.98</td><td class="num">31.74</td></tr>
 <tr><td>ols</td><td class="num">40.14</td><td class="num">+14.9%</td><td class="num">70.89</td><td class="num">58.10</td><td class="num">44.58</td><td class="num">26.40</td></tr>
 <tr><td>wls_struct</td><td class="num">44.15</td><td class="num">+6.4%</td><td class="num">93.27</td><td class="num">65.10</td><td class="num">46.80</td><td class="num">26.35</td></tr>
 <tr><td>wls_var</td><td class="num">42.20</td><td class="num">+10.6%</td><td class="num">87.06</td><td class="num">64.57</td><td class="num">44.54</td><td class="num">24.47</td></tr>
-<tr class="win"><td>mint_shrink</td><td class="num">34.91</td><td class="num"><b class='hl'>+26.0%</b></td><td class="num">57.56</td><td class="num">54.22</td><td class="num">37.54</td><td class="num">22.79</td></tr>
+<tr><td>mint_shrink</td><td class="num">34.91</td><td class="num">+26.0%</td><td class="num">57.56</td><td class="num">54.22</td><td class="num">37.54</td><td class="num">22.79</td></tr>
 </tbody>
 </table></div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/firm/reconciliation-ladder-dark.svg">
     <img alt="Grouped bars of out-of-sample RMSE by hierarchy level for the base forecast and five reconciliation methods. MinT is lowest at every level; bottom-up is more than twice the base error at the top level and identical to it at the sites." src="../assets/fig/firm/reconciliation-ladder-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>Minimum-trace reconciliation is 26% more accurate than the unreconciled base forecast, <b>at every level of the hierarchy</b>. Bottom-up — summing the sites and discarding the aggregate models, which is what most fleets do — is 2.2× worse than doing nothing at the top.</figcaption>
+  <figcaption>Minimum-trace reconciliation is 26% better than the unreconciled base at every level of the hierarchy, including the leaves it did not have to improve. Bottom-up sits at 2.2 times the base error on the top row and exactly equal to it on the bottom, which is what summing the leaves and discarding everything else buys you.</figcaption>
 </figure>
-<p>MinT needs a covariance estimate, and on short histories the sample covariance is
-badly conditioned. Schäfer–Strimmer shrinkage pulls it toward its diagonal by an
-analytically chosen intensity rather than a tuned one.</p>
+<p>MinT needs a covariance estimate, and on the short histories a real fleet gives you the
+sample covariance is badly conditioned. Schäfer–Strimmer shrinkage pulls it toward its
+diagonal by an intensity derived analytically rather than tuned, which matters because a
+tuned shrinkage parameter is one more thing to leak.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/shrinkage-dark.svg">
@@ -139,12 +142,12 @@ analytically chosen intensity rather than a tuned one.</p>
 </div>
 </section>
 
-<section id="distributions">
-<h2 class="sec">Quantiles do not add</h2>
+<section id="quantiles">
+<h2 class="sec">Quantiles do not add, and the error is 22%</h2>
 
-<p>A coherent <em>point</em> forecast is a linear algebra problem. A coherent
-<em>distribution</em> is not, because the quantile of a sum is not the sum of the
-quantiles unless the components are perfectly comonotonic.</p>
+<p>Reconciling a point forecast is linear algebra. Reconciling a distribution is not, and
+the reason is a result most people can state and then forget to apply: the quantile of a
+sum is not the sum of the quantiles unless everything peaks together.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/quantile-nonadditivity-dark.svg">
@@ -155,33 +158,40 @@ quantiles unless the components are perfectly comonotonic.</p>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/firm/quantile-additivity-dark.svg">
     <img alt="Fleet output quantiles from 50% to 99%. The sum of the sites&#x27; own quantiles lies well above the quantile of the summed draws, and a dashed line showing the summed draws after the sites are forced to peak together lies exactly on top of the summed-quantile curve." src="../assets/fig/firm/quantile-additivity-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>Summing site-level quantiles overstates this fleet's p99 by <b>22%</b>. The dashed line is the diagnostic: force the sites to peak together and the naive sum becomes exactly right — which is precisely the assumption it was silently making. <code>firm</code> reconciles <em>draws</em> and takes quantiles afterwards.</figcaption>
+  <figcaption>Adding the sites' own p99 values overstates this fleet's p99 by 22%. The dashed line is the diagnostic that makes it concrete: force the sites to peak together and the naive sum becomes exactly correct, which tells you that is the assumption it was making all along.</figcaption>
 </figure>
+<p>So <code>firm</code> reconciles draws and takes quantiles afterwards. It costs more
+compute and it is the only way the answer comes out right.</p>
+
 </section>
 
 <section id="calibration">
-<h2 class="sec">Sharpness and honesty, reported separately</h2>
+<h2 class="sec">Sharp and honest are different properties</h2>
 
-<p>A forecast can be sharp and wrong, or honest and useless. The probability integral
-transform separates the two: if the forecast distribution is correct, the PIT values are
-uniform. For an ensemble the transform must be randomized across ties, and the
-denominator is <i>m</i>+1 rather than <i>m</i>.</p>
+<p>A forecast can be sharp and wrong, or honest and useless, and a single accuracy number
+cannot tell you which you have. The probability integral transform separates them: if the
+forecast distribution is correct, the transformed observations are uniform.</p>
+
+<p>For an ensemble the transform has to be randomized across ties, and the denominator is
+<i>m</i>+1 rather than <i>m</i>. That detail is not cosmetic. Dividing by <i>m</i> pushes
+upper outliers past one, where a histogram quietly discards them, and an overconfident
+forecast then reads as biased low. I had that wrong in an early version and the histogram
+looked plausible the whole time.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/randomized-pit-dark.svg">
     <img alt="u at t equals one over m plus one, times the count of members below the observation plus a uniform random variable times the count of ties." src="../assets/math/randomized-pit-light.svg" loading="lazy" decoding="async">
   </picture>
-  <span class="eqnote">The m+1 denominator is not cosmetic: dividing by m pushes upper outliers past one, where a histogram discards them and an overconfident forecast reads as biased-low.</span>
 </div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/firm/pit-histograms-dark.svg">
     <img alt="Four PIT histograms in a two-by-two grid. The calibrated case is flat against the uniform reference line; the overconfident case is U-shaped with tall outer bars; the underconfident case is a central hump; the biased case slopes upward toward one." src="../assets/fig/firm/pit-histograms-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>The four failure modes are visually distinct, which is the point of the diagnostic: <b>U-shaped means overconfident, a central hump means underconfident, a slope means biased.</b> A single calibration number cannot tell them apart.</figcaption>
+  <figcaption>Four failure modes, four distinct shapes. U-shaped means overconfident, a central hump means underconfident, a slope means biased. Reading the shape tells you what to fix; a scalar calibration score tells you only that something is wrong.</figcaption>
 </figure>
-<p>The Hersbach decomposition splits the mean CRPS into reliability, resolution and the
-uncertainty inherent in the climatology, so an improvement can be attributed rather than
-just observed.</p>
+<p>The Hersbach decomposition then splits the mean CRPS into reliability, resolution and
+the irreducible uncertainty in the climatology, so an improvement can be attributed to
+one of them rather than merely observed.</p>
 <div class="eq sm">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/hersbach-dark.svg">
@@ -190,23 +200,25 @@ just observed.</p>
 </div>
 </section>
 
-<section id="limits">
-<h2 class="sec">Where it stops</h2>
+<section id="when-mint-loses">
+<h2 class="sec">When the best method on this page is the wrong choice</h2>
 
-<p><b>MinT is not free.</b> It estimates an <i>n</i>×<i>n</i> covariance. On 22 series
-with two months of history it wins on every seed tried; on 8 series with forty days it
-wins less than half the time, and OLS — which estimates nothing — is competitive. Run
-the study on your own fleet before choosing.</p>
+<p>MinT estimates an <i>n</i>×<i>n</i> covariance from your history, and that has a cost
+that does not show up in the table above. On 22 series with two months of data it won on
+every seed I tried. On 8 series with forty days it won less than half the time, and OLS,
+which estimates nothing at all, was competitive. Run <code>reconciliation_study</code> on
+your own fleet before picking.</p>
 
-<p><b>Every method is right somewhere.</b> Bottom-up is catastrophic when the aggregate
-models are informative and the best method on the board when they are not. The crossover
-is measured rather than asserted.</p>
+<p>Bottom-up is catastrophic on this fleet and it is the best method on the board when
+the aggregate models carry no information the leaves lack. That crossover is measured in
+the docs rather than asserted, because which side of it you are on is an empirical
+question about your own forecasting setup.</p>
 <figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/firm/sharpness-calibration-dark.svg">
     <img alt="Scatter of mean interval width against empirical coverage for the base forecast and five reconciliation methods, with a dashed vertical line at the nominal eighty percent. MinT sits lowest and to the right of the line; bottom-up is highest and furthest left." src="../assets/fig/firm/sharpness-calibration-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption><b>Reconciliation sharpens the lower levels past what the errors justify.</b> It narrows the plant-level 80% interval by a third and drops its coverage from 81% to 73%. Anything sizing a site-level reserve from a reconciled interval should check its own coverage first.</figcaption>
+  <figcaption>There is also a cost nobody advertises: reconciliation sharpens the lower levels past what the errors justify. It narrows the plant-level 80% interval by a third and drops its coverage from 81% to 73%. Anything sizing a site-level reserve from a reconciled interval needs to check its own coverage before trusting it.</figcaption>
 </figure>
 </section>
 
