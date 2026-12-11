@@ -190,6 +190,22 @@ exactly to the portfolio measure rather than approximately.</p>
     <img alt="Horizontal bars of the twelve largest contributions to 99 percent TVaR, each annotated with the asset&#x27;s capacity and hazard index. A minority of assets accounts for most of the tail." src="../assets/fig/rsk/allocation-light.svg" loading="lazy" decoding="async">
   </picture>
   <figcaption>A minority of assets carries most of the tail, and the annotations show why: contribution tracks capacity and hazard exposure together, not either one alone. The large asset in a quiet cell and the small asset in a violent one both come out lower than the combination. “Replace these 300 poles” follows from this chart and cannot be derived from a portfolio total.</figcaption>
+</figure>
+<h3>The same circuit, carried through the whole chain</h3>
+
+<p>The <a href="hzrd.html#on-a-circuit">hzrd page</a> runs a constructed storm over a real
+179-bus distribution network. Picking that up where it stops: each bus inherits the
+hazard of the H3 cell it sits in, which is exactly how <code>rsk</code> consumes
+<code>hzrd</code>, and then goes through the real pipelines. <code>FragilityPipeline</code>
+turns the inherited index into an outage probability, <code>LossPipeline</code> simulates
+twenty thousand years of compound-Poisson loss, and <code>AllocationPipeline</code>
+returns Euler contributions. Total allocated capital comes out at $71.3 M.</p>
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/circuits/circuit-risk-allocation-dark.svg">
+    <img alt="Left, the circuit over worst-day hazard with each bus drawn as a dot sized by its allocated capital. Right, a concentration curve of cumulative share of the tail against buses ranked by contribution, bowing only modestly above the even-split diagonal: the top tenth of buses carries about sixteen percent and the top fifth about twenty-nine percent." src="../assets/fig/circuits/circuit-risk-allocation-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>The honest result is the shape of the right-hand curve, and it is not the textbook one. The top tenth of buses carries 16% of the tail and the top fifth carries 29%, which is barely above an even split. rsk's own example portfolio is far more concentrated than this. The difference is the footprint: a regional storm that covers the entire circuit exposes every asset at once, so there is no short list to work from. Concentration is a property of the hazard, not of the allocation method, and a work plan derived from a broad event is going to be a long one.</figcaption>
 </figure><div class="note"><span class="lbl">Why Euler rather than something simpler</span><p>Full allocation is the property that makes it defensible: the parts sum to the whole, so nobody can argue their share away by pointing at a residual. It is also the allocation consistent with optimizing return on risk-adjusted capital. A pro-rata split by capacity is far easier to explain and attributes the tail to the wrong assets.</p></div>
 </section>
 
