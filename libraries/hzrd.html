@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hzrd — hazard indices</title>
+<meta name="description" content="Physics-first spatio-temporal hazard modeling: sixteen hazard models over a shared foundation of terrain, climatology, hydrology and soil physics.">
+<meta name="author" content="Joseph Hagerty">
+<link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/hzrd.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="hzrd — hazard indices">
+<meta property="og:description" content="Physics-first spatio-temporal hazard modeling: sixteen hazard models over a shared foundation of terrain, climatology, hydrology and soil physics.">
+<meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/hzrd.html">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="shell">
+<a class="skip" href="#content">Skip to content</a>
+<nav class="panel" aria-label="Libraries"><div class="panel-in">
+  <a class="brand" href="../index.html">Joseph Hagerty<span>Data science &amp; machine learning</span></a>
+  <a class="back" href="../index.html">&larr; Back to profile</a>
+
+  <h2>Overview</h2>
+  <ul class="strip">
+    <li><a class="lib" href="index.html"><b>The suite</b><i>how the libraries compose</i></a></li>
+  </ul>
+
+  <h2>Libraries</h2>
+  <ul class="strip">
+      <li><a class="lib" href="filt.html"><b>filt</b><i>numerics, backends</i></a>
+      </li>
+      <li><a class="lib" href="nodal.html"><b>nodal</b><i>price scenarios</i></a>
+      </li>
+      <li><a class="lib" href="firm.html"><b>firm</b><i>generation scenarios</i></a>
+      </li>
+      <li><a class="lib" href="arb.html"><b>arb</b><i>storage dispatch</i></a>
+      </li>
+      <li><a class="lib" href="plat.html"><b>plat</b><i>cartography</i></a>
+      </li>
+      <li><a class="lib" href="pack.html"><b>pack</b><i>asset monitoring</i></a>
+      </li>
+      <li><a class="lib on" href="hzrd.html"><b>hzrd</b><i>hazard indices</i></a>
+        <div class="sub current">
+          <a href="#shared-physics">Shared physics</a>
+          <a href="#non-monotonic">Non-monotonic</a>
+          <a href="#coupling">Coupling</a>
+          <a href="#limits">Limits</a>
+        </div>
+      </li>
+      <li><a class="lib" href="rsk.html"><b>rsk</b><i>asset & portfolio risk</i></a>
+      </li>
+  </ul>
+
+
+</div></nav>
+<main id="content"><div class="inner">
+
+<header>
+  <p class="eyebrow">Open-source work</p>
+  <h1>hzrd</h1>
+  <p class="standfirst">Physics-first spatio-temporal hazard modeling for utility infrastructure — weather, terrain and asset geometry into per-cell, per-day hazard indices.</p>
+<div class="repolinks">
+  <a class="btn primary" href="https://github.com/joe-hagerty-dsml/hzrd">Repository</a>
+</div>
+  <div class="chips"><span class="chip">H3 resolution 9, daily</span><span class="chip">Sixteen hazard models</span><span class="chip">Confidence stamped on every output</span></div>
+</header>
+
+<section id="shared-physics">
+<h2 class="sec">Compute the physics once</h2>
+
+<p class="lede">Sixteen hazard models need the same things: rolling windows,
+climatology, evapotranspiration, precipitation phase partitioning, a soil-water
+balance. Implemented per hazard, those drift apart — and a platform where wind and ice
+disagree about yesterday's temperature cannot be reasoned about.</p>
+
+<p>The platform is three layers with one direction of dependency. Seven cross-cutting
+<b>frameworks</b> own H3 grids, neighbor graphs, rolling windows, ensemble propagation
+and multi-source fusion. Eight <b>foundation engines</b> compute canonical physics once
+— terrain, climatology, forecast, hydrology, energy balance, moisture, phase, soil
+state — and emit tables. Sixteen <b>hazard models</b> consume those tables and add only
+what is specific to their failure mode.</p>
+
+<p>Data flows bronze to silver to foundation to gold, on a single H3 resolution-9 grid
+at roughly 330 m with daily timestamps. Every hazard stamps a confidence score drawn
+from the shared uncertainty framework, and carries the full canonical envelope: run
+identifier, model version, config version, processing timestamp, source forcing.</p>
+
+<div class="cards">
+  <div class="card"><h4>frameworks</h4><p>Spatial topology, temporal state and memory,
+  multi-scale resolution, remote-sensing fusion, uncertainty, data assimilation, table
+  contracts and QA.</p></div>
+  <div class="card"><h4>engines</h4><p>Terrain, climatology, forecast, hydrology,
+  energy balance, moisture, precipitation phase, soil state.</p></div>
+  <div class="card"><h4>hazards</h4><p>Wind, ice, wet snow, drought, soil saturation,
+  thermal, corrosion, snow shedding, line slap, flood, frost heave, wet–dry cycling,
+  salt spray, wind fatigue, thermal sag, galloping.</p></div>
+</div>
+
+</section>
+
+<section id="non-monotonic">
+<h2 class="sec">Where the physics refuses to be monotone</h2>
+
+<p>Most hazard scoring assumes more of the driver means more of the hazard. Several of
+these models are built precisely because that assumption fails, and a monotone index
+would be wrong in the direction that matters.</p>
+
+<h3>Galloping: heavier ice can be safer</h3>
+
+<p>Galloping is an aerodynamic instability of an iced conductor, governed by the Den
+Hartog criterion. The implemented stability margin carries the ice load through a term
+that peaks and then falls.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/den-hartog-dark.svg">
+    <img alt="The stability margin M equals one minus six times the ice eccentricity, times the ice load W, times e to the minus W over two." src="../assets/math/den-hartog-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <span class="eqnote">Negative margin means unstable.</span>
+</div>
+<p>Because <i>W</i>·e<sup>−W/2</sup> peaks at <i>W</i> = 2, the derivative of hazard
+with respect to ice load <b>changes sign</b>: a heavier rime load is safer than a light
+glaze one, because thick accretion is closer to circular and a thin eccentric deposit
+is the aerodynamically dangerous shape. The crosswind term is a band rather than a
+threshold, so the wind derivative flips too.</p>
+
+<h3>Wind fatigue: gales are harmless</h3>
+
+<p>Aeolian vibration is vortex shedding at the Strouhal frequency, and it only damages
+conductors inside a narrow wind band of roughly 1–7 m/s.</p>
+<div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/strouhal-dark.svg">
+    <img alt="The shedding frequency f sub s equals the Strouhal number times wind speed over conductor diameter." src="../assets/math/strouhal-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div>
+<p>Above that band the flow is turbulent and the organized shedding that drives the
+resonance breaks down — so <b>rough terrain protects</b> and a gale does nothing. Damage
+accumulates by Miner's rule against an endurance limit, so cycles below the limit
+contribute nothing at all rather than a little.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/miner-dark.svg">
+    <img alt="Damage at time t equals damage at the previous step plus an increment, where the increment is the sum over stress blocks of cycles applied divided by cycles to failure." src="../assets/math/miner-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><div class="note"><span class="lbl">Why this matters for an index</span><p>A hazard index built by ranking wind speed would rate a storm as the worst case for conductor fatigue and a steady breeze as benign. The physics says the opposite. An index is only useful if it is monotone in <em>damage</em>, which sometimes means non-monotone in the weather variable everyone has to hand.</p></div>
+</section>
+
+<section id="coupling">
+<h2 class="sec">Where conductors meet the weather</h2>
+
+<p>Thermal sag is a clearance problem, not a temperature problem. An IEEE-738-shaped
+heat balance turns current and weather into a conductor temperature, which drives
+thermal elongation, catenary sag, and finally a ground-clearance violation.</p>
+<div class="eq lg">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/conductor-temperature-dark.svg">
+    <img alt="Conductor temperature equals air temperature plus heat input divided by diameter times the quantity 3.6 plus 2.1 times wind over diameter to the power 0.6." src="../assets/math/conductor-temperature-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div>
+<p>The sub-unity exponent on wind is the point: cooling is steepest near calm, so
+<b>wind is protective</b> here, and the hazard is worst on a hot still day under load.
+Whether a given span actually violates clearance is decided by its geometry, not by the
+weather alone — which is why the model takes span and attachment height rather than
+scoring the cell.</p>
+
+<h3>Hazards that feed each other</h3>
+
+<p>Salt spray generates the chloride field that corrosion consumes, from a whitecap
+aerosol source with a steep wind dependence, gated on onshore direction and stretched
+downwind by transport.</p>
+<div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/whitecap-dark.svg">
+    <img alt="Aerosol source strength is proportional to wind speed to the power 3.4." src="../assets/math/whitecap-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div>
+<p>Galloping consumes both the wind and the ice gold tables. The dependency graph is
+explicit and acyclic, and the run order is derived from it rather than maintained by
+hand.</p>
+
+</section>
+
+<section id="limits">
+<h2 class="sec">Where it stops</h2>
+
+<p><b>An index is not a probability of failure.</b> These are hazard indices: they rank
+conditions by how damaging they are to a class of asset. Turning one into an expected
+loss needs a fragility curve and an asset registry, which is what
+<a href="rsk.html"><code>rsk</code></a> is for.</p>
+
+<p><b>Confidence is a model output, not a guarantee.</b> Every cell carries a score from
+the uncertainty framework reflecting forcing quality and fusion disagreement. It says
+how much the inputs supported the answer; it does not validate the physics.</p>
+
+<p><b>The grid is a choice.</b> H3 resolution 9 at roughly 330 m is fine enough for
+distribution assets and coarse against a single structure. The resolution framework
+exists so that choice is explicit and changeable rather than assumed.</p>
+
+</section>
+
+<nav class="pagenav">
+  <a href="pack.html"><small>Previous</small><b>pack</b></a>
+  <a href="rsk.html"><small>Next</small><b>rsk</b></a>
+</nav>
+</div></main>
+</div>
+
+<script>
+/* Highlight the section currently in view in the side panel. Progressive
+   enhancement only: every link works with scripting disabled. */
+(function () {
+  var links = {}, panel = document.querySelector('.sub.current');
+  if (!panel || !('IntersectionObserver' in window)) return;
+  panel.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    links[a.getAttribute('href').slice(1)] = a;
+  });
+  var seen = new Set();
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { seen.add(e.target.id); } else { seen.delete(e.target.id); }
+    });
+    var first = null;
+    Object.keys(links).forEach(function (id) {
+      if (!first && seen.has(id)) { first = id; }
+    });
+    Object.keys(links).forEach(function (id) {
+      links[id].classList.toggle('here', id === first);
+    });
+  }, { rootMargin: '-72px 0px -62% 0px' });
+  document.querySelectorAll('main section[id]').forEach(function (s) { obs.observe(s); });
+})();
+</script>
+</body>
+</html>

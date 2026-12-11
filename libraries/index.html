@@ -41,20 +41,20 @@
       </li>
       <li><a class="lib" href="pack.html"><b>pack</b><i>asset monitoring</i></a>
       </li>
+      <li><a class="lib" href="hzrd.html"><b>hzrd</b><i>hazard indices</i></a>
+      </li>
+      <li><a class="lib" href="rsk.html"><b>rsk</b><i>asset & portfolio risk</i></a>
+      </li>
   </ul>
 
-  <h2>Adjacent</h2>
-  <ul>
-      <li><a class="ext" href="https://github.com/joe-hagerty-dsml/hzrd"><b>hzrd</b> — physics-first spatio-temporal hazard modeling</a></li>
-      <li><a class="ext" href="https://github.com/joe-hagerty-dsml/rsk"><b>rsk</b> — actuarial risk and capital allocation for energy assets</a></li>
-  </ul>
+
 </div></nav>
 <main id="content"><div class="inner">
 
 <header>
   <p class="eyebrow">Open-source work</p>
   <h1>The suite</h1>
-  <p class="standfirst">Six composable Python libraries for power-system forecasting, optimization, risk and asset monitoring — each one built around a result that is easy to get wrong and expensive to get wrong quietly.</p>
+  <p class="standfirst">Eight composable Python libraries for power-system forecasting, optimization, risk and asset monitoring — each one built around a result that is easy to get wrong and expensive to get wrong quietly.</p>
 <div class="repolinks">
   <a class="btn primary" href="https://github.com/joe-hagerty-dsml">All repositories</a>
   <a class="btn" href="../index.html">Back to profile</a>
@@ -65,10 +65,11 @@
 <section id="how-they-compose">
 <h2 class="sec">How they compose</h2>
 
-<p class="lede">These are not six unrelated projects. Price scenarios and generation
+<p class="lede">These are not eight unrelated projects. Price scenarios and generation
 scenarios feed a dispatch optimizer; the optimizer is priced by a physics model of the
-asset it is dispatching; and one numerical core underneath means the scoring rule that
-ranks a price forecast is the same code that ranks a generation forecast.</p>
+asset it is dispatching; physics-based hazard indices become allocated capital; and one
+numerical core underneath means the scoring rule that ranks a price forecast is the same
+code that ranks a generation forecast.</p>
 <div class="diagram"><pre>
         <b>filt</b> ──────────────┬──────────────┐
    (numerics, backends)    │              │
@@ -79,10 +80,10 @@ ranks a price forecast is the same code that ranks a generation forecast.</p>
                                   ▼                     │
                                  <b>arb</b>                    │
                         (storage dispatch)              │
-                                  │                     │
+                                  ▲                     │
                                  <b>pack</b>                   │
-                     (asset monitoring, closes          │
-                      the loop back into arb)           │
+                        (asset monitoring,              │
+                         prices the wear)               │
                                                         │
         <b>hzrd</b> ─────────────▶ <b>rsk</b> ◀───────────────────────┘
    (hazard indices)    (asset &amp; portfolio risk)
@@ -94,12 +95,11 @@ ranks a price forecast is the same code that ranks a generation forecast.</p>
   <a class="card" href="arb.html"><h4>arb</h4><p>Degradation-aware battery dispatch, risk-aware optimization and capture-rate backtests against a perfect-foresight upper bound.</p></a>
   <a class="card" href="plat.html"><h4>plat</h4><p>GPU-rendered maps for H3-keyed and point geospatial data, with palettes designed per color scheme and verified for color-vision deficiency.</p></a>
   <a class="card" href="pack.html"><h4>pack</h4><p>BESS performance monitoring and predictive maintenance: electrochemistry, thermal and aging models, a fault-injecting site simulator, and dispatch coupling.</p></a>
+  <a class="card" href="hzrd.html"><h4>hzrd</h4><p>Physics-first spatio-temporal hazard modeling: sixteen hazard models over a shared foundation of terrain, climatology, hydrology and soil physics.</p></a>
+  <a class="card" href="rsk.html"><h4>rsk</h4><p>Actuarial risk and capital allocation for energy assets: fragility, compound-Poisson loss, dependence, exceedance curves and Euler allocation.</p></a>
 </div>
 
-<p>Two further libraries sit alongside and are linked from the panel:
-<a href="https://github.com/joe-hagerty-dsml/hzrd"><code>hzrd</code></a>, physics-first spatio-temporal hazard
-modeling, and <a href="https://github.com/joe-hagerty-dsml/rsk"><code>rsk</code></a>, actuarial risk and capital
-allocation for energy assets.</p>
+
 
 </section>
 
@@ -148,6 +148,11 @@ aging cannot be recovered from a constant-duty history.</p>
 <p>If you want <b>engineering</b>, read <a href="plat.html">plat</a> on moving the
 bottleneck out of the browser's layout engine, or <a href="arb.html">arb</a> on the six
 behaviors that exist purely to stop a dispatch model overstating revenue.</p>
+
+<p>If you want <b>physics that refuses to be monotone</b>, read
+<a href="hzrd.html">hzrd</a> on why a heavier ice load can be safer than a light one
+and why gales do not fatigue conductors, then <a href="rsk.html">rsk</a> on turning a
+hazard index into capital somebody can act on.</p>
 
 <p>Every page links to its repository, where the full mathematical reference, the
 acceptance tests and the runnable notebooks live.</p>

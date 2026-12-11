@@ -9,7 +9,10 @@ while read -r lib fig; do
   [[ "$lib" =~ ^#.*$ || -z "$lib" ]] && continue
   mkdir -p "$HERE/assets/fig/$lib"
   for mode in light dark; do
+    # Most libraries sit under the profile directory; hzrd and rsk have their
+    # own checkouts beside it. Look in both rather than hard-coding either.
     f="$SRC/$lib/docs/figures/$fig-$mode.svg"
+    [[ -f "$f" ]] || f="$HOME/Documents/repos/$lib/docs/figures/$fig-$mode.svg"
     if [[ -f "$f" ]]; then
       cp "$f" "$HERE/assets/fig/$lib/$fig-$mode.svg"
     else

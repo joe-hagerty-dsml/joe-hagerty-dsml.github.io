@@ -1018,9 +1018,369 @@ prediction of it.</p>
 
 
 # ======================================================================
+# hzrd
+# ======================================================================
+HZRD = Library(
+    slug="hzrd",
+    role="hazard indices",
+    standfirst="Physics-first spatio-temporal hazard modeling for utility "
+    "infrastructure — weather, terrain and asset geometry into per-cell, per-day "
+    "hazard indices.",
+    blurb="Physics-first spatio-temporal hazard modeling: sixteen hazard models over "
+    "a shared foundation of terrain, climatology, hydrology and soil physics.",
+    chips=["H3 resolution 9, daily", "Sixteen hazard models",
+           "Confidence stamped on every output"],
+    sections=[
+        Section(
+            "Shared physics",
+            "Compute the physics once",
+            """
+<p class="lede">Sixteen hazard models need the same things: rolling windows,
+climatology, evapotranspiration, precipitation phase partitioning, a soil-water
+balance. Implemented per hazard, those drift apart — and a platform where wind and ice
+disagree about yesterday's temperature cannot be reasoned about.</p>
+
+<p>The platform is three layers with one direction of dependency. Seven cross-cutting
+<b>frameworks</b> own H3 grids, neighbor graphs, rolling windows, ensemble propagation
+and multi-source fusion. Eight <b>foundation engines</b> compute canonical physics once
+— terrain, climatology, forecast, hydrology, energy balance, moisture, phase, soil
+state — and emit tables. Sixteen <b>hazard models</b> consume those tables and add only
+what is specific to their failure mode.</p>
+
+<p>Data flows bronze to silver to foundation to gold, on a single H3 resolution-9 grid
+at roughly 330 m with daily timestamps. Every hazard stamps a confidence score drawn
+from the shared uncertainty framework, and carries the full canonical envelope: run
+identifier, model version, config version, processing timestamp, source forcing.</p>
+
+<div class="cards">
+  <div class="card"><h4>frameworks</h4><p>Spatial topology, temporal state and memory,
+  multi-scale resolution, remote-sensing fusion, uncertainty, data assimilation, table
+  contracts and QA.</p></div>
+  <div class="card"><h4>engines</h4><p>Terrain, climatology, forecast, hydrology,
+  energy balance, moisture, precipitation phase, soil state.</p></div>
+  <div class="card"><h4>hazards</h4><p>Wind, ice, wet snow, drought, soil saturation,
+  thermal, corrosion, snow shedding, line slap, flood, frost heave, wet–dry cycling,
+  salt spray, wind fatigue, thermal sag, galloping.</p></div>
+</div>
+""",
+        ),
+        Section(
+            "Non-monotonic",
+            "Where the physics refuses to be monotone",
+            """
+<p>Most hazard scoring assumes more of the driver means more of the hazard. Several of
+these models are built precisely because that assumption fails, and a monotone index
+would be wrong in the direction that matters.</p>
+
+<h3>Galloping: heavier ice can be safer</h3>
+
+<p>Galloping is an aerodynamic instability of an iced conductor, governed by the Den
+Hartog criterion. The implemented stability margin carries the ice load through a term
+that peaks and then falls.</p>
+"""
+            + eq(
+                "den-hartog",
+                "The stability margin M equals one minus six times the ice eccentricity, times the ice load W, times e to the minus W over two.",
+                "md",
+                "Negative margin means unstable.",
+            )
+            + """
+<p>Because <i>W</i>·e<sup>−W/2</sup> peaks at <i>W</i> = 2, the derivative of hazard
+with respect to ice load <b>changes sign</b>: a heavier rime load is safer than a light
+glaze one, because thick accretion is closer to circular and a thin eccentric deposit
+is the aerodynamically dangerous shape. The crosswind term is a band rather than a
+threshold, so the wind derivative flips too.</p>
+
+<h3>Wind fatigue: gales are harmless</h3>
+
+<p>Aeolian vibration is vortex shedding at the Strouhal frequency, and it only damages
+conductors inside a narrow wind band of roughly 1–7 m/s.</p>
+"""
+            + eq(
+                "strouhal",
+                "The shedding frequency f sub s equals the Strouhal number times wind speed over conductor diameter.",
+                "sm",
+            )
+            + """
+<p>Above that band the flow is turbulent and the organized shedding that drives the
+resonance breaks down — so <b>rough terrain protects</b> and a gale does nothing. Damage
+accumulates by Miner's rule against an endurance limit, so cycles below the limit
+contribute nothing at all rather than a little.</p>
+"""
+            + eq(
+                "miner",
+                "Damage at time t equals damage at the previous step plus an increment, where the increment is the sum over stress blocks of cycles applied divided by cycles to failure.",
+                "md",
+            )
+            + note(
+                "Why this matters for an index",
+                "<p>A hazard index built by ranking wind speed would rate a storm as "
+                "the worst case for conductor fatigue and a steady breeze as benign. "
+                "The physics says the opposite. An index is only useful if it is "
+                "monotone in <em>damage</em>, which sometimes means non-monotone in "
+                "the weather variable everyone has to hand.</p>",
+            ),
+        ),
+        Section(
+            "Coupling",
+            "Where conductors meet the weather",
+            """
+<p>Thermal sag is a clearance problem, not a temperature problem. An IEEE-738-shaped
+heat balance turns current and weather into a conductor temperature, which drives
+thermal elongation, catenary sag, and finally a ground-clearance violation.</p>
+"""
+            + eq(
+                "conductor-temperature",
+                "Conductor temperature equals air temperature plus heat input divided by diameter times the quantity 3.6 plus 2.1 times wind over diameter to the power 0.6.",
+                "lg",
+            )
+            + """
+<p>The sub-unity exponent on wind is the point: cooling is steepest near calm, so
+<b>wind is protective</b> here, and the hazard is worst on a hot still day under load.
+Whether a given span actually violates clearance is decided by its geometry, not by the
+weather alone — which is why the model takes span and attachment height rather than
+scoring the cell.</p>
+
+<h3>Hazards that feed each other</h3>
+
+<p>Salt spray generates the chloride field that corrosion consumes, from a whitecap
+aerosol source with a steep wind dependence, gated on onshore direction and stretched
+downwind by transport.</p>
+"""
+            + eq(
+                "whitecap",
+                "Aerosol source strength is proportional to wind speed to the power 3.4.",
+                "sm",
+            )
+            + """
+<p>Galloping consumes both the wind and the ice gold tables. The dependency graph is
+explicit and acyclic, and the run order is derived from it rather than maintained by
+hand.</p>
+""",
+        ),
+        Section(
+            "Limits",
+            "Where it stops",
+            """
+<p><b>An index is not a probability of failure.</b> These are hazard indices: they rank
+conditions by how damaging they are to a class of asset. Turning one into an expected
+loss needs a fragility curve and an asset registry, which is what
+<a href="rsk.html"><code>rsk</code></a> is for.</p>
+
+<p><b>Confidence is a model output, not a guarantee.</b> Every cell carries a score from
+the uncertainty framework reflecting forcing quality and fusion disagreement. It says
+how much the inputs supported the answer; it does not validate the physics.</p>
+
+<p><b>The grid is a choice.</b> H3 resolution 9 at roughly 330 m is fine enough for
+distribution assets and coarse against a single structure. The resolution framework
+exists so that choice is explicit and changeable rather than assumed.</p>
+""",
+        ),
+    ],
+)
+
+
+# ======================================================================
+# rsk
+# ======================================================================
+RSK = Library(
+    slug="rsk",
+    role="asset & portfolio risk",
+    standfirst="Actuarial and probabilistic risk for energy infrastructure — from "
+    "per-cell hazard to allocated economic capital.",
+    blurb="Actuarial risk and capital allocation for energy assets: fragility, "
+    "compound-Poisson loss, dependence, exceedance curves and Euler allocation.",
+    chips=["Consumes hzrd hazard tables", "Compound-Poisson loss simulation",
+           "Euler contributions that sum exactly"],
+    docs=[("Mathematical reference", "docs/theory.md"), ("User guide", "docs/user-guide.md")],
+    sections=[
+        Section(
+            "The chain",
+            "Hazard is not loss",
+            """
+<p class="lede">A hazard index says conditions are damaging. It does not say what
+breaks, how much that costs, or how much capital the owner needs to survive a bad year.
+<code>rsk</code> is the chain between them: snap real assets onto the hazard grid,
+translate hazard into impact through fragility curves, simulate losses, and attribute
+the tail back to the assets that caused it.</p>
+
+<p>It depends on <a href="hzrd.html"><code>hzrd</code></a> in one direction only —
+importing the schema registry, the source cache, confidence scoring and the hazard
+producer. <code>hzrd</code> is unaware of <code>rsk</code>.</p>
+
+<h3>Fragility: hazard to impact</h3>
+
+<p>A fragility curve is the conditional probability of failure given hazard intensity,
+conventionally lognormal in the intensity: a median that locates the curve and a
+dispersion that sets how sharply it turns.</p>
+"""
+            + eq(
+                "fragility",
+                "The probability of failure given hazard intensity h equals the standard normal CDF of the log of h over theta, divided by beta.",
+                "md",
+            )
+            + fig(
+                "rsk/fragility",
+                "Median and dispersion do different jobs. The median says <em>where</em> an asset "
+                "class starts failing; the dispersion says how much the population varies around "
+                "it. <b>A steep curve with the wrong median is worse than a flat one</b>, because "
+                "it is confidently wrong on both sides.",
+            ),
+        ),
+        Section(
+            "Loss",
+            "Frequency and severity, kept separate",
+            """
+<p>Annual loss is a compound-Poisson sum: a random number of events, each with a random
+severity. Keeping frequency and severity separate is what lets a change in hazard move
+one without silently moving the other.</p>
+"""
+            + eq(
+                "compound-poisson",
+                "Total loss L equals the sum over i from one to N of severity X i, where N is Poisson with rate lambda and the severities are drawn from a severity distribution.",
+                "md",
+            )
+            + eq(
+                "collective-moments",
+                "The expectation of L equals lambda times the expectation of X, and the variance of L equals lambda times the expectation of X squared.",
+                "md",
+                "The collective risk model. Variance depends on the second moment of severity, so a heavy-tailed severity widens the distribution without touching the mean.",
+            )
+            + """
+<h3>Dependence decides the tail, not the mean</h3>
+
+<p>Assets a few kilometers apart fail in the same storm. Treating them as independent
+leaves the expected loss untouched and understates the tail badly, because independence
+is precisely the assumption that bad things do not happen together.</p>
+"""
+            + eq(
+                "spatial-correlation",
+                "The correlation between two assets at separation d equals the exponential of minus d over a correlation length.",
+                "sm",
+            )
+            + fig(
+                "rsk/exceedance-curve",
+                "<b>All three curves begin together and separate only in the tail.</b> That is the "
+                "whole argument for modeling dependence: a portfolio can be calibrated correctly on "
+                "average and still be wrong about the year that matters. The t copula sits furthest "
+                "right because it carries tail dependence the Gaussian does not.",
+            ),
+        ),
+        Section(
+            "Capital",
+            "From a distribution to a decision",
+            """
+<p>The exceedance-probability curve is the whole picture; the standard summaries are
+points on it. A return-period loss inverts it at a stated frequency.</p>
+"""
+            + eq(
+                "ep-curve",
+                "The exceedance probability at loss level l is the probability that L exceeds l; the T-year loss is the level whose exceedance probability is one over T.",
+                "md",
+            )
+            + table(
+                ["measure", "definition", "what it is for"],
+                [
+                    ["AAL", "E[L]", "budgeting, rate cases"],
+                    ["EP curve", "Pr(L &gt; ℓ) against ℓ", "the whole picture"],
+                    ["Return-period loss", "ℓ with Pr(L &gt; ℓ) = 1/T", "the 1-in-T year loss"],
+                    ["VaR<sub>α</sub>", "a quantile of L", "a threshold"],
+                    ["TVaR<sub>α</sub>", "mean of the bad tail", "what a bad year costs"],
+                ],
+            )
+            + """
+<p>Tail value at risk is preferred to value at risk because it is coherent — it is
+sub-additive, so diversification cannot be penalized — and because it reads the whole
+tail rather than one point on it.</p>
+"""
+            + eq(
+                "tvar",
+                "TVaR at level alpha equals the expectation of L conditional on L exceeding the value at risk at level alpha.",
+                "md",
+            )
+            + eq(
+                "economic-capital",
+                "Economic capital at level alpha equals TVaR at alpha minus the expected loss.",
+                "sm",
+                "The buffer above the expected cost needed to survive a bad year.",
+            ),
+        ),
+        Section(
+            "Allocation",
+            "A portfolio number nobody can act on",
+            """
+<p>A tail figure for the whole portfolio does not tell anyone which poles to replace.
+Euler allocation gives each exposure its marginal contribution, and those contributions
+sum <em>exactly</em> to the portfolio measure.</p>
+"""
+            + eq(
+                "euler-allocation",
+                "TVaR at alpha equals the sum of allocated contributions, where each contribution is the expectation of that asset's loss conditional on the portfolio exceeding its value at risk.",
+                "lg",
+            )
+            + fig(
+                "rsk/allocation",
+                "<b>This is the number that drives decisions.</b> A minority of assets carries most "
+                "of the tail, and the annotations show why: contribution tracks the combination of "
+                "capacity and hazard exposure, not either alone. “Replace these 300 poles” follows "
+                "from contributions, never from a portfolio total.",
+            )
+            + note(
+                "Why Euler and not something simpler",
+                "<p>Full allocation — contributions summing exactly to the portfolio "
+                "measure — is why Euler is the standard choice, and it is the "
+                "allocation consistent with optimizing return on risk-adjusted "
+                "capital. A pro-rata split by capacity is easier and attributes the "
+                "tail to the wrong assets.</p>",
+            ),
+        ),
+        Section(
+            "Uncertainty",
+            "The simulation is itself an estimate",
+            """
+<p>Monte Carlo output has sampling error, and reporting a tail metric without one is
+overconfident in a specific and avoidable way.</p>
+"""
+            + eq(
+                "mc-standard-error",
+                "The standard error equals the sample standard deviation divided by the square root of the number of simulated years.",
+                "sm",
+            )
+            + fig(
+                "rsk/convergence",
+                "<b>The two intervals do not narrow at the same rate.</b> Average annual loss "
+                "settles quickly because every simulated year informs it. The 99% TVaR stays wide "
+                "at every sample size, because it is estimated from the worst one percent — so a "
+                "run long enough to pin the mean is nowhere near long enough to pin the tail.",
+            ),
+        ),
+        Section(
+            "Limits",
+            "Where it stops",
+            """
+<p><b>Fragility curves are the weakest link.</b> The actuarial machinery is exact given
+them, and they come from sparse failure data, engineering judgment, or literature on a
+different asset population. The uncertainty in the curve usually dominates the
+uncertainty in the simulation.</p>
+
+<p><b>A correlation length is not a storm.</b> An exponential decay with distance is a
+tractable stand-in for spatial dependence, not a weather model. Where the hazard itself
+is spatially explicit — which is the point of consuming <code>hzrd</code> — the
+simulated footprint carries more structure than any copula imposed afterwards.</p>
+
+<p><b>Economic capital here is a loss-distribution quantity</b>, not a regulatory
+calculation. It answers how much a bad year costs. Which buffer a particular entity
+must hold against it is a question for its own capital framework.</p>
+""",
+        ),
+    ],
+)
+
+
+# ======================================================================
 # assembled
 # ======================================================================
-LIBRARIES = [FILT, NODAL, FIRM, ARB, PLAT, PACK]
+LIBRARIES = [FILT, NODAL, FIRM, ARB, PLAT, PACK, HZRD, RSK]
 
 DIAGRAM = """<div class="diagram"><pre>
         <b>filt</b> ──────────────┬──────────────┐
@@ -1032,10 +1392,10 @@ DIAGRAM = """<div class="diagram"><pre>
                                   ▼                     │
                                  <b>arb</b>                    │
                         (storage dispatch)              │
-                                  │                     │
+                                  ▲                     │
                                  <b>pack</b>                   │
-                     (asset monitoring, closes          │
-                      the loop back into arb)           │
+                        (asset monitoring,              │
+                         prices the wear)               │
                                                         │
         <b>hzrd</b> ─────────────▶ <b>rsk</b> ◀───────────────────────┘
    (hazard indices)    (asset &amp; portfolio risk)
@@ -1047,7 +1407,7 @@ _CARDS = "".join(
 )
 
 OVERVIEW = {
-    "standfirst": "Six composable Python libraries for power-system forecasting, "
+    "standfirst": "Eight composable Python libraries for power-system forecasting, "
     "optimization, risk and asset monitoring — each one built around a result that "
     "is easy to get wrong and expensive to get wrong quietly.",
     "links": '<div class="repolinks">\n'
@@ -1063,20 +1423,18 @@ OVERVIEW = {
             "How they compose",
             "How they compose",
             """
-<p class="lede">These are not six unrelated projects. Price scenarios and generation
+<p class="lede">These are not eight unrelated projects. Price scenarios and generation
 scenarios feed a dispatch optimizer; the optimizer is priced by a physics model of the
-asset it is dispatching; and one numerical core underneath means the scoring rule that
-ranks a price forecast is the same code that ranks a generation forecast.</p>
+asset it is dispatching; physics-based hazard indices become allocated capital; and one
+numerical core underneath means the scoring rule that ranks a price forecast is the same
+code that ranks a generation forecast.</p>
 """
             + DIAGRAM
             + f"""
 <div class="cards">
 {_CARDS}</div>
 
-<p>Two further libraries sit alongside and are linked from the panel:
-<a href="{GH}/hzrd"><code>hzrd</code></a>, physics-first spatio-temporal hazard
-modeling, and <a href="{GH}/rsk"><code>rsk</code></a>, actuarial risk and capital
-allocation for energy assets.</p>
+
 """,
         ),
         Section(
@@ -1125,6 +1483,11 @@ aging cannot be recovered from a constant-duty history.</p>
 <p>If you want <b>engineering</b>, read <a href="plat.html">plat</a> on moving the
 bottleneck out of the browser's layout engine, or <a href="arb.html">arb</a> on the six
 behaviors that exist purely to stop a dispatch model overstating revenue.</p>
+
+<p>If you want <b>physics that refuses to be monotone</b>, read
+<a href="hzrd.html">hzrd</a> on why a heavier ice load can be safer than a light one
+and why gales do not fatigue conductors, then <a href="rsk.html">rsk</a> on turning a
+hazard index into capital somebody can act on.</p>
 
 <p>Every page links to its repository, where the full mathematical reference, the
 acceptance tests and the runnable notebooks live.</p>

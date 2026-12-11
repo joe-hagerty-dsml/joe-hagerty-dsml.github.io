@@ -98,6 +98,32 @@ EQUATIONS: dict[str, str] = {
     r"\left(P_{dc}-B\right) \;+\; C\left(P_{dc}-B\right)^{2}$",
     "rte": r"$\eta_{\mathrm{AC\!-\!AC}} \;=\; \frac{E_{\mathrm{out}}}"
     r"{E_{\mathrm{in}} + E_{\mathrm{aux}} - \Delta E_{\mathrm{stored}}}$",
+    # ---- hzrd ---------------------------------------------------------
+    "conductor-temperature": r"$T_c \;=\; T_a \;+\; \frac{q_{\mathrm{in}}}"
+    r"{d\left(3.6 + 2.1\,(U/d)^{0.6}\right)}$",
+    "den-hartog": r"$M \;=\; 1 \;-\; 6\,e(T,U)\,W\,\mathrm{e}^{-W/2}$",
+    "strouhal": r"$f_s \;=\; \mathrm{St}\,\frac{U}{D}$",
+    "miner": r"$D(t) \;=\; D(t-1) \;+\; \Delta D,"
+    r"\qquad \Delta D \;=\; \sum_i \frac{n_i}{N_i}$",
+    "whitecap": r"$S_{\mathrm{aerosol}} \;\propto\; U^{3.4}$",
+    # ---- rsk ----------------------------------------------------------
+    "compound-poisson": r"$L \;=\; \sum_{i=1}^{N} X_i, \qquad"
+    r"N \sim \mathrm{Poisson}(\lambda), \qquad X_i \sim F_X$",
+    "collective-moments": r"$\mathbb{E}[L] = \lambda\,\mathbb{E}[X],"
+    r"\qquad \mathrm{Var}(L) = \lambda\,\mathbb{E}[X^2]$",
+    "fragility": r"$p(h) \;=\; \Pr\left(\mathrm{failure} \mid H = h\right)"
+    r"\;=\; \Phi\!\left(\frac{\ln(h/\theta)}{\beta}\right)$",
+    "spatial-correlation": r"$\rho(d) \;=\; \exp\!\left(-\frac{d}{\ell}\right)$",
+    "tvar": r"$\mathrm{TVaR}_\alpha(L) \;=\;"
+    r"\mathbb{E}\left[L \mid L > \mathrm{VaR}_\alpha(L)\right]$",
+    "economic-capital": r"$EC_\alpha \;=\; \mathrm{TVaR}_\alpha(L)"
+    r"\;-\; \mathbb{E}[L]$",
+    "euler-allocation": r"$\mathrm{TVaR}_\alpha(L) \;=\; \sum_i \mathrm{AC}_i,"
+    r"\qquad \mathrm{AC}_i \;=\;"
+    r"\mathbb{E}\left[L_i \mid L > \mathrm{VaR}_\alpha(L)\right]$",
+    "mc-standard-error": r"$\mathrm{SE} \;=\; \frac{\hat\sigma}{\sqrt{K}}$",
+    "ep-curve": r"$\mathrm{EP}(\ell) \;=\; \Pr(L > \ell),"
+    r"\qquad \ell_T \;:\; \Pr(L > \ell_T) = 1/T$",
 }
 
 

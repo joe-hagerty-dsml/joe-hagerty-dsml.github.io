@@ -25,3 +25,7 @@ pack    heat-generation
 pack    fade-identifiability
 pack    fault-signatures
 pack    pcs-sizing
+rsk     fragility
+rsk     exceedance-curve
+rsk     allocation
+rsk     convergence
