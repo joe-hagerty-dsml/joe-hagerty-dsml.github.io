@@ -42,6 +42,7 @@
           <a href="#a-real-year">A real year</a>
           <a href="#risk">Risk</a>
           <a href="#co-location">Co-location</a>
+          <a href="#generation">Generation</a>
           <a href="#guards">Guards</a>
         </div>
       </li>
@@ -85,7 +86,7 @@ physics. The bound is not achievable and that is the point of it.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/dispatch-lp-dark.svg">
-    <img alt="Maximise over charge and discharge the sum over t of price times discharge minus charge, less gamma times the sum of discharge." src="../assets/math/dispatch-lp-light.svg" loading="lazy" decoding="async">
+    <img alt="Maximize over charge and discharge the sum over t of price times discharge minus charge, less gamma times the sum of discharge." src="../assets/math/dispatch-lp-light.svg" loading="lazy" decoding="async">
   </picture>
 </div><div class="eq md">
   <picture>
@@ -145,7 +146,7 @@ $12/MWh ensemble instead and it captures <b>82.4%</b>.</p>
 <figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/caiso-monthly-capture-dark.svg">
-    <img alt="Left: paired bars of capture rate by month for CAISO NP15 in 2025, with the perfect-forecast bars near 100 percent throughout and the forecast bars falling from about 93 percent in March to 38 percent in December. Right: a scatter of capture rate against top-bottom spread with the months labelled, lying close to a rising straight line." src="../assets/fig/arb/caiso-monthly-capture-light.svg" loading="lazy" decoding="async">
+    <img alt="Left: paired bars of capture rate by month for CAISO NP15 in 2025, with the perfect-forecast bars near 100 percent throughout and the forecast bars falling from about 93 percent in March to 38 percent in December. Right: a scatter of capture rate against top-bottom spread with the months labeled, lying close to a rising straight line." src="../assets/fig/arb/caiso-monthly-capture-light.svg" loading="lazy" decoding="async">
   </picture>
   <figcaption>The monthly split is the part worth looking at: 93.3% in March against 37.6% in December. The right panel says why, and it is not seasonality in any direct sense. Capture tracks the top-bottom spread almost linearly, because the same $12 forecast error is survivable in a $50/MWh market and fatal in a $15/MWh one. A capture rate quoted without the spread beside it is not comparable across months, let alone across ISOs — which is most of how the number gets used.</figcaption>
 </figure>
@@ -159,7 +160,7 @@ measured CRPS rather than a label.</p>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/caiso-forecast-sensitivity-dark.svg">
     <img alt="Capture rate against forecast CRPS, falling smoothly from 100 percent at zero error to about 5 percent at a CRPS of 16 dollars per megawatt hour, with the ensemble standard deviation annotated at each point." src="../assets/fig/arb/caiso-forecast-sensitivity-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption><b>1.26 capture points per 1% of forecast error removed</b>, fitted across the interquartile range rather than end to end — the curve flattens as the forecast approaches perfect, so a line through the endpoints describes no part of it. This is the exchange rate between a forecasting result and a trading one, and it is the reason CRPS is worth minimising rather than merely reporting.</figcaption>
+  <figcaption><b>1.26 capture points per 1% of forecast error removed</b>, fitted across the interquartile range rather than end to end — the curve flattens as the forecast approaches perfect, so a line through the endpoints describes no part of it. This is the exchange rate between a forecasting result and a trading one, and it is the reason CRPS is worth minimizing rather than merely reporting.</figcaption>
 </figure>
 <h3>Settling where the asset actually is</h3>
 
@@ -186,7 +187,7 @@ the relationship and is not a forecast. So the last step is to run
 report the same capture rate.</p>
 
 <p>I expected the perturbed-truth ensemble to be an upper bound: unbiased, correctly
-centred, with none of the structure a real model has to learn. It is not, and the margin
+centered, with none of the structure a real model has to learn. It is not, and the margin
 is not small.</p>
 <figure>
   <picture>
@@ -248,6 +249,61 @@ the clipping in a way that is not obvious until you run it.</p>
   </picture>
   <figcaption>Uplift rises as the interconnection tightens, which is expected. The part that is not: the tax-credit constraint costs more where the spill is smaller. The credit is cheapest to keep exactly where the project is most over-built, because there the battery has plenty to charge from without touching the grid.</figcaption>
 </figure>
+</section>
+
+<section id="generation">
+<h2 class="sec">What a generation forecast is worth, and what it is not</h2>
+
+<p>That co-located study takes the plant's output as given, which leaves the obvious
+question unasked: what would a <em>better</em> generation forecast be worth? It is the
+same question the price study answers, and it turned out to be a harder one, because a
+price forecast is consumed as an ordering and a generation forecast is consumed as a
+quantity. If the plan says charge nine megawatts from the plant's own output and seven
+show up, the schedule is not merely suboptimal. It is infeasible, and something has to
+give.</p>
+
+<p>What gives is modeled rather than assumed away. Charging is capped at what arrived,
+discharge is capped at what is actually in the battery, and an hour that undercharged
+leaves every later hour of the commitment short — which is how a missed morning costs an
+evening peak. Nothing re-optimizes to recover it, because the point is to price the
+forecast, not to price a smarter intraday desk.</p>
+
+<p>Then the data refused to cooperate, in a way worth more than the study.</p>
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/caiso-generation-value-dark.svg">
+    <img alt="Three panels. Left: day-ahead forecast minus metered output by hour of day for CAISO NP15, where the solar curve rises from zero at 5am to a plateau above 500 megawatts between 8am and 4pm and falls back to zero by 6pm, while the wind curve stays flat near minus 25 megawatts all day. Middle: capture of the battery&#x27;s uplift across twelve project configurations sorted left to right, with the CAISO day-ahead series running between 47 and 77 percent, consistently 10 to 30 points above the rolling climatology and reconciled series, which overlap each other and cross repeatedly. Right: a strip plot of capture points gained over the climatology, with the reconciled points straddling zero from minus 13 to plus 3 and the CAISO points all clustered between 13 and 29, each group marked with a vertical line at its mean." src="../assets/fig/arb/caiso-generation-value-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Left: CAISO's day-ahead renewable forecast exceeds metered NP15 solar by 551 MW averaged across the middle of the day and by nothing at night. That shape is not forecast error. It is economic curtailment — the operator forecasts an available resource and meters a dispatch decision, and on a sunny California afternoon those differ by half a gigawatt. Wind, flat at −22 MW all day, is the one series here that can honestly be scored, so everything to its right uses it.</figcaption>
+</figure><div class="note"><span class="lbl">The metric is load-bearing, not cosmetic</span><p>Selling the plant's output at the market price is most of the money, and it happens whether the battery is scheduled well or badly. So capture of total revenue lands between 96.4% and 97.8% for every forecast I tried — it cannot tell them apart at all.</p><p>Capture of the <em>uplift</em>, the dollars the storage added over the plant alone, spreads from 34% to 60% across the same three forecasts. Reporting the first number would not be wrong exactly. It would just be useless, and it would look flattering.</p></div>
+<h3>One configuration is not a result</h3>
+
+<p>The wiring I set out to test was <a href="firm.html"><code>firm</code></a>'s: reconcile
+an incoherent set of forecasts across a temporal hierarchy — twenty-four hours, six
+four-hour blocks, the day — so that the day's energy total and the shape that spends it
+finally agree, then dispatch against the result. Coherence ought to matter here more than
+anywhere, because an infeasible plan is exactly what the settlement punishes.</p>
+
+<p>At the first project configuration I ran it gained 3.1 capture points. That number was
+ready to publish. Across twelve configurations it gains a mean of <b>−1.9</b>, six of
+twelve positive, spanning −12.6 to +3.4 — and the sign of that mean flipped when I
+changed an unrelated modeling choice. It is a null result, and the sweep is the only
+reason I know that.</p>
+<div class="tw"><table>
+<thead><tr><th>forecast</th><th>CRPS, MW</th><th>uplift capture</th><th>gained over the climatology</th></tr></thead>
+<tbody>
+<tr><td>rolling climatology</td><td class="num">14.62</td><td class="num">34.7%</td><td class="num">—</td></tr>
+<tr><td>reconciled, MinT shrink</td><td class="num">18.69</td><td class="num">34.1%</td><td class="num">−1.9 pts, 6 of 12</td></tr>
+<tr><td>CAISO day-ahead</td><td class="num">6.03</td><td class="num">60.3%</td><td class="num">+21.6 pts, 12 of 12</td></tr>
+</tbody>
+</table></div>
+<p>What the same sweep did find is one-directional and large. CAISO's own day-ahead
+forecast, with numerical weather prediction behind it, beats a rolling climatology by
+<b>21.6 capture points in every one of the twelve configurations</b>, from +13.1 to
++28.8. So the exchange rate between forecast skill and dispatch dollars is real, and on
+this project it is worth about a fifth of the battery's entire upside. It is simply not
+something reconciliation buys.</p>
+<div class="note"><span class="lbl">Why a null result is on the page</span><p>Because the alternative was publishing the 3.1. I had the figure, the caption and the argument for why coherence should pay — a plan that promises more energy than the day delivers is infeasible, and feasibility is invisible to a metric computed hour by hour. The argument is still good. The effect is not there at 151 days of one fleet.</p><p>Reconciled forecasts also cost about four points of CRPS here, so this is not a case of an accuracy metric missing something the dollars caught. Both say the same thing, and the thing they say is no.</p></div>
 </section>
 
 <section id="guards">

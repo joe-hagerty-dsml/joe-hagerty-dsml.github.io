@@ -238,7 +238,7 @@ def _hex_polys(cells: list[str]) -> list[np.ndarray]:
 
 
 def _scale(values: np.ndarray, mode: str, kind: str = "sequential"):
-    """plat's own colour scale, so the maps here and the interactive ones
+    """plat's own color scale, so the maps here and the interactive ones
     drawn by plat agree on what a value looks like."""
     lo, hi = float(np.nanmin(values)), float(np.nanmax(values))
     if hi - lo < 1e-12:
@@ -658,7 +658,7 @@ def model_cubes(cells: list[str], forcing: dict) -> dict[str, np.ndarray]:
     """Run six hazard models over the real forcing, on the same grid.
 
     One cube per model, all sharing cells and days, so switching between
-    them in the viewer compares like with like. Each is normalised to its
+    them in the viewer compares like with like. Each is normalized to its
     own range because the models do not share units - what is being compared
     is where and when each one lights up, not whose number is larger.
     """
