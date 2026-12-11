@@ -57,7 +57,7 @@ def elevation_grid(lat0, lat1, lon0, lon1, n: int = 28, batch: int = 100):
     """A regular DEM patch over the region, fetched politely.
 
     Sampling a grid and interpolating beats asking for 3,103 individual cell
-    centres: it is a tenth of the requests, and terrain at 500 m sampling is
+    centers: it is a tenth of the requests, and terrain at 500 m sampling is
     smooth enough over this region that the interpolation error is far below
     the model's sensitivity to it.
     """
@@ -77,7 +77,7 @@ def elevation_grid(lat0, lat1, lon0, lon1, n: int = 28, batch: int = 100):
 
 
 def interpolate(lats, lons, grid, want_lat, want_lon) -> np.ndarray:
-    """Bilinear lookup of the DEM patch at the cell centres."""
+    """Bilinear lookup of the DEM patch at the cell centers."""
     gi = np.clip(np.searchsorted(lats, want_lat) - 1, 0, lats.size - 2)
     gj = np.clip(np.searchsorted(lons, want_lon) - 1, 0, lons.size - 2)
     dy = (want_lat - lats[gi]) / (lats[gi + 1] - lats[gi])
@@ -123,7 +123,7 @@ def build(cells: list[str], refresh: bool = False) -> dict:
             "terrain": "Open-Meteo elevation API (Copernicus DEM)",
             "weather": "Open-Meteo ERA5 archive",
             "window": [START, END],
-            "centre": [float(ll[:, 0].mean()), float(ll[:, 1].mean())],
+            "center": [float(ll[:, 0].mean()), float(ll[:, 1].mean())],
         },
         "cells": list(cells),
         "elevation_m": elev.tolist(),

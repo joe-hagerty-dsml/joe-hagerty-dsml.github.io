@@ -640,7 +640,7 @@ def fig_wet_dry(mode):
 
 
 # ---------------------------------------------------------------------------
-# 15. Shedding and slap: gated products, and why slap needs a neighbour
+# 15. Shedding and slap: gated products, and why slap needs a neighbor
 # ---------------------------------------------------------------------------
 def fig_shedding_slap(mode):
     import hazard_platform.hazards.line_slap_support.kernels as lk

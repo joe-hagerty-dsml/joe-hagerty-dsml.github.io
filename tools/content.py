@@ -897,11 +897,16 @@ PLAT = Library(
     slug="plat",
     role="cartography",
     standfirst="Maps for H3-keyed data that stay interactive at fifty thousand "
-    "cells, and space-time cubes for the data that has a clock as well as a "
-    "place.",
-    blurb="GPU-rendered maps and space-time cubes for H3-keyed and point geospatial "
-    "data, with palettes designed per color scheme and verified for CVD.",
-    chips=["NumPy core", "Self-contained HTML output", "Palettes verified for CVD"],
+    "cells, and playable space-time cubes for the data that has a clock as well "
+    "as a place.",
+    blurb="GPU-rendered maps and interactive space-time cubes for H3-keyed and point "
+    "geospatial data, with palettes designed per color scheme and verified for CVD.",
+    chips=[
+        "NumPy core",
+        "Self-contained HTML output",
+        "Palettes verified for CVD",
+        "Multi-resolution space-time cubes",
+    ],
     docs=[("Renderers", "docs/renderers.md"), ("Architecture", "docs/architecture.md")],
     sections=[
         Section(
@@ -989,7 +994,9 @@ the two questions an operator actually has — when does this start, and is it s
 getting worse — are both in the axis that was discarded.</p>
 
 <p><code>CubeLayer</code> keeps it. Each time step becomes a translucent slice at its own
-altitude and the stack is the volume.</p>
+altitude and the stack is the volume. The page opens tilted, because a stack of slices
+seen from directly overhead is indistinguishable from a single map — a cube that opens
+flat is a bug rather than a preference.</p>
 """
             + fig(
                 "circuits/circuit-time-cube",
@@ -998,27 +1005,70 @@ altitude and the stack is the volume.</p>
                 "the days as altitude instead of as panels.",
             )
             + """
-<p>The page opens tilted, because a stack of slices seen from directly overhead is
-indistinguishable from a single map — a cube that opens flat is a bug rather than a
-preference. The panel carries a scrubber that isolates one step by fading the others to
-12% rather than hiding them, so a slice keeps the volume it sits inside. Pass more than
-one cube and it grows a model selector, and only the chosen volume draws: two cubes
-occupy the same altitudes and stacking them produces mud rather than a comparison.</p>
+<h3>Everything the author used to decide, the reader now decides</h3>
 
-<h3>The threshold is load-bearing</h3>
+<p>The first version of this froze four things into the file. Which H3 resolution the
+data was read at. What counted as present. Which ramp carried magnitude. And whether the
+thing on screen was the ground or the network strung across it. All four are now
+controls, along with a play button that steps through the series and a click that returns
+any feature's own history.</p>
 
-<p>A full cube is cells × time steps of geometry. The six-model reference built on
-<a href="hzrd.html#on-a-circuit">hzrd</a> comes to 154,000 polygons at H3 resolution 9,
-which is a five-megabyte page that stutters. Dropping cells that do not clear a threshold
-is what makes it render at all, so <code>summary()</code> reports what it dropped — an
-occupancy near 1.0 means the threshold is doing nothing, near 0.0 means it is doing too
-much, and neither is visible from the picture. Rolled up one resolution, the same six
-models are 0.77 MB.</p>
+<p>What made that possible is a change to what the page ships: <b>values rather than
+colors</b>. One byte per cell per time step against a declared domain, with zero reserved
+for <em>absent</em> so an empty cell stays distinguishable from a quiet one — without
+that reservation an empty cube draws a solid floor in the lowest color of the ramp. A
+pre-colored payload cannot be recolored, rethresholded or resampled. A quantized one can,
+and it is an order of magnitude smaller besides.</p>
+
+<p>The arithmetic went the right way. Six models at three resolutions, plus the model run
+at 179 structures and 181 spans, come to <b>0.86 MB</b> — against 0.77 MB for the old
+single-resolution version that had none of it. Ring geometry and cell identifiers belong
+to the resolution rather than to the model, so they are interned once and referenced by
+digest; six models had been shipping six identical copies, which was 1.2 MB of a 2.5 MB
+page.</p>
+
+<h3>Two controls that exist to expose a decision rather than make one</h3>
+
+<p><b>The floor decides what the map claims exists.</b> A full cube is cells × time steps
+of geometry and a quiet field is mostly empty, so some floor is what makes it render at
+all — the reference here is 40,339 possible polygons at H3 resolution 9, of which 16,081
+clear the default. That was a constant. It is now a slider that reports what it is
+currently hiding, in cells and in data units, because a number that decides what exists
+should not be something the reader has to take on trust.</p>
+
+<p><b>Coarsening is a claim about what a parent cell means.</b> Rolling up one H3
+resolution costs a seventh of the geometry, which is what makes three levels affordable
+at once. But a parent has to report <em>something</em> about its seven children, and the
+two defensible answers differ: <code>max</code> reports the hottest child, which is the
+worst-case question a hazard asks; <code>mean</code> reports the average, which is right
+for a density and which hides one hot cell inside six calm ones. The viewer names which
+one ran.</p>
+
+<h3>The grid is not the asset</h3>
+
+<p>A grid can only tell you the hazard at your structures by handing each one the number
+of whatever cell contains it. So the same models were run again — same kernels, same
+forcing construction, same terrain length scale — at the structures and along the spans
+of the circuit, and the viewer toggles between the two.</p>
+
+<p>I expected the two to disagree and wrote the caption saying so. Measured, they do not:
+at the resolution the models ran at they agree to within <b>0.2% of each model's
+range</b>, because the forcing varies over terrain that is smoother than a 330 m hexagon,
+so a structure inside a cell sees very nearly that cell's own conditions. The caption was
+wrong and is now what the measurement says.</p>
+
+<p>Where they come apart is <em>coarsening</em>. Two levels up, the same comparison
+reaches <b>0.94 on a 0-to-1 onset scale</b> — a cell reporting a galloping onset that no
+structure inside it experiences. So the network view earns its place twice, and neither
+reason is the one I started with: it gives every structure and span its own series, which
+is what ranking assets needs and what a cell index cannot provide, and held against the
+grid while the resolution changes it prices the roll-up instead of asserting it is
+small.</p>
 
 <p class="muted"><a href="../maps/space-time-cube-dark.html"><b>Open the live
-cube</b></a> — six hazard models over 3,103 cells and thirteen days. Ring geometry is
-sent once for the whole volume and each slice costs a cell index, a time index, an
-altitude and a color: fourteen bytes against seven coordinate pairs.</p>
+cube</b></a> — six hazard models over 3,103 cells, 179 structures and 181 spans,
+thirteen days of a real storm. Space plays it; the arrow keys step; clicking anything
+returns its history.</p>
 
 <h3>Three limits</h3>
 
@@ -1026,8 +1076,7 @@ altitude and a color: fourteen bytes against seven coordinate pairs.</p>
 so a steep camera angle can show a lower slice through an upper one. There is no Leaflet
 fallback, because a cube is a three-dimensional object and the Leaflet path has no
 altitude at all. And the altitude axis is a display quantity rather than a measurement,
-which is why the scrubber labels every step with its own time value rather than its
-height.</p>
+which is why every step is labeled with its own time value rather than its height.</p>
 """,
         ),
         Section(
@@ -1590,14 +1639,31 @@ act useless, so here is the same grid across the storm.</p>
 <h3>A cube, not a map</h3>
 
 <p>The platform is a space-time cube and everything above is a slice through it.
-<a href="plat.html"><code>plat</code></a> now draws the volume itself: each day becomes a
+<a href="plat.html"><code>plat</code></a> draws the volume itself: each day becomes a
 translucent layer at its own altitude, the stack is the storm, and a selector switches
-between six models over the same cells and the same thirteen days.</p>
+between six models over the same cells and the same thirteen days. Press play and the
+storm runs.</p>
+
+<p>Two things in that viewer are worth more than the animation. The first is the
+resolution control, because <b>coarsening is where a grid starts lying about an
+asset</b>. The second is what it is measured against: the same six models, run again at
+the 179 structures and along the 181 spans of this circuit — same kernels, same forcing,
+same 330 m terrain length scale, sampled at the assets instead of at cell centers. A span
+is sampled at five points and reduced by its maximum, because a conductor fails where the
+ice is thickest rather than where the average is.</p>
+
+<p>I expected the grid and the assets to disagree. At the resolution the models ran at
+they do not: the two agree to within <b>0.2% of each model's range</b>, because the
+forcing varies over terrain smoother than a 330 m hexagon. Two levels coarser, the same
+comparison reaches <b>0.94 on a 0-to-1 galloping onset scale</b> — a cell reporting an
+onset that no structure inside it ever sees. That is the cost of aggregation, measured
+rather than asserted, and the viewer lets you watch it appear.</p>
 
 <p class="muted"><a href="../maps/space-time-cube-dark.html"><b>Open the space-time
 cube</b></a> — galloping onset, wind loading, wet snow accretion, ice load, wind fatigue
-cycles and time of wetness, with a scrubber that isolates a day without hiding the volume
-around it. Also the flat interactive maps:
+cycles and time of wetness, over 3,103 cells, 179 structures and 181 spans. Space plays
+it, the arrow keys step, and clicking any hexagon, structure or span returns that
+feature's own thirteen-day history. Also the flat interactive maps:
 <a href="../maps/circuit-hazard-light.html">hazard grid</a> and
 <a href="../maps/circuit-risk-light.html">allocated capital</a>. These are the only pages
 on this site that fetch anything at view time, because plat's output loads deck.gl and
