@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>plat — cartography</title>
-<meta name="description" content="GPU-rendered maps for H3-keyed and point geospatial data, with palettes designed per color scheme and verified for color-vision deficiency.">
+<meta name="description" content="GPU-rendered maps and space-time cubes for H3-keyed and point geospatial data, with palettes designed per color scheme and verified for CVD.">
 <meta name="author" content="Joseph Hagerty">
 <link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/plat.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="plat — cartography">
-<meta property="og:description" content="GPU-rendered maps for H3-keyed and point geospatial data, with palettes designed per color scheme and verified for color-vision deficiency.">
+<meta property="og:description" content="GPU-rendered maps and space-time cubes for H3-keyed and point geospatial data, with palettes designed per color scheme and verified for CVD.">
 <meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/plat.html">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
@@ -41,6 +41,7 @@
         <div class="sub current">
           <a href="#the-bottleneck">The bottleneck</a>
           <a href="#color">Color</a>
+          <a href="#space-time-cubes">Space-time cubes</a>
           <a href="#honesty">Honesty</a>
         </div>
       </li>
@@ -59,7 +60,7 @@
 <header>
   <p class="eyebrow">Open-source work</p>
   <h1>plat</h1>
-  <p class="standfirst">Maps for H3-keyed data that stay interactive at fifty thousand cells, because the geometry never reaches the DOM.</p>
+  <p class="standfirst">Maps for H3-keyed data that stay interactive at fifty thousand cells, and space-time cubes for the data that has a clock as well as a place.</p>
 <div class="repolinks">
   <a class="btn primary" href="https://github.com/joe-hagerty-dsml/plat">Repository</a>
   <a class="btn" href="https://github.com/joe-hagerty-dsml/plat/blob/main/docs/renderers.md">Renderers</a>
@@ -137,6 +138,57 @@ in the test suite rather than by eye.</p>
   </picture>
   <figcaption>The same eight hues under deuteranopia, protanopia and tritanopia, each row annotated with its closest-separated pair. Accessibility here is a minimum separation that gets measured, rather than an intention that gets stated.</figcaption>
 </figure>
+</section>
+
+<section id="space-time-cubes">
+<h2 class="sec">A map answers where; most data answers where and when</h2>
+
+<p>Almost everything that gets drawn on a map has a time axis that gets flattened to fit
+it. A hazard index per cell per day, a price surface by hour, a forecast by lead time.
+Flattening is the step that makes a product look authoritative and act useless, because
+the two questions an operator actually has — when does this start, and is it still
+getting worse — are both in the axis that was discarded.</p>
+
+<p><code>CubeLayer</code> keeps it. Each time step becomes a translucent slice at its own
+altitude and the stack is the volume.</p>
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/circuits/circuit-time-cube-dark.svg">
+    <img alt="Six small maps of the same circuit and hexagonal grid on six dates between 30 November and 6 December 2023. The hazard is confined to the southeastern corner on the quiet days, covers every cell on 2 and 4 December, and recedes again on the fifth." src="../assets/fig/circuits/circuit-time-cube-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>The same thing drawn flat, as small multiples, for comparison: thirteen days of a real storm over a real distribution circuit. The cube is this, stacked, with the days as altitude instead of as panels.</figcaption>
+</figure>
+<p>The page opens tilted, because a stack of slices seen from directly overhead is
+indistinguishable from a single map — a cube that opens flat is a bug rather than a
+preference. The panel carries a scrubber that isolates one step by fading the others to
+12% rather than hiding them, so a slice keeps the volume it sits inside. Pass more than
+one cube and it grows a model selector, and only the chosen volume draws: two cubes
+occupy the same altitudes and stacking them produces mud rather than a comparison.</p>
+
+<h3>The threshold is load-bearing</h3>
+
+<p>A full cube is cells × time steps of geometry. The six-model reference built on
+<a href="hzrd.html#on-a-circuit">hzrd</a> comes to 154,000 polygons at H3 resolution 9,
+which is a five-megabyte page that stutters. Dropping cells that do not clear a threshold
+is what makes it render at all, so <code>summary()</code> reports what it dropped — an
+occupancy near 1.0 means the threshold is doing nothing, near 0.0 means it is doing too
+much, and neither is visible from the picture. Rolled up one resolution, the same six
+models are 0.77 MB.</p>
+
+<p class="muted"><a href="../maps/space-time-cube-dark.html"><b>Open the live
+cube</b></a> — six hazard models over 3,103 cells and thirteen days. Ring geometry is
+sent once for the whole volume and each slice costs a cell index, a time index, an
+altitude and a color: fourteen bytes against seven coordinate pairs.</p>
+
+<h3>Three limits</h3>
+
+<p>Translucent slices do not depth-sort perfectly — deck.gl draws them in buffer order,
+so a steep camera angle can show a lower slice through an upper one. There is no Leaflet
+fallback, because a cube is a three-dimensional object and the Leaflet path has no
+altitude at all. And the altitude axis is a display quantity rather than a measurement,
+which is why the scrubber labels every step with its own time value rather than its
+height.</p>
+
 </section>
 
 <section id="honesty">

@@ -177,7 +177,24 @@ get. The asset settles at its own node.</p>
 <p>"RL beats classical dispatch" is claimed constantly and almost never against a stated
 denominator. Here it reports the same number as everything else: a soft actor-critic
 agent, trained on one period and evaluated on held-out time, captures <b>77.8%</b>.</p>
-<div class="note"><span class="lbl">Why the agent is not written here</span><p>The first version was, with hand-rolled backpropagation, and it did not learn. It converged on discharge-at-full-power-always, emptied the battery in the opening hours of every episode and captured 0.5% of the bound.</p><p>That chart would have been satisfying to publish — reinforcement learning losing badly to a classical policy — and it would have been a result about my gradients rather than about reinforcement learning. An agent is only a fair baseline if it is a correct one, so the implementation is stable-baselines3 and the part written here is the environment, which is where the physics lives and where an error would flatter the agent instead of hobbling it.</p></div>
+
+<h3>What a real forecast is worth, as opposed to an idealized one</h3>
+
+<p>Everything above varies forecast quality by adding noise to the truth, which isolates
+the relationship and is not a forecast. So the last step is to run
+<a href="nodal.html"><code>nodal</code></a>'s actual models through the same dispatch and
+report the same capture rate.</p>
+
+<p>I expected the perturbed-truth ensemble to be an upper bound: unbiased, correctly
+centred, with none of the structure a real model has to learn. It is not, and the margin
+is not small.</p>
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/caiso-model-value-dark.svg">
+    <img alt="Capture rate against forecast CRPS. A dashed curve for perturbed-truth ensembles falls from 100 percent at zero error to about 20 percent at a CRPS of 12. Three real models are plotted as points: jump diffusion and regime switching sit near 66 percent at CRPS around 10 to 11, far above the dashed curve at the same error, while seasonal naive sits at 9 percent at a CRPS of 14." src="../assets/fig/arb/caiso-model-value-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>At a CRPS of 11.27 the jump-diffusion model captures 66.1%, where a perturbed-truth ensemble of the same CRPS captures about 26%. Forty points, at identical forecast error. The reason is that i.i.d. noise destroys the <em>ordering</em> of hours, and ordering is the only thing a dispatch optimizer consumes — a forecast wrong about the level all day but right about which hours are cheap still schedules correctly. CRPS averages over exactly that distinction.</figcaption>
+</figure><div class="note"><span class="lbl">Which means the sensitivity number needs a caveat</span><p>It shows up inside the real models too. Regime switching has the <em>better</em> CRPS, 10.11 against 11.27, and captures slightly less, 65.3% against 66.1%. So 1.26 capture points per percent of CRPS removed describes a family of forecasts that differ only in noise, and is not the value of improving a real model by the same margin.</p><p>Two forecasts with identical CRPS can be forty points apart in dispatch, and which one you have depends on the structure of the error rather than its size. The module docstring asserted the opposite before the study was run.</p></div><div class="note"><span class="lbl">Why the agent is not written here</span><p>The first version was, with hand-rolled backpropagation, and it did not learn. It converged on discharge-at-full-power-always, emptied the battery in the opening hours of every episode and captured 0.5% of the bound.</p><p>That chart would have been satisfying to publish — reinforcement learning losing badly to a classical policy — and it would have been a result about my gradients rather than about reinforcement learning. An agent is only a fair baseline if it is a correct one, so the implementation is stable-baselines3 and the part written here is the environment, which is where the physics lives and where an error would flatter the agent instead of hobbling it.</p></div>
 </section>
 
 <section id="risk">
