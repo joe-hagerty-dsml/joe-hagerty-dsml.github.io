@@ -113,10 +113,9 @@ class Library:
 
 
 # Repositories that are part of the suite but do not have a page here.
-ADJACENT = [
-    ("hzrd", "physics-first spatio-temporal hazard modeling"),
-    ("rsk", "actuarial risk and capital allocation for energy assets"),
-]
+# Empty now that hzrd and rsk have pages of their own; the panel drops the
+# section rather than rendering an empty heading.
+ADJACENT: list[tuple[str, str]] = []
 
 
 # ----------------------------------------------------------------------
@@ -189,9 +188,15 @@ def panel_html(libs: list[Library], current: str | None) -> str:
             )
             rows.append(f'        <div class="sub current">{subs}\n        </div>')
         rows.append("      </li>")
-    adjacent = "".join(
-        f'\n      <li><a class="ext" href="{GH}/{slug}"><b>{slug}</b> — {role}</a></li>'
-        for slug, role in ADJACENT
+    adjacent = (
+        "\n\n    <h2>Adjacent</h2>\n    <ul>"
+        + "".join(
+            f'\n      <li><a class="ext" href="{GH}/{slug}"><b>{slug}</b> — {role}</a></li>'
+            for slug, role in ADJACENT
+        )
+        + "\n    </ul>"
+        if ADJACENT
+        else ""
     )
     overview = " on" if current is None else ""
     # A plain nav rather than a <details> disclosure: on desktop the panel is
@@ -213,9 +218,7 @@ def panel_html(libs: list[Library], current: str | None) -> str:
 {chr(10).join(rows)}
   </ul>
 
-  <h2>Adjacent</h2>
-  <ul>{adjacent}
-  </ul>
+{adjacent}
 </div></nav>"""
 
 

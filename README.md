@@ -6,7 +6,7 @@ across electric and gas utilities, power markets, grid analytics, and DER integr
 ## Layout
 
 - `index.html` — the profile page. Self-contained: styles inline, no external assets.
-- `libraries/` — a walkthrough of six open-source Python libraries, one page each
+- `libraries/` — a walkthrough of eight open-source Python libraries, one page each
   plus an overview, sharing a side panel and a stylesheet.
 - `assets/site.css` — the stylesheet for the library pages. Design tokens match the
   profile page so the two read as one site.
@@ -44,7 +44,8 @@ python3 tools/build_pages.py     # pages      -> libraries/
 `tools/content.py` holds the page copy. `tools/figures.manifest` lists which figures
 are published and `tools/figure-alt.json` carries their alt text, taken from the
 repository each figure belongs to so that a description and its figure cannot drift
-apart.
+apart. Most source repositories sit under `../`; `hzrd` and `rsk` have their own
+checkouts beside the profile directory, and `copy_figures.sh` looks in both.
 
 Both generators are deterministic: a fixed matplotlib hash salt and a suppressed date
 field mean an unchanged equation is byte-identical between runs, so a diff shows only

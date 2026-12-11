@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rsk — asset &amp; portfolio risk</title>
+<meta name="description" content="Actuarial risk and capital allocation for energy assets: fragility, compound-Poisson loss, dependence, exceedance curves and Euler allocation.">
+<meta name="author" content="Joseph Hagerty">
+<link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/rsk.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="rsk — asset &amp; portfolio risk">
+<meta property="og:description" content="Actuarial risk and capital allocation for energy assets: fragility, compound-Poisson loss, dependence, exceedance curves and Euler allocation.">
+<meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/rsk.html">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="shell">
+<a class="skip" href="#content">Skip to content</a>
+<nav class="panel" aria-label="Libraries"><div class="panel-in">
+  <a class="brand" href="../index.html">Joseph Hagerty<span>Data science &amp; machine learning</span></a>
+  <a class="back" href="../index.html">&larr; Back to profile</a>
+
+  <h2>Overview</h2>
+  <ul class="strip">
+    <li><a class="lib" href="index.html"><b>The suite</b><i>how the libraries compose</i></a></li>
+  </ul>
+
+  <h2>Libraries</h2>
+  <ul class="strip">
+      <li><a class="lib" href="filt.html"><b>filt</b><i>numerics, backends</i></a>
+      </li>
+      <li><a class="lib" href="nodal.html"><b>nodal</b><i>price scenarios</i></a>
+      </li>
+      <li><a class="lib" href="firm.html"><b>firm</b><i>generation scenarios</i></a>
+      </li>
+      <li><a class="lib" href="arb.html"><b>arb</b><i>storage dispatch</i></a>
+      </li>
+      <li><a class="lib" href="plat.html"><b>plat</b><i>cartography</i></a>
+      </li>
+      <li><a class="lib" href="pack.html"><b>pack</b><i>asset monitoring</i></a>
+      </li>
+      <li><a class="lib" href="hzrd.html"><b>hzrd</b><i>hazard indices</i></a>
+      </li>
+      <li><a class="lib on" href="rsk.html"><b>rsk</b><i>asset & portfolio risk</i></a>
+        <div class="sub current">
+          <a href="#the-chain">The chain</a>
+          <a href="#loss">Loss</a>
+          <a href="#capital">Capital</a>
+          <a href="#allocation">Allocation</a>
+          <a href="#uncertainty">Uncertainty</a>
+          <a href="#limits">Limits</a>
+        </div>
+      </li>
+  </ul>
+
+
+</div></nav>
+<main id="content"><div class="inner">
+
+<header>
+  <p class="eyebrow">Open-source work</p>
+  <h1>rsk</h1>
+  <p class="standfirst">Actuarial and probabilistic risk for energy infrastructure — from per-cell hazard to allocated economic capital.</p>
+<div class="repolinks">
+  <a class="btn primary" href="https://github.com/joe-hagerty-dsml/rsk">Repository</a>
+  <a class="btn" href="https://github.com/joe-hagerty-dsml/rsk/blob/main/docs/theory.md">Mathematical reference</a>
+  <a class="btn" href="https://github.com/joe-hagerty-dsml/rsk/blob/main/docs/user-guide.md">User guide</a>
+</div>
+  <div class="chips"><span class="chip">Consumes hzrd hazard tables</span><span class="chip">Compound-Poisson loss simulation</span><span class="chip">Euler contributions that sum exactly</span></div>
+</header>
+
+<section id="the-chain">
+<h2 class="sec">Hazard is not loss</h2>
+
+<p class="lede">A hazard index says conditions are damaging. It does not say what
+breaks, how much that costs, or how much capital the owner needs to survive a bad year.
+<code>rsk</code> is the chain between them: snap real assets onto the hazard grid,
+translate hazard into impact through fragility curves, simulate losses, and attribute
+the tail back to the assets that caused it.</p>
+
+<p>It depends on <a href="hzrd.html"><code>hzrd</code></a> in one direction only —
+importing the schema registry, the source cache, confidence scoring and the hazard
+producer. <code>hzrd</code> is unaware of <code>rsk</code>.</p>
+
+<h3>Fragility: hazard to impact</h3>
+
+<p>A fragility curve is the conditional probability of failure given hazard intensity,
+conventionally lognormal in the intensity: a median that locates the curve and a
+dispersion that sets how sharply it turns.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/fragility-dark.svg">
+    <img alt="The probability of failure given hazard intensity h equals the standard normal CDF of the log of h over theta, divided by beta." src="../assets/math/fragility-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/fragility-dark.svg">
+    <img alt="Two panels of lognormal fragility curves. On the left, three curves with medians at 0.35, 0.55 and 0.75 shift along the hazard axis. On the right, three curves with beta 0.25, 0.45 and 0.80 differ in steepness around a common median." src="../assets/fig/rsk/fragility-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Median and dispersion do different jobs. The median says <em>where</em> an asset class starts failing; the dispersion says how much the population varies around it. <b>A steep curve with the wrong median is worse than a flat one</b>, because it is confidently wrong on both sides.</figcaption>
+</figure>
+</section>
+
+<section id="loss">
+<h2 class="sec">Frequency and severity, kept separate</h2>
+
+<p>Annual loss is a compound-Poisson sum: a random number of events, each with a random
+severity. Keeping frequency and severity separate is what lets a change in hazard move
+one without silently moving the other.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/compound-poisson-dark.svg">
+    <img alt="Total loss L equals the sum over i from one to N of severity X i, where N is Poisson with rate lambda and the severities are drawn from a severity distribution." src="../assets/math/compound-poisson-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/collective-moments-dark.svg">
+    <img alt="The expectation of L equals lambda times the expectation of X, and the variance of L equals lambda times the expectation of X squared." src="../assets/math/collective-moments-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <span class="eqnote">The collective risk model. Variance depends on the second moment of severity, so a heavy-tailed severity widens the distribution without touching the mean.</span>
+</div>
+<h3>Dependence decides the tail, not the mean</h3>
+
+<p>Assets a few kilometers apart fail in the same storm. Treating them as independent
+leaves the expected loss untouched and understates the tail badly, because independence
+is precisely the assumption that bad things do not happen together.</p>
+<div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/spatial-correlation-dark.svg">
+    <img alt="The correlation between two assets at separation d equals the exponential of minus d over a correlation length." src="../assets/math/spatial-correlation-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/exceedance-curve-dark.svg">
+    <img alt="Exceedance probability curves on a log scale for independent, Gaussian-copula and t-copula portfolios. All three begin together at low losses and separate in the tail, with the t copula furthest right." src="../assets/fig/rsk/exceedance-curve-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption><b>All three curves begin together and separate only in the tail.</b> That is the whole argument for modeling dependence: a portfolio can be calibrated correctly on average and still be wrong about the year that matters. The t copula sits furthest right because it carries tail dependence the Gaussian does not.</figcaption>
+</figure>
+</section>
+
+<section id="capital">
+<h2 class="sec">From a distribution to a decision</h2>
+
+<p>The exceedance-probability curve is the whole picture; the standard summaries are
+points on it. A return-period loss inverts it at a stated frequency.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/ep-curve-dark.svg">
+    <img alt="The exceedance probability at loss level l is the probability that L exceeds l; the T-year loss is the level whose exceedance probability is one over T." src="../assets/math/ep-curve-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><div class="tw"><table>
+<thead><tr><th>measure</th><th>definition</th><th>what it is for</th></tr></thead>
+<tbody>
+<tr><td>AAL</td><td class="num">E[L]</td><td class="num">budgeting, rate cases</td></tr>
+<tr><td>EP curve</td><td class="num">Pr(L &gt; ℓ) against ℓ</td><td class="num">the whole picture</td></tr>
+<tr><td>Return-period loss</td><td class="num">ℓ with Pr(L &gt; ℓ) = 1/T</td><td class="num">the 1-in-T year loss</td></tr>
+<tr><td>VaR<sub>α</sub></td><td class="num">a quantile of L</td><td class="num">a threshold</td></tr>
+<tr><td>TVaR<sub>α</sub></td><td class="num">mean of the bad tail</td><td class="num">what a bad year costs</td></tr>
+</tbody>
+</table></div>
+<p>Tail value at risk is preferred to value at risk because it is coherent — it is
+sub-additive, so diversification cannot be penalized — and because it reads the whole
+tail rather than one point on it.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/tvar-dark.svg">
+    <img alt="TVaR at level alpha equals the expectation of L conditional on L exceeding the value at risk at level alpha." src="../assets/math/tvar-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/economic-capital-dark.svg">
+    <img alt="Economic capital at level alpha equals TVaR at alpha minus the expected loss." src="../assets/math/economic-capital-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <span class="eqnote">The buffer above the expected cost needed to survive a bad year.</span>
+</div>
+</section>
+
+<section id="allocation">
+<h2 class="sec">A portfolio number nobody can act on</h2>
+
+<p>A tail figure for the whole portfolio does not tell anyone which poles to replace.
+Euler allocation gives each exposure its marginal contribution, and those contributions
+sum <em>exactly</em> to the portfolio measure.</p>
+<div class="eq lg">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/euler-allocation-dark.svg">
+    <img alt="TVaR at alpha equals the sum of allocated contributions, where each contribution is the expectation of that asset&#x27;s loss conditional on the portfolio exceeding its value at risk." src="../assets/math/euler-allocation-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/allocation-dark.svg">
+    <img alt="Horizontal bars of the twelve largest contributions to 99 percent TVaR, each annotated with the asset&#x27;s capacity and hazard index. A minority of assets accounts for most of the tail." src="../assets/fig/rsk/allocation-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption><b>This is the number that drives decisions.</b> A minority of assets carries most of the tail, and the annotations show why: contribution tracks the combination of capacity and hazard exposure, not either alone. “Replace these 300 poles” follows from contributions, never from a portfolio total.</figcaption>
+</figure><div class="note"><span class="lbl">Why Euler and not something simpler</span><p>Full allocation — contributions summing exactly to the portfolio measure — is why Euler is the standard choice, and it is the allocation consistent with optimizing return on risk-adjusted capital. A pro-rata split by capacity is easier and attributes the tail to the wrong assets.</p></div>
+</section>
+
+<section id="uncertainty">
+<h2 class="sec">The simulation is itself an estimate</h2>
+
+<p>Monte Carlo output has sampling error, and reporting a tail metric without one is
+overconfident in a specific and avoidable way.</p>
+<div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/mc-standard-error-dark.svg">
+    <img alt="The standard error equals the sample standard deviation divided by the square root of the number of simulated years." src="../assets/math/mc-standard-error-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/convergence-dark.svg">
+    <img alt="Two panels showing the average annual loss and the 99 percent TVaR against the number of simulated years, each with a 95 percent bootstrap interval. The AAL interval narrows quickly; the TVaR interval remains substantially wider at every sample size." src="../assets/fig/rsk/convergence-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption><b>The two intervals do not narrow at the same rate.</b> Average annual loss settles quickly because every simulated year informs it. The 99% TVaR stays wide at every sample size, because it is estimated from the worst one percent — so a run long enough to pin the mean is nowhere near long enough to pin the tail.</figcaption>
+</figure>
+</section>
+
+<section id="limits">
+<h2 class="sec">Where it stops</h2>
+
+<p><b>Fragility curves are the weakest link.</b> The actuarial machinery is exact given
+them, and they come from sparse failure data, engineering judgment, or literature on a
+different asset population. The uncertainty in the curve usually dominates the
+uncertainty in the simulation.</p>
+
+<p><b>A correlation length is not a storm.</b> An exponential decay with distance is a
+tractable stand-in for spatial dependence, not a weather model. Where the hazard itself
+is spatially explicit — which is the point of consuming <code>hzrd</code> — the
+simulated footprint carries more structure than any copula imposed afterwards.</p>
+
+<p><b>Economic capital here is a loss-distribution quantity</b>, not a regulatory
+calculation. It answers how much a bad year costs. Which buffer a particular entity
+must hold against it is a question for its own capital framework.</p>
+
+</section>
+
+<nav class="pagenav">
+  <a href="hzrd.html"><small>Previous</small><b>hzrd</b></a>
+</nav>
+</div></main>
+</div>
+
+<script>
+/* Highlight the section currently in view in the side panel. Progressive
+   enhancement only: every link works with scripting disabled. */
+(function () {
+  var links = {}, panel = document.querySelector('.sub.current');
+  if (!panel || !('IntersectionObserver' in window)) return;
+  panel.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    links[a.getAttribute('href').slice(1)] = a;
+  });
+  var seen = new Set();
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { seen.add(e.target.id); } else { seen.delete(e.target.id); }
+    });
+    var first = null;
+    Object.keys(links).forEach(function (id) {
+      if (!first && seen.has(id)) { first = id; }
+    });
+    Object.keys(links).forEach(function (id) {
+      links[id].classList.toggle('here', id === first);
+    });
+  }, { rootMargin: '-72px 0px -62% 0px' });
+  document.querySelectorAll('main section[id]').forEach(function (s) { obs.observe(s); });
+})();
+</script>
+</body>
+</html>
