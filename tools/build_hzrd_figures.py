@@ -395,6 +395,371 @@ def fig_thermal_asymmetry(mode):
     save(fig, "thermal-asymmetry", mode)
 
 
+# ---------------------------------------------------------------------------
+# 9. Wind: terrain differences get squared on the way to a load
+# ---------------------------------------------------------------------------
+def fig_wind_loading(mode):
+    import hazard_platform.hazards.wind.kernels as k
+
+    wind = np.linspace(0.0, 35.0, 500)
+    # Roughness lengths for open water, grassland and suburban terrain.
+    classes = [(0.0002, t_key := "s1", "open water, z0 0.0002"),
+               (0.03, "s3", "open grass, z0 0.03"),
+               (0.5, "s2", "suburban, z0 0.5")]
+    del t_key
+    fig, axes, t = styled(mode, figsize=(7.8, 4.2), ncols=2)
+    left, right = axes
+
+    for z0, shade, label in classes:
+        fe = k.roughness_factor(A([z0]))
+        v = k.terrain_adjusted_speed(wind, np.full(wind.size, float(fe[0])))
+        gust = k.gust_speed(v, np.full(wind.size, 1.4))
+        q = k.dynamic_pressure(gust)
+        left.plot(wind, v, color=t[shade], linewidth=2.2, label=f"{label} (×{float(fe[0]):.2f})")
+        right.plot(wind, q / 1000.0, color=t[shade], linewidth=2.2, label=label)
+
+    left.plot(wind, wind, color=t["ink2"], linewidth=1.2, linestyle=":", label="as measured")
+    left.set_xlabel("measured wind at 10 m (m/s)")
+    left.set_ylabel("terrain-adjusted speed (m/s)")
+    title(left, "Roughness moves the speed by tens of percent", t)
+    legend(left, t, loc="upper left")
+    right.set_xlabel("measured wind at 10 m (m/s)")
+    right.set_ylabel("gust dynamic pressure (kPa)")
+    title(right, "and the load, which goes as the square", t)
+    legend(right, t, loc="upper left")
+    save(fig, "wind-loading", mode)
+
+
+# ---------------------------------------------------------------------------
+# 10. Wet snow: adhesion lives in a band and so does the hazard
+# ---------------------------------------------------------------------------
+def fig_wet_snow(mode):
+    import hazard_platform.hazards.snow.kernels as k
+
+    temp = np.linspace(-8.0, 8.0, 500)
+    fig, axes, t = styled(mode, figsize=(7.8, 4.2), ncols=2)
+    left, right = axes
+
+    band = k.wet_snow_temp_band(temp)
+    left.plot(temp, band, color=t["ink2"], linewidth=1.6, linestyle=":",
+              label="band alone, before humidity")
+    for rh, shade, label in ((95.0, t["s1"], "RH 95%"), (75.0, t["s3"], "RH 75%"),
+                             (55.0, t["s2"], "RH 55%")):
+        eff = k.sticking_efficiency(band, np.full(temp.size, rh), np.full(temp.size, 4.0))
+        left.plot(temp, eff, color=shade, linewidth=2.2, label=label)
+    left.axvline(0.0, color=t["ink"], linewidth=1.0, linestyle="--")
+    left.set_xlabel("air temperature (°C)")
+    left.set_ylabel("sticking efficiency")
+    title(left, "Snow adheres just above freezing, not below", t)
+    legend(left, t, loc="upper left")
+
+    wind = np.linspace(0.0, 24.0, 400)
+    peak_band = k.wet_snow_temp_band(A([1.0] * wind.size))
+    for rh, shade, label in ((95.0, t["s1"], "RH 95%"), (75.0, t["s3"], "RH 75%")):
+        eff = k.sticking_efficiency(peak_band, np.full(wind.size, rh), wind)
+        right.plot(wind, eff, color=shade, linewidth=2.2, label=label)
+    right.axvline(4.0, color=t["ink2"], linewidth=1.1, linestyle=":")
+    right.annotate("optimal 4 m/s", xy=(4.0, 0.05), xytext=(8, 0),
+                   textcoords="offset points", color=t["ink2"], fontsize=9)
+    right.set_xlabel("wind speed (m/s)")
+    right.set_ylabel("sticking efficiency")
+    title(right, "Wind helps, then strips the load off", t)
+    legend(right, t, loc="upper right")
+    save(fig, "wet-snow-band", mode)
+
+
+# ---------------------------------------------------------------------------
+# 11. Tropical cyclone: category is a bin, damage is a fourth power
+# ---------------------------------------------------------------------------
+def fig_cyclone_damage(mode):
+    import hazard_platform.hazards.tropical_cyclone.kernels as k
+    from hazard_platform.hazards.tropical_cyclone.config import (
+        TropicalCycloneHazardModelConfig,
+    )
+
+    cfg = TropicalCycloneHazardModelConfig().wind
+    wind = np.linspace(15.0, 80.0, 600)
+    dmg = k.damage_potential(wind, reference_mps=cfg.damage_reference_mps,
+                             exponent=cfg.damage_exponent)
+    cat = k.saffir_simpson_category(wind)
+
+    fig, axes, t = styled(mode, figsize=(7.9, 4.2), ncols=2)
+    left, right = axes
+    left.plot(wind, cat, color=t["s1"], linewidth=2.4, drawstyle="steps-post",
+              label="Saffir-Simpson category")
+    left.set_xlabel("1-minute sustained wind (m/s)")
+    left.set_ylabel("category")
+    title(left, "What the public number does", t)
+    legend(left, t, loc="upper left")
+
+    right.plot(wind, dmg, color=t["s2"], linewidth=2.4,
+               label=f"damage potential, exponent {cfg.damage_exponent:.0f}")
+    for c in (1, 2, 3, 4, 5):
+        edge = wind[np.argmax(cat >= c)] if (cat >= c).any() else None
+        if edge:
+            right.axvline(edge, color=t["grid"], linewidth=1.0)
+            right.annotate(f"cat {c}", xy=(edge, 0), xytext=(3, 4),
+                           textcoords="offset points", color=t["ink2"], fontsize=8)
+    right.set_xlabel("1-minute sustained wind (m/s)")
+    right.set_ylabel(f"damage potential (1 at {cfg.damage_reference_mps:.0f} m/s)")
+    title(right, "What the structure actually sees", t)
+    legend(right, t, loc="upper left")
+    save(fig, "cyclone-damage", mode)
+
+
+# ---------------------------------------------------------------------------
+# 12. Corrosion: the clock is time of wetness, not rainfall
+# ---------------------------------------------------------------------------
+def fig_corrosion_wetness(mode):
+    import hazard_platform.hazards.corrosion.kernels as k
+
+    rh = np.linspace(40.0, 100.0, 500)
+    zeros = np.zeros(rh.size)
+    fig, axes, t = styled(mode, figsize=(7.9, 4.2), ncols=2)
+    left, right = axes
+
+    for temp, shade, label in ((15.0, t["s1"], "15 °C"), (-3.0, t["s3"], "−3 °C, frozen")):
+        tow = k.time_of_wetness_daily(rh, np.minimum(rh + 8.0, 100.0), zeros,
+                                      np.full(rh.size, temp))
+        left.plot(rh, tow, color=shade, linewidth=2.2, label=label)
+    left.axvline(80.0, color=t["ink2"], linewidth=1.1, linestyle=":")
+    left.annotate("RH 80%, the wet threshold", xy=(80.0, 0.08), xytext=(-150, 0),
+                  textcoords="offset points", color=t["ink2"], fontsize=9)
+    left.set_xlabel("mean relative humidity (%)")
+    left.set_ylabel("time of wetness (fraction of day)")
+    title(left, "Wetness switches on at a threshold", t)
+    legend(left, t, loc="upper left")
+
+    temp = np.linspace(-15.0, 45.0, 500)
+    f = k.temperature_factor(temp)
+    right.plot(temp, f, color=t["s2"], linewidth=2.4)
+    right.axvline(25.0, color=t["ink2"], linewidth=1.1, linestyle=":")
+    right.annotate("reference 25 °C", xy=(25.0, float(f.min())), xytext=(6, 10),
+                   textcoords="offset points", color=t["ink2"], fontsize=9)
+    right.set_xlabel("air temperature (°C)")
+    right.set_ylabel("rate multiplier")
+    title(right, "and the rate is Arrhenius in temperature", t)
+    save(fig, "corrosion-wetness", mode)
+
+# ---------------------------------------------------------------------------
+# 13. Frost heave: lensing needs a freezing rate, not just cold
+# ---------------------------------------------------------------------------
+def fig_frost_heave(mode):
+    import hazard_platform.hazards.frost_heave.kernels as k
+    from hazard_platform.hazards.frost_heave.config import FrostDepthConfig, SegregationConfig
+
+    seg, fd = SegregationConfig(), FrostDepthConfig()
+    fig, axes, t = styled(mode, figsize=(7.9, 4.2), ncols=2)
+    left, right = axes
+
+    rate = np.linspace(0.0, 40.0, 500)
+    for sus, shade, label in ((1.0, t["s1"], "silt, highly susceptible"),
+                              (0.35, t["s3"], "mixed soil")):
+        sp = k.segregation_potential(
+            A([sus] * rate.size), A([0.9] * rate.size), rate,
+            optimal_rate_mm_day=seg.optimal_rate_mm_day,
+            rate_sigma_mm_day=seg.rate_sigma_mm_day,
+        )
+        left.plot(rate, sp, color=shade, linewidth=2.2, label=label)
+    left.axvline(seg.optimal_rate_mm_day, color=t["ink2"], linewidth=1.1, linestyle=":")
+    left.annotate(f"optimal {seg.optimal_rate_mm_day:.0f} mm/day", xy=(seg.optimal_rate_mm_day, 0.03),
+                  xytext=(8, 0), textcoords="offset points", color=t["ink2"], fontsize=9)
+    left.set_xlabel("frost penetration rate (mm/day)")
+    left.set_ylabel("segregation potential")
+    title(left, "Freeze too fast and no ice lens forms", t)
+    legend(left, t, loc="upper right")
+
+    afi = np.linspace(0.0, 1200.0, 500)
+    depth = k.frost_depth_from_index(
+        afi, coefficient_m_per_sqrt_dd=fd.coefficient_m_per_sqrt_dd,
+        max_depth_m=fd.max_depth_m,
+    )
+    right.plot(afi, depth, color=t["s2"], linewidth=2.4, label="bare ground")
+    # Snow damps the index that reaches the soil; the pipeline applies this
+    # damping before the depth law, so the same winter buries less frost.
+    for damp, shade, label in ((0.45, t["s1"], "≈100 mm snow"),
+                               (0.85, t["s3"], "deep snow, max damping")):
+        right.plot(afi, k.frost_depth_from_index(
+            afi * (1.0 - damp), coefficient_m_per_sqrt_dd=fd.coefficient_m_per_sqrt_dd,
+            max_depth_m=fd.max_depth_m), color=shade, linewidth=2.0, linestyle="--",
+            label=label)
+    right.set_xlabel("air freezing index (degree-days)")
+    right.set_ylabel("equilibrium frost depth (m)")
+    title(right, "and snow insulates the ground", t)
+    legend(right, t, loc="upper left")
+    save(fig, "frost-heave-optimum", mode)
+
+
+# ---------------------------------------------------------------------------
+# 14. Wet-dry cycling: amplitude, not average wetness
+# ---------------------------------------------------------------------------
+def fig_wet_dry(mode):
+    import hazard_platform.hazards.wet_dry.kernels as k
+    from hazard_platform.hazards.wet_dry.config import DamageConfig, SusceptibilityConfig
+
+    dmg, sus_cfg = DamageConfig(), SusceptibilityConfig()
+    sus = k.shrink_swell_susceptibility(
+        A([0.35]), clay_threshold=sus_cfg.clay_threshold, clay_scale=sus_cfg.clay_scale
+    )
+    rng = np.random.default_rng(3)
+    n = 220
+    day = np.arange(n)
+    # One season with a few deep dry-downs, one with constant damp weather.
+    deep = 0.55 + 0.38 * np.sin(2 * np.pi * day / 70) + rng.normal(0, 0.02, n)
+    damp = 0.62 + 0.06 * np.sin(2 * np.pi * day / 9) + rng.normal(0, 0.02, n)
+
+    fig, axes, t = styled(mode, figsize=(8.2, 4.3), ncols=2)
+    left, right = axes
+    for series, shade, label in ((np.clip(deep, 0, 1), t["s2"], "few deep cycles"),
+                                 (np.clip(damp, 0, 1), t["s1"], "many shallow cycles")):
+        left.plot(day, series, color=shade, linewidth=1.8, label=label)
+        # Deadband turning points, then damage per half-cycle range.
+        state = {"last_turning_point": A([series[0]]), "running_extreme": A([series[0]]),
+                 "direction": A([0.0])}
+        total, curve = 0.0, []
+        for v in series:
+            out = k.turning_point_step(A([v]), deadband=0.05, **state)
+            state = {kk: out[kk] for kk in ("last_turning_point", "running_extreme", "direction")}
+            rng_half = float(out.get("half_cycle_range", A([0.0]))[0])
+            if rng_half > 0:
+                strain = k.swell_strain(
+                    A([rng_half]), sus,
+                    strain_per_unit_saturation=dmg.strain_per_unit_saturation)
+                total += float(k.cycle_damage_increment(
+                    strain, strain_reference=dmg.strain_reference, exponent=dmg.exponent)[0])
+            curve.append(total)
+        right.plot(day, curve, color=shade, linewidth=2.2, label=f"{label}  ({total:.1f})")
+
+    left.set_xlabel("day"); left.set_ylabel("soil saturation")
+    title(left, "Two seasons with almost the same mean", t)
+    legend(left, t, loc="lower right")
+    right.set_xlabel("day"); right.set_ylabel("cumulative damage")
+    title(right, f"Damage goes as amplitude to the {dmg.exponent:.1f}", t)
+    legend(right, t, loc="upper left")
+    save(fig, "wet-dry-damage", mode)
+
+
+# ---------------------------------------------------------------------------
+# 15. Shedding and slap: gated products, and why slap needs a neighbour
+# ---------------------------------------------------------------------------
+def fig_shedding_slap(mode):
+    import hazard_platform.hazards.line_slap_support.kernels as lk
+    import hazard_platform.hazards.snow_shedding.kernels as sk
+    from hazard_platform.hazards.snow_shedding.config import SheddingProbabilityConfig
+
+    cfg = SheddingProbabilityConfig()
+    load = np.linspace(0.0, 6.0, 500)
+    fig, axes, t = styled(mode, figsize=(7.9, 4.2), ncols=2)
+    left, right = axes
+
+    gate = sk.load_presence_gate(load, presence_load_kg_m2=cfg.presence_load_kg_m2)
+    left.plot(load, gate, color=t["ink2"], linewidth=1.6, linestyle=":", label="load present")
+    for trigger, shade, label in ((0.9, t["s2"], "strong release trigger"),
+                                  (0.35, t["s1"], "weak trigger")):
+        left.plot(load, sk.shedding_probability(A([trigger] * load.size), gate),
+                  color=shade, linewidth=2.2, label=label)
+    left.set_xlabel("antecedent load (kg/m²)")
+    left.set_ylabel("shedding probability")
+    title(left, "No load, no shedding, however warm it gets", t)
+    legend(left, t, loc="lower right")
+
+    asym = np.linspace(0.0, 1.0, 400)
+    for base, shade, label in ((0.9, t["s2"], "both spans loaded"),
+                               (0.45, t["s1"], "moderate loading")):
+        right.plot(asym, lk.line_slap_probability(A([base] * asym.size), asym),
+                   color=shade, linewidth=2.2, label=label)
+    right.set_xlabel("asymmetry between adjacent spans")
+    right.set_ylabel("line slap probability")
+    title(right, "and slap needs the neighbor to disagree", t)
+    legend(right, t, loc="upper left")
+    save(fig, "shedding-slap", mode)
+
+# ---------------------------------------------------------------------------
+# 16. Soil saturation: the same storm on different antecedent conditions
+# ---------------------------------------------------------------------------
+def fig_soil_memory(mode):
+    import hazard_platform.hazards.soil.kernels as k
+    from hazard_platform.hazards.soil.config import ThresholdConfig, WaterBalanceConfig
+
+    wb, th = WaterBalanceConfig(), ThresholdConfig()
+    n = 90
+    day = np.arange(n)
+    rain = np.zeros(n)
+    rain[np.array([10, 11, 34, 35, 36, 62, 63])] = np.array([18.0, 12.0, 9.0, 14.0, 11.0, 30.0, 26.0])
+    capacity = A([150.0])
+
+    fig, axes, t = styled(mode, figsize=(8.2, 4.3), ncols=2,
+                          gridspec_kw={"width_ratios": [1.0, 1.25]})
+    left, right = axes
+    left.bar(day, rain, color=t["s1"], width=0.9, linewidth=0)
+    left.set_xlabel("day"); left.set_ylabel("rainfall (mm)")
+    title(left, "One rainfall series", t)
+
+    for start, shade, label in ((0.25, t["s3"], "dry start, 25%"),
+                                (0.70, t["s2"], "wet start, 70%")):
+        store = A([start * 150.0])
+        sat = []
+        for d in range(n):
+            p_eff = k.effective_precipitation(A([rain[d]]), A([0.25]), A([35.0]))
+            et = k.hargreaves_et(A([9.0]), A([20.0]), A([14.0]), A([18.0]))
+            ratio = k.saturation_ratio(store, capacity)
+            drain = k.soil_drainage(ratio, A([wb.k_drain]), capacity,
+                                    exponent=wb.drainage_exponent,
+                                    max_rate_frac=wb.max_drainage_rate_fraction)
+            store = k.water_balance_step(store, p_eff, et, drain, capacity)
+            sat.append(float(k.saturation_ratio(store, capacity)[0]))
+        right.plot(day, sat, color=shade, linewidth=2.2, label=label)
+    right.axhline(th.saturation_fraction, color=t["ink"], linewidth=1.1, linestyle="--")
+    right.annotate(f"saturation {100 * th.saturation_fraction:.0f}%",
+                   xy=(2, th.saturation_fraction), xytext=(0, 5),
+                   textcoords="offset points", color=t["ink2"], fontsize=8.5)
+    right.axhline(th.field_capacity_fraction, color=t["ink2"], linewidth=1.0, linestyle=":")
+    right.annotate(f"field capacity {100 * th.field_capacity_fraction:.0f}%",
+                   xy=(2, th.field_capacity_fraction), xytext=(0, 5),
+                   textcoords="offset points", color=t["ink2"], fontsize=8.5)
+    right.set_xlabel("day"); right.set_ylabel("saturation ratio")
+    title(right, "Sixty days to forget where it started", t)
+    legend(right, t, loc="lower right")
+    save(fig, "soil-memory", mode)
+
+
+# ---------------------------------------------------------------------------
+# 17. Drought: deficit becomes a z-score, then a foundation problem
+# ---------------------------------------------------------------------------
+def fig_drought_shrink_swell(mode):
+    import hazard_platform.hazards.drought.kernels as k
+    from hazard_platform.hazards.drought.config import ShrinkSwellConfig
+
+    ss = ShrinkSwellConfig()
+    fig, axes, t = styled(mode, figsize=(7.9, 4.2), ncols=2)
+    left, right = axes
+
+    clay = np.linspace(0.0, 0.7, 400)
+    sus = k.shrink_swell_susceptibility(clay, clay_threshold=ss.clay_threshold,
+                                        clay_scale=ss.clay_scale)
+    left.plot(100 * clay, sus, color=t["s1"], linewidth=2.4)
+    left.axvline(100 * ss.clay_threshold, color=t["ink2"], linewidth=1.1, linestyle=":")
+    left.annotate(f"threshold {100 * ss.clay_threshold:.0f}% clay",
+                  xy=(100 * ss.clay_threshold, 0.05), xytext=(8, 0),
+                  textcoords="offset points", color=t["ink2"], fontsize=9)
+    left.set_xlabel("clay fraction (%)")
+    left.set_ylabel("shrink-swell susceptibility")
+    title(left, "Sandy ground does not move when it dries", t)
+
+    dryness = np.linspace(0.0, 1.0, 400)
+    for cf, shade, label in ((0.45, t["s2"], "45% clay"), (0.25, t["s3"], "25% clay"),
+                             (0.10, t["s1"], "10% clay")):
+        s_i = k.shrink_swell_susceptibility(A([cf]), clay_threshold=ss.clay_threshold,
+                                            clay_scale=ss.clay_scale)
+        right.plot(dryness, k.shrink_swell_exposure(
+            np.full(dryness.size, float(s_i[0])), dryness),
+            color=shade, linewidth=2.2, label=label)
+    right.set_xlabel("soil dryness persistence")
+    right.set_ylabel("shrink-swell exposure")
+    title(right, "so the same drought is a different problem", t)
+    legend(right, t, loc="upper left")
+    save(fig, "drought-shrink-swell", mode)
+
 FIGURES = {
     "galloping-nonmonotone": fig_galloping,
     "wind-fatigue-band": fig_wind_fatigue,
@@ -404,6 +769,15 @@ FIGURES = {
     "hazard-validation": fig_validation,
     "flood-lag-decay": fig_flood_lag,
     "thermal-asymmetry": fig_thermal_asymmetry,
+    "wind-loading": fig_wind_loading,
+    "wet-snow-band": fig_wet_snow,
+    "cyclone-damage": fig_cyclone_damage,
+    "corrosion-wetness": fig_corrosion_wetness,
+    "frost-heave-optimum": fig_frost_heave,
+    "wet-dry-damage": fig_wet_dry,
+    "shedding-slap": fig_shedding_slap,
+    "soil-memory": fig_soil_memory,
+    "drought-shrink-swell": fig_drought_shrink_swell,
 }
 
 

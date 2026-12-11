@@ -1102,76 +1102,152 @@ measured outcomes rather than computed physics say so.</p>
             "Loading",
             "Loading: something is physically on the conductor",
             """
-<p><b>Wind</b> combines sustained and gust loading with surface roughness and marine
-exposure. <b>Ice</b> starts not from precipitation totals but from freezing-rain
-opportunity, near-freezing precipitation and icing efficiency, because the question is
-never how much fell, it is how much stuck and in what shape.</p>
+<p><b>Wind</b> is the one everybody thinks is simple. It is not, because what damages a
+structure is not the speed somebody measured at an airport ten meters up. Roughness
+length converts that reading to the site, a gust factor converts the sustained speed to
+the peak, and only then does it become a pressure — which goes as the square, so a
+terrain correction of a few percent is not a few percent of the load.</p>
+"""
+            + fig(
+                "hzrd/wind-loading",
+                "Open water lifts the speed about 12% over the grassland reference and suburban "
+                "roughness drops it 18%, which sounds minor on the left panel and is a factor of "
+                "nearly two in pressure on the right. Getting the roughness class wrong is not a "
+                "small error, and it is the kind that never announces itself.",
+            )
+            + """
+<p><b>Ice</b> starts from freezing-rain opportunity, near-freezing precipitation and
+icing efficiency rather than precipitation totals, because the question is never how much
+fell. It is how much stuck, and in what shape.</p>
 """
             + fig(
                 "hzrd/ice-deposit-shape",
-                "Eccentricity of the deposit against air temperature, from the shipped kernel at "
-                "three wind speeds. Below about −10 °C you get rime, which is opaque, low density "
-                "and close to circular. In a window a few degrees wide just below freezing you get "
-                "glaze, which is clear, dense and distinctly not circular, and wind makes the "
-                "asymmetry worse because it drives the droplets onto one face. The galloping "
-                "model consumes exactly this quantity.",
+                "Below about −10 °C you get rime: opaque, low density, close to circular. In a "
+                "window a few degrees wide just below freezing you get glaze, which is clear, "
+                "dense and distinctly not circular, and wind makes the asymmetry worse by driving "
+                "droplets onto one face. The galloping model consumes exactly this quantity, which "
+                "is why that model is about shape rather than mass.",
             )
             + """
-<p><b>Wet snow</b> looks for the sticky regime, a narrow temperature band where snow
-adheres instead of blowing off, then tracks density baseline and retention.
-<b>Snow shedding</b> and <b>line slap</b> are the pair that follow it. Shedding looks for
-the temperature, radiation and wind combination that releases an accumulated load; line
-slap then looks for recent release, asymmetric loading between adjacent spans, dynamic
-excitation and rebound. A conductor that has just thrown its load jumps, and the one next
-to it may still be carrying.</p>
-""",
+<p><b>Wet snow</b> has the same character and a different window. Snow only adheres in a
+narrow band near freezing: too cold and it is dry powder that blows off, too warm and it
+is rain. Humidity decides whether the band means anything at all.</p>
+"""
+            + fig(
+                "hzrd/wet-snow-band",
+                "At 55% relative humidity the sticking efficiency is flat zero across every "
+                "temperature, so the whole hazard switches off. Wind is the other non-monotone "
+                "term on this page: it helps adhesion up to about 4 m/s by driving flakes onto "
+                "the conductor, then strips the accumulated load back off above it.",
+            )
+            + """
+<p><b>Snow shedding</b> and <b>line slap</b> are the pair that follow an accumulation,
+and they are both gated products rather than scores. Shedding needs a load present and a
+release trigger — temperature, radiation, wind. Slap then needs something more specific:
+the neighboring span has to behave <em>differently</em>. A conductor that throws its
+load jumps, and if the span beside it is still carrying, the two can meet.</p>
+"""
+            + fig(
+                "hzrd/shedding-slap",
+                "No load means no shedding however warm the day gets, which is why the left panel "
+                "is pinned at zero below the gate. On the right, slap probability is driven by "
+                "asymmetry rather than by loading: two heavily and equally loaded spans are "
+                "comparatively safe, and the dangerous configuration is one span releasing while "
+                "its neighbor does not.",
+            ),
         ),
         Section(
             "Ground",
             "Ground: the footing moves underneath the structure",
             """
-<p><b>Soil saturation</b> runs a daily water balance with Hortonian and
-saturation-excess runoff and tracks exceedance. <b>Flood</b> partitions precipitation
-phase, melts the snowpack, forms a total water input, generates runoff, then routes it by
-terrain wetness index and relief before adding multi-duration burst intensity and static
-inundation susceptibility.</p>
+<p><b>Soil saturation</b> is a daily water balance — effective precipitation in,
+evapotranspiration and drainage out, with a storage capacity and Hortonian and
+saturation-excess runoff. The reason it is a state model rather than a function of
+today's rainfall is that soil remembers.</p>
+"""
+            + fig(
+                "hzrd/soil-memory",
+                "One rainfall series, two starting conditions. The same storm on day 62 lands on "
+                "a soil that is already near field capacity in one run and well below it in the "
+                "other, and the two take about sixty days to forget where they started. A hazard "
+                "model keyed to today's rainfall cannot distinguish those two days, and they are "
+                "not the same day.",
+            )
+            + """
+<p><b>Flood</b> builds on that: precipitation phase partition, snowpack melt, total water
+input, runoff generation, then terrain routing by wetness index and relief, plus
+multi-duration burst intensity and static inundation susceptibility. It is the only
+composite on this platform that clearly beats its own inputs.</p>
 """
             + fig(
                 "hzrd/flood-lag-decay",
-                "Measured, not computed: 346 USGS gauges, AUC against observed exceedance. Flood "
-                "beats raw precipitation comfortably, and it loses at lag zero to a two-line "
-                "seven-day antecedent baseline. The part that argues the routing is real is the "
-                "shape rather than the level: skill holds for a day and then decays, which is what "
-                "water moving through a catchment does, and what a model that had simply "
-                "rediscovered today's rainfall would not do.",
+                "Measured, not computed: 346 USGS gauges. Flood beats raw precipitation "
+                "comfortably and loses at lag zero to a two-line seven-day antecedent baseline. "
+                "The argument that the routing is real is the shape rather than the level — skill "
+                "holds for a day and then decays, which is what water moving through a catchment "
+                "does and what a model that had merely rediscovered today's rainfall would not.",
             )
             + """
-<p><b>Drought</b> couples climatic water deficit and an SPEI-style z-score to shrink-swell
-soil behavior, because what threatens a pole foundation in a drought is the soil
-retreating from it. <b>Wet-dry cycling</b> extracts turning points from the saturation
-series through a deadband, converts each half-cycle into a swell strain, and accumulates
-amplitude-weighted damage, with desiccation crack depth and the infiltration feedback
-cracks create.</p>
-
-<p><b>Frost heave</b> is the longest chain in the platform, thirteen steps, and worth
-reading as a sequence: surface energy balance to surface temperature; phase split and
-snowpack to insulation; freezing and thawing degree-days; equilibrium frost depth damped
-by snow cover; frost-front advance and penetration rate; soil-water balance and shallow
-groundwater; capillary water supply to the front; frost susceptibility; segregation
-potential to heave rate to cumulative heave; and finally thaw weakening on the ice-rich
-spring profile the previous steps just built. Snow is insulation here, so a cold winter
-with heavy snow can heave less than a milder one without it.</p>
-""",
+<p><b>Drought</b> threatens a pole foundation by taking the soil away from it. Climatic
+water deficit and an SPEI-style z-score drive the dryness, and then it only matters if
+the ground is the kind that moves.</p>
+"""
+            + fig(
+                "hzrd/drought-shrink-swell",
+                "Below about 18% clay the susceptibility is zero and stays zero, so on sandy "
+                "ground a severe drought is a vegetation problem and not a structural one. The "
+                "right panel is the consequence: the same drought index produces three entirely "
+                "different exposures depending on what the pole is standing in.",
+            )
+            + """
+<p><b>Wet-dry cycling</b> is the fatigue counterpart. It extracts turning points from the
+saturation series through a deadband, converts each half-cycle into a swell strain, and
+accumulates damage superlinearly in amplitude.</p>
+"""
+            + fig(
+                "hzrd/wet-dry-damage",
+                "Two seasons with almost the same mean saturation and very different damage: 4.0 "
+                "against 0.5, an eightfold difference, because the exponent on strain is 2.5 and a "
+                "few deep swings outweigh many shallow ones. Averaging the moisture would rate "
+                "these two as near-identical sites. The damage curve rises in steps because it "
+                "only moves when a half-cycle closes.",
+            )
+            + """
+<p><b>Frost heave</b> is the longest chain in the platform at thirteen steps, and it
+contains a fourth non-monotone mechanism that is easy to miss. Ice lensing needs water
+drawn to the freezing front, and that takes time, so freezing too <em>quickly</em>
+produces less heave rather than more.</p>
+"""
+            + fig(
+                "hzrd/frost-heave-optimum",
+                "Segregation potential peaks at a penetration rate of 8 mm/day and is close to "
+                "nothing by 30. On the right, the other counterintuitive term: snow is insulation, "
+                "so a cold winter under deep snow drives the frost shallower than a milder one on "
+                "bare ground. Both of these invert the ranking you would get from degree-days "
+                "alone.",
+            ),
         ),
         Section(
             "Chemistry",
             "Chemistry and temperature: damage that takes years",
             """
-<p><b>Corrosion</b> works from time-of-wetness, chloride and sulfur loading, and wet-dry
-cycle counts. <b>Salt spray</b> produces the chloride field corrosion consumes, through a
-whitecap aerosol source with a steep wind dependence, an onshore-alignment gate, inland
-transport stretched by wind and cut by terrain shelter, wet and dry deposition, washoff,
-and finally equivalent salt deposit density and flashover risk.</p>
+<p><b>Corrosion</b> does not run on rainfall. It runs on time of wetness — the fraction
+of the day a surface is actually wet, whether from rain, dew or humidity alone — modified
+by chloride and sulfur loading and an Arrhenius rate factor.</p>
+"""
+            + fig(
+                "hzrd/corrosion-wetness",
+                "Wetness switches on at a humidity threshold rather than accumulating smoothly, "
+                "and freezing caps it, because ice is not an electrolyte. The rate factor spans "
+                "about five-fold across the temperature range, which is why a humid subtropical "
+                "site and a humid cold one are not the same exposure despite the same wetness "
+                "hours.",
+            )
+            + """
+<p><b>Salt spray</b> produces the chloride field corrosion consumes: a whitecap aerosol
+source with a steep wind dependence, an onshore-alignment gate, inland transport
+stretched by wind and cut by terrain shelter, deposition, washoff, and finally equivalent
+salt deposit density and flashover risk.</p>
 """
             + eq(
                 "whitecap",
@@ -1180,17 +1256,24 @@ and finally equivalent salt deposit density and flashover risk.</p>
             )
             + fig(
                 "hzrd/salt-spray-decay",
-                "The transport decay, from the shipped kernel at 8 m/s, against the observed "
-                "profile. The calibrated curve lies almost on top of the NADP measurement. The "
-                "shipped one leaves the chart. This figure is the subject of the second section "
-                "below.",
+                "The transport decay from the shipped kernel at 8 m/s, against the observed "
+                "profile. The calibrated curve lies almost on top of the NADP measurement and the "
+                "shipped one leaves the chart. This figure is the subject of a section below.",
             )
             + """
 <p><b>Thermal</b> covers heat and cold stress with diurnal cycling and degree-day fatigue,
-and is the subject of the first section below. <b>Tropical cyclone</b> classifies
-intensity on Saffir-Simpson, accumulates loading across a storm's fixes, and adds coastal
-surge exposure from elevation and distance to the coast.</p>
-""",
+and is the subject of the first correction below. <b>Tropical cyclone</b> classifies
+intensity, accumulates loading across a storm's fixes, and adds coastal surge exposure
+from elevation and distance to the coast — and it is a good illustration of why a
+category is a poor proxy for a load.</p>
+"""
+            + fig(
+                "hzrd/cyclone-damage",
+                "The damage exponent is 4. A category 5 at the bottom of its range carries roughly "
+                "ten times the damage potential of a category 1 at the top of its, and the "
+                "category number has moved by four. Saffir-Simpson is a communication device and "
+                "an index that treats it as a load is throwing away most of the signal.",
+            ),
         ),
         Section(
             "On a circuit",
