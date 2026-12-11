@@ -29,3 +29,6 @@ rsk     fragility
 rsk     exceedance-curve
 rsk     allocation
 rsk     convergence
+arb     caiso-monthly-capture
+arb     caiso-forecast-sensitivity
+arb     caiso-nodal-basis
