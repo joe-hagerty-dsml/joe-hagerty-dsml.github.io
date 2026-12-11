@@ -54,22 +54,23 @@
 <header>
   <p class="eyebrow">Open-source work</p>
   <h1>The suite</h1>
-  <p class="standfirst">Eight composable Python libraries for power-system forecasting, optimization, risk and asset monitoring — each one built around a result that is easy to get wrong and expensive to get wrong quietly.</p>
+  <p class="standfirst">Eight Python libraries for power-system forecasting, optimization, risk and asset monitoring. Each one is built around something that is easy to get wrong and expensive to get wrong quietly.</p>
 <div class="repolinks">
   <a class="btn primary" href="https://github.com/joe-hagerty-dsml">All repositories</a>
   <a class="btn" href="../index.html">Back to profile</a>
 </div>
-  <div class="chips"><span class="chip">Python 3.11 · 3.12</span><span class="chip">MIT licensed</span><span class="chip">Tested against closed forms</span><span class="chip">Reproducible figures under CI</span></div>
+  <div class="chips"><span class="chip">Python 3.11 · 3.12</span><span class="chip">MIT licensed</span><span class="chip">Reproducible figures under CI</span></div>
 </header>
 
 <section id="how-they-compose">
-<h2 class="sec">How they compose</h2>
+<h2 class="sec">How they fit together</h2>
 
-<p class="lede">These are not eight unrelated projects. Price scenarios and generation
-scenarios feed a dispatch optimizer; the optimizer is priced by a physics model of the
-asset it is dispatching; physics-based hazard indices become allocated capital; and one
-numerical core underneath means the scoring rule that ranks a price forecast is the same
-code that ranks a generation forecast.</p>
+<p class="lede">These are not eight separate projects that happen to share an author.
+Price scenarios and generation scenarios feed a dispatch optimizer. The optimizer is
+priced by a physics model of the asset it is dispatching. Hazard indices become allocated
+capital. And one numerical core underneath means the scoring rule that ranks a price
+forecast is literally the same code that ranks a generation forecast, so the two numbers
+can be compared.</p>
 <div class="diagram"><pre>
         <b>filt</b> ──────────────┬──────────────┐
    (numerics, backends)    │              │
@@ -89,8 +90,8 @@ code that ranks a generation forecast.</p>
    (hazard indices)    (asset &amp; portfolio risk)
 </pre></div>
 <div class="cards">
-  <a class="card" href="filt.html"><h4>filt</h4><p>One implementation of the things that are easy to get subtly wrong: state-space recursions, tail estimation, changepoint statistics, and the scoring rules used to rank forecasts.</p></a>
-  <a class="card" href="nodal.html"><h4>nodal</h4><p>Multi-ISO probabilistic price forecasting with a leakage-safe benchmark harness: the evaluation is fixed first and the models second.</p></a>
+  <a class="card" href="filt.html"><h4>filt</h4><p>The numerical core the rest of the suite is built on: scoring rules, Kalman and regime filters, and generalized-Pareto tail estimation.</p></a>
+  <a class="card" href="nodal.html"><h4>nodal</h4><p>Multi-ISO probabilistic price forecasting with a leakage-safe benchmark harness: the evaluation is fixed first and the models come second.</p></a>
   <a class="card" href="firm.html"><h4>firm</h4><p>Coherent probabilistic renewable generation forecasting, site to ISO, with the full reconciliation ladder and calibration diagnostics.</p></a>
   <a class="card" href="arb.html"><h4>arb</h4><p>Degradation-aware battery dispatch, risk-aware optimization and capture-rate backtests against a perfect-foresight upper bound.</p></a>
   <a class="card" href="plat.html"><h4>plat</h4><p>GPU-rendered maps for H3-keyed and point geospatial data, with palettes designed per color scheme and verified for color-vision deficiency.</p></a>
@@ -99,63 +100,53 @@ code that ranks a generation forecast.</p>
   <a class="card" href="rsk.html"><h4>rsk</h4><p>Actuarial risk and capital allocation for energy assets: fragility, compound-Poisson loss, dependence, exceedance curves and Euler allocation.</p></a>
 </div>
 
+</section>
 
+<section id="how-they-are-written">
+<h2 class="sec">Four habits they all share</h2>
+
+<p>Every number in the documentation is reproducible by a script in its own repository.
+None are transcribed by hand, and the figures regenerate byte-for-byte under a CI gate,
+so a figure that no longer matches the behavior it illustrates fails the build instead of
+quietly going stale.</p>
+
+<p>Caveats sit next to the result they qualify. Where a method wins, the documentation
+says so; where it stops winning, where a constraint can be gamed, or where a quantity is
+not identifiable at all, it says that too. Every page here ends with a section about
+limits, and on the <a href="hzrd.html">hzrd</a> page that section includes four models
+that lose to one of their own inputs and one that scores worse than chance.</p>
+
+<p>Validation is against ground truth rather than against the previous answer. Where a
+closed form exists, tests assert against it. Where one does not, they simulate from known
+parameters and require recovery. Agreement with an earlier version of the same code is
+not validation, and a test that only pins current behavior is labeled as one.</p>
+
+<p>Optional dependencies stay optional. Each core installs on NumPy, plus SciPy where the
+mathematics needs it, and every accelerator or cross-library coupling is an extra whose
+absence is tested, so a dependency cannot drift into the core unnoticed.</p>
 
 </section>
 
-<section id="conventions">
-<h2 class="sec">Conventions shared across all six</h2>
+<section id="where-to-start">
+<h2 class="sec">Where to start, depending on what you want</h2>
 
-<p><b>Every number in the documentation is reproducible by a script in its own
-repository.</b> None are transcribed by hand, and the figures regenerate byte-for-byte
-under a continuous-integration gate — a figure that no longer matches the behavior it
-illustrates fails the build rather than quietly going stale.</p>
+<p>For the mathematics, <a href="filt.html">filt</a>: proper scoring, the sorted-ensemble
+CRPS identity, and why a profile likelihood interval beats a Wald interval when the
+parameter is a tail index.</p>
 
-<p><b>Caveats sit next to the result they qualify.</b> Where a method wins, the
-documentation says so; where it stops winning, where a constraint can be gamed, or
-where a quantity is not identifiable at all, it says that too. Each library here has a
-section headed <em>where it stops</em>, and those sections are not short.</p>
+<p>For a result that changes a decision, <a href="firm.html">firm</a> on why adding up
+site-level quantiles overstates a fleet's p99 by 22%, or <a href="pack.html">pack</a> on
+why the calendar-versus-cycle split in battery aging cannot be recovered from a
+constant-duty history no matter how much data you have.</p>
 
-<p><b>Validation is against ground truth, not against the previous answer.</b> Where a
-closed form exists, tests assert against it. Where one does not, they simulate from
-known parameters and require recovery. Agreement with an earlier version of the same
-code is not validation, and a test that only pins current behavior is labeled as
-such.</p>
+<p>For engineering, <a href="plat.html">plat</a> on moving the bottleneck out of the
+browser's layout engine, or <a href="arb.html">arb</a> on the six behaviors that exist
+purely to stop a dispatch model overstating its own revenue.</p>
 
-<p><b>Proper scoring rules decide rankings.</b> Mean absolute error is reported for
-familiarity and never ranked on, because minimizing it drives a forecast to the
-conditional median and says nothing about the spread that a dispatch or bidding
-decision actually consumes.</p>
-
-<p><b>Optional dependencies stay optional.</b> Each core installs on NumPy — plus SciPy
-where the mathematics requires it — and every accelerator or cross-library coupling is
-an extra whose absence is tested, so a dependency cannot leak into the core unnoticed.</p>
-
-</section>
-
-<section id="reading-them">
-<h2 class="sec">A suggested path</h2>
-
-<p>If you want <b>the mathematics</b>, start with <a href="filt.html">filt</a> — proper
-scoring, the sorted-ensemble CRPS identity, and why a profile likelihood interval beats
-a Wald interval for a tail index.</p>
-
-<p>If you want <b>a result that changes a decision</b>, read
-<a href="firm.html">firm</a> on why summing site-level quantiles overstates a fleet's
-p99 by 22%, or <a href="pack.html">pack</a> on why the calendar/cycle split in battery
-aging cannot be recovered from a constant-duty history.</p>
-
-<p>If you want <b>engineering</b>, read <a href="plat.html">plat</a> on moving the
-bottleneck out of the browser's layout engine, or <a href="arb.html">arb</a> on the six
-behaviors that exist purely to stop a dispatch model overstating revenue.</p>
-
-<p>If you want <b>physics that refuses to be monotone</b>, read
-<a href="hzrd.html">hzrd</a> on why a heavier ice load can be safer than a light one
-and why gales do not fatigue conductors, then <a href="rsk.html">rsk</a> on turning a
-hazard index into capital somebody can act on.</p>
-
-<p>Every page links to its repository, where the full mathematical reference, the
-acceptance tests and the runnable notebooks live.</p>
+<p>For the most uncomfortable reading, <a href="hzrd.html">hzrd</a>: a thermal index that
+ranked extreme cold as the safest weather on the board, a salt-spray model wrong by three
+orders of magnitude that every rank-based check had approved, and a terrain result that
+cleared every guard in place and was still an artifact.</p>
 
 </section>
 

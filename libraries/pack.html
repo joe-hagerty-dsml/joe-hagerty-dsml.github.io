@@ -41,13 +41,12 @@
       </li>
       <li><a class="lib on" href="pack.html"><b>pack</b><i>asset monitoring</i></a>
         <div class="sub current">
-          <a href="#residuals">Residuals</a>
           <a href="#observability">Observability</a>
           <a href="#heat">Heat</a>
           <a href="#aging">Aging</a>
-          <a href="#dispatch">Dispatch</a>
+          <a href="#pricing-a-cycle">Pricing a cycle</a>
           <a href="#faults">Faults</a>
-          <a href="#limits">Limits</a>
+          <a href="#caveats">Caveats</a>
         </div>
       </li>
       <li><a class="lib" href="hzrd.html"><b>hzrd</b><i>hazard indices</i></a>
@@ -63,37 +62,26 @@
 <header>
   <p class="eyebrow">Open-source work</p>
   <h1>pack</h1>
-  <p class="standfirst">Performance monitoring and predictive maintenance for grid-scale battery storage, built on SCADA telemetry and real system topology.</p>
+  <p class="standfirst">Performance monitoring and predictive maintenance for grid-scale battery storage, starting from what the telemetry cannot tell you.</p>
 <div class="repolinks">
   <a class="btn primary" href="https://github.com/joe-hagerty-dsml/pack">Repository</a>
   <a class="btn" href="https://github.com/joe-hagerty-dsml/pack/blob/main/docs/theory.md">Physical reference</a>
   <a class="btn" href="https://github.com/joe-hagerty-dsml/pack/blob/main/docs/user-guide.md">User guide</a>
 </div>
-  <div class="chips"><span class="chip">Sandia/CEC converter models</span><span class="chip">Nine injectable fault modes</span><span class="chip">Physics installs without the suite</span></div>
+  <div class="chips"><span class="chip">Sandia/CEC converter models</span><span class="chip">Nine injectable fault modes</span></div>
 </header>
 
-<section id="residuals">
-<h2 class="sec">Three things, kept separate</h2>
+<section id="observability">
+<h2 class="sec">Start with what the measurement cannot tell you</h2>
 
 <p class="lede">A battery system reports tens of thousands of points a second and almost
-none of them are diagnostic on their own. Turning that into a statement about asset
-health needs three things, kept apart: a <b>topology</b> that makes a tag interpretable,
-<b>physics</b> that says what a healthy system should be doing, and <b>statistics on the
-residual</b> between the two.</p>
+none of them are diagnostic on their own. Before building anything that reads them, it is
+worth working out how much information each one actually carries, because on lithium iron
+phosphate the answer for the most-used signal is close to none.</p>
 
-<p>The hierarchy is strict — cell, module, rack, enclosure, site — because vendors are
-not consistent about those words and an ambiguity there is a silent factor-of-<i>n</i>
-error in every thermal estimate downstream.</p>
-
-</section>
-
-<section id="observability">
-<h2 class="sec">What a measurement can and cannot tell you</h2>
-
-<p>Lithium iron phosphate is a two-phase material. Over most of its usable range the
-equilibrium voltage barely moves, so a voltage measurement carries almost no information
-about state of charge. The uncertainty it implies is the measurement error divided by
-the slope of the curve.</p>
+<p>LFP is a two-phase material. Across most of its usable range the equilibrium voltage
+barely moves, so the state-of-charge uncertainty implied by a voltage reading is your
+measurement error divided by a very small slope.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/soc-observability-dark.svg">
@@ -104,21 +92,25 @@ the slope of the curve.</p>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/pack/soc-observability-dark.svg">
     <img alt="Left: open-circuit voltage against state of charge for LFP and NMC. The NMC curve rises steadily from 3.0 to 4.15 V; the LFP curve is almost flat across a shaded plateau spanning most of the range. Right: the implied state-of-charge uncertainty at a 5 mV measurement error, peaking above 7 percent for LFP and staying near 1 percent for NMC." src="../assets/fig/pack/soc-observability-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>Between 20% and 90% the LFP curve moves 75 mV in total. With a realistic 5 mV measurement error that is a state-of-charge uncertainty of <b>4–8%</b>, against 0.8% for NMC. A platform that does not know this reads normal LFP behavior as cell imbalance.</figcaption>
-</figure><div class="note"><span class="lbl">This is not a calibration problem</span><p>No amount of filtering recovers information the measurement does not contain. The charge/discharge hysteresis half-width is 18 mV — a fifth of the entire 87 mV plateau rise — so <em>which direction the battery last moved</em> shifts the implied state of charge more than traveling a long way along the plateau does.</p></div><figure>
+  <figcaption>Between 20% and 90% the LFP curve moves 75 mV in total. A realistic 5 mV measurement error therefore leaves state of charge uncertain by 4 to 8 percent, against 0.8 percent on NMC. A dashboard coloring racks by voltage-derived state of charge will show alarming imbalance on a completely healthy LFP system.</figcaption>
+</figure><div class="note"><span class="lbl">Not a calibration problem</span><p>No amount of filtering recovers information the measurement does not contain. The charge-discharge hysteresis half-width is 18 mV, a fifth of the entire 87 mV plateau rise, so which direction the battery last moved shifts the implied state of charge further than travelling a long way along the plateau does.</p></div>
+<p>Resistance is the signal that does survive the archive, with one caveat about which
+resistance you trend.</p>
+<figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/pack/resistance-cadence-dark.svg">
     <img alt="Error against truth for pulse-identified resistance, plotted against sampling interval on a log axis. The ohmic resistance alone rises from about 5 percent error at 0.05 seconds to nearly 70 percent at 2 seconds, while the sum of ohmic and charge-transfer resistance stays within 2 percent across the whole range. A dotted line marks the 0.72 second charge-transfer time constant." src="../assets/fig/pack/resistance-cadence-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>Across a 40× range of sampling cadence the identified <em>total</em> resistance stays within 1.6% of truth while the ohmic part alone drifts from +5% to +69%, because the first post-step sample has already absorbed most of the RC response. <b>Trend the sum.</b> The contamination grows as cells cool and the time constant shortens, so the artifact has a seasonal shape that looks exactly like aging.</figcaption>
+  <figcaption>Across a fortyfold range of sampling cadence the identified total resistance stays within 1.6% of truth while the ohmic part alone drifts from +5% to +69%, because by the time the first post-step sample lands most of the RC response has already happened. Worse, the contamination grows as cells cool and the time constant shortens, so the artifact has a seasonal shape that looks exactly like aging. Trend the sum.</figcaption>
 </figure>
 </section>
 
 <section id="heat">
 <h2 class="sec">The term an I²R model leaves out</h2>
 
-<p>The Bernardi energy balance has two terms: an irreversible one from overpotential,
-and a reversible entropic one that changes sign with current direction.</p>
+<p>The Bernardi energy balance has an irreversible term from overpotential and a
+reversible entropic term that changes sign with current direction. Most monitoring keeps
+the first and drops the second.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/bernardi-dark.svg">
@@ -130,15 +122,16 @@ and a reversible entropic one that changes sign with current direction.</p>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/pack/heat-generation-dark.svg">
     <img alt="Left: heat per cell against C-rate for charge and discharge, with the irreversible and reversible components shown separately. The charge total is negative below about 0.6 C. Right: the ratio of reversible to irreversible heat on a log axis, falling as one over current and exceeding unity below about 0.5 C." src="../assets/fig/pack/heat-generation-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>At 0.2 C the entropic term is about <b>3× the I²R term</b> on the catalog LFP cell, and it is negative on charge — a pack can come off a slow charge cooler than it went on. A model keeping only I²R has the leading term missing with a sign that flips between the halves of a cycle, <b>so the error does not average out.</b></figcaption>
+  <figcaption>At 0.2 C the entropic term is about three times the I²R term on the catalog LFP cell, and it is negative on charge, so a pack can come off a slow charge cooler than it went on. Dropping it does not make a model slightly conservative. It removes the leading term with a sign that flips between the halves of a cycle, so the error does not average out over a day.</figcaption>
 </figure>
 </section>
 
 <section id="aging">
-<h2 class="sec">Two mechanisms, and whether you can tell them apart</h2>
+<h2 class="sec">Two mechanisms, and a wall you hit trying to separate them</h2>
 
 <p>Capacity loss accrues with time, temperature and resting state of charge, and
-separately with throughput. Both follow Arrhenius-accelerated square-root laws.</p>
+separately with throughput. Both follow Arrhenius-accelerated square-root laws, and the
+first thing to get right is that they do not add.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/calendar-fade-dark.svg">
@@ -150,30 +143,38 @@ separately with throughput. Both follow Arrhenius-accelerated square-root laws.<
     <img alt="Cycle fade equals a rate constant times functions of depth of discharge and C-rate, times an Arrhenius factor, times the square root of charge throughput." src="../assets/math/cycle-fade-light.svg" loading="lazy" decoding="async">
   </picture>
 </div>
-<p>They are not additive. Both consume the same finite stock of cyclable lithium, so the
-quantity that adds is the <em>damage</em>, not the fade — which with square-root laws
-means adding in quadrature.</p>
+<p>Both mechanisms consume the same finite stock of cyclable lithium, so what adds is the
+damage rather than the fade, and with square-root laws that means adding in quadrature.
+Summing them linearly overstates total degradation by about 41% at grid duty, where the
+two happen to be close to equal, and 41% is the difference between passing and failing a
+capacity guarantee on paper.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/quadrature-dark.svg">
     <img alt="Total fade equals the square root of the sum of the squares of calendar fade and cycle fade." src="../assets/math/quadrature-light.svg" loading="lazy" decoding="async">
   </picture>
-  <span class="eqnote">Adding the fades linearly instead overstates the total by about 41% at grid duty, where the two mechanisms are close to equal.</span>
-</div><figure>
+</div>
+<p>Then comes the part that cannot be solved by fitting harder. Calendar damage grows
+with time and cycle damage grows with throughput, and under a fixed daily duty throughput
+<em>is</em> time times a constant. The two design columns are the same vector up to
+scale. A least-squares solve does not fail on this; it returns an arbitrary point along a
+ridge, which is how a platform ends up reporting that 97% of aging is calendar when the
+data supports no such statement.</p>
+<figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/pack/fade-identifiability-dark.svg">
     <img alt="Left: capacity against years for an observed history and a fitted model, which overlie exactly, with the fitted calendar and cycle components shown separately. Right: recovered rate constants divided by their true values, showing the constant-temperature fit recovering the calendar constant more than three times too high and the cycle constant too low, while the seasonal-swing fit lands on one for both." src="../assets/fig/pack/fade-identifiability-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption><b>The split cannot be recovered from a constant-duty history at all.</b> Calendar damage grows with time and cycle damage with throughput, which under a fixed duty cycle <em>is</em> time times a constant — the two are perfectly collinear (condition number 10¹⁷) and a least-squares fit returns an arbitrary point on the ridge. Supply a temperature history and the differing activation energies separate them: condition number drops to ~170 and both constants recover to better than 0.01%.</figcaption>
-</figure><div class="note"><span class="lbl">The fit reports this rather than inventing a number</span><p><code>fit()</code> checks the conditioning and returns <code>split_identifiable=False</code> with the total, instead of the arbitrary split a solver would otherwise hand back. That is how a monitoring platform ends up claiming 97% of aging is calendar when the data says nothing of the kind.</p></div>
+  <figcaption>At constant duty the condition number is 10¹⁷ and the split is not recoverable at any noise level. Give the fit a seasonal temperature swing and the differing activation energies separate the mechanisms: condition number drops to about 170 and both rate constants come back to better than 0.01%.</figcaption>
+</figure><div class="note"><span class="lbl">What the code does about it</span><p><code>fit()</code> checks the conditioning and returns <code>split_identifiable=False</code> along with the fitted total, instead of the arbitrary split a solver will otherwise hand back without complaint. If that flag is false, the honest report is the total and nothing else.</p></div>
 </section>
 
-<section id="dispatch">
-<h2 class="sec">From fade to a dispatch decision</h2>
+<section id="pricing-a-cycle">
+<h2 class="sec">From fade to a number an optimizer can use</h2>
 
-<p>The quantity an optimizer needs is a <b>marginal</b> cost: the derivative of
-replacement cost with respect to throughput. Because it is a derivative, calendar fade —
-which does not move with throughput — has already dropped out of it.</p>
+<p>What a dispatch optimizer needs is a marginal cost: the derivative of replacement cost
+with respect to throughput. Because it is a derivative, calendar fade has already dropped
+out of it, since calendar fade does not move when you cycle more.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/marginal-cost-dark.svg">
@@ -182,16 +183,16 @@ which does not move with throughput — has already dropped out of it.</p>
 </div><div class="tw"><table>
 <thead><tr><th></th><th>10 °C</th><th>25 °C</th><th>40 °C</th></tr></thead>
 <tbody>
-<tr><td>marginal, USD/MWh</td><td class="num">5.82</td><td class="num">8.32</td><td class="num"><b class='hl'>10.48</b></td></tr>
+<tr><td>marginal, USD/MWh</td><td class="num">5.82</td><td class="num">8.32</td><td class="num">10.48</td></tr>
 <tr><td>fully allocated, USD/MWh</td><td class="num">17.05</td><td class="num">36.29</td><td class="num">78.76</td></tr>
 <tr><td>calendar share of damage</td><td class="num">31%</td><td class="num">54%</td><td class="num">73%</td></tr>
 </tbody>
-</table></div><div class="note"><span class="lbl">A bug this page exists partly to record</span><p>An earlier version discounted the marginal cost by the calendar share as well. Since the derivative already excludes calendar fade, that removed it twice and made the marginal cost appear to <em>fall</em> with temperature. It rises. The fully allocated figure — total replacement cost amortised over lifetime throughput — is three to eight times larger and belongs in a pro forma, never in an optimizer.</p></div><figure>
+</table></div><div class="note"><span class="lbl">A bug I shipped, and what it looked like</span><p>An earlier version multiplied that marginal cost by one minus the calendar share. Since the derivative already excludes calendar fade, this removed it twice, and the resulting number <em>fell</em> with temperature. I wrote that up as a counterintuitive finding — heat raises the total cost of aging but lowers the avoidable part — and it survived review because it sounded like the kind of thing that is true. It is an artifact. Marginal cost rises with temperature, as the table shows, and the fully allocated figure sits three to eight times above it and belongs in a pro forma rather than an optimizer.</p></div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/pack/pcs-sizing-dark.svg">
     <img alt="Left: conversion efficiency against load fraction for a 2 MW and a 3.6 MW converter, both collapsing below about 10 percent load. Right: energy-weighted efficiency on arbitrage and regulation duties, with the two converters nearly equal on arbitrage and the larger one seven points worse on regulation." src="../assets/fig/pack/pcs-sizing-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>The converter is part of the asset. A 3.6 MW unit on a 1.85 MW regulation duty runs at 83.9% energy-weighted efficiency against 91.0% for a correctly sized 2 MW unit — <b>seven points, entirely from fixed self-consumption at low load.</b> Neither number appears on a datasheet, which quotes peak.</figcaption>
+  <figcaption>The converter is part of the asset and is usually modeled as a constant. A 3.6 MW unit on a 1.85 MW regulation duty runs at 83.9% energy-weighted efficiency against 91.0% for a correctly sized 2 MW unit, and neither number appears on a datasheet, which quotes peak.</figcaption>
 </figure><div class="eq lg">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/sandia-pcs-dark.svg">
@@ -201,47 +202,48 @@ which does not move with throughput — has already dropped out of it.</p>
 </section>
 
 <section id="faults">
-<h2 class="sec">Diagnosis, not merely detection</h2>
+<h2 class="sec">Four faults, and the three measurements that separate them</h2>
 
-<p>Predictive maintenance is a supervised problem without labels: real fleets produce
-years of telemetry and a handful of unannotated failures, and nobody will induce a
-thermal runaway to get a positive example. Every detector here is developed against
-simulated faults with known onset, ramp and severity — which makes the simulator the
-measurement instrument rather than a convenience.</p>
+<p>Predictive maintenance on batteries is a supervised problem with no labels. Real
+fleets produce years of telemetry and a handful of unannotated failures, and nobody is
+going to induce a thermal runaway to generate a positive example. So every detector here
+is developed against simulated faults with a known onset, ramp and severity, which makes
+the simulator the measurement instrument rather than a convenience.</p>
 <figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/pack/fault-signatures-dark.svg">
     <img alt="Left: measured voltage deviation from a healthy baseline, under load and at rest, for four injected faults. Resistance growth deviates strongly under load and barely at rest; a sense offset deviates equally in both. Right: state-of-charge deviation at rest, where the soft short shows substantial charge lost and capacity fade shows a deviation of the opposite sign." src="../assets/fig/pack/fault-signatures-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>Each fault moves a different <em>pair</em> of quantities, and that separation is what makes diagnosis possible. <b>Resistance growth and a sense-wire offset are identical in a single sample</b> — the discriminator is load against rest, because a resistance sags only under current while an instrument fault never touches the cell at all.</figcaption>
+  <figcaption>Resistance growth and a sense-wire offset are indistinguishable in a single sample. What separates them is load against rest: a resistance only sags under current, while an instrument fault never touches the cell and reads identically in both. Each fault moves a different pair of quantities, and that is what makes a diagnosis possible rather than just an alarm.</figcaption>
 </figure>
-<p>Round-trip efficiency is reported only over a window that closes. An interval ending
-at a different state of charge measures inventory change, not efficiency.</p>
+<p>Round-trip efficiency gets reported only over a window that closes. An interval ending
+at a different state of charge is measuring inventory change, not efficiency, and during
+development an unclosed window returned 145%.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/rte-dark.svg">
     <img alt="AC-to-AC efficiency equals energy out divided by energy in plus auxiliary energy minus the change in stored energy." src="../assets/math/rte-light.svg" loading="lazy" decoding="async">
   </picture>
-  <span class="eqnote">An unclosed window returned 145% during development; the method now returns not-a-number instead.</span>
+  <span class="eqnote">The method now returns not-a-number rather than a plausible figure when the window has not closed.</span>
 </div>
 </section>
 
-<section id="limits">
-<h2 class="sec">Where it stops</h2>
+<section id="caveats">
+<h2 class="sec">Three limits worth reading before trusting any of it</h2>
 
-<p><b>The coefficients are representative of the chemistry class, not of your cells.</b>
-They are a starting point for a projection and not a substitute for fitting. The catalog
-figures are nominal, transcribed from public datasheets, and marked as such — a report
-built from them can never silently present a marketing number as a measurement.</p>
+<p>The coefficients are representative of the chemistry class and not of your cells. They
+are a starting point for a projection and not a substitute for fitting one. The catalog
+figures are nominal, transcribed from public datasheets, and marked as such, so a report
+built on them cannot silently present a marketing number as a measurement.</p>
 
-<p><b>One cell per module is instrumented</b>, as real BMS hardware is, so a fault on
-any of the other fifty-one is present in the plant and absent from the archive. That is
-a real limit on what any monitoring system can do, and it is modeled rather than
-assumed away.</p>
+<p>One cell per module is instrumented for voltage, as real BMS hardware is. A fault on
+any of the other fifty-one is present in the plant and absent from the archive until it
+is bad enough to move the rack. That is a hard limit on what any monitoring system can
+achieve and it is modeled here rather than assumed away.</p>
 
-<p><b>Simulated faults are not real faults.</b> They are the only way to score a
-detector on how early it fires, and they are a floor on performance rather than a
-prediction of it.</p>
+<p>Simulated faults are not real faults. They are the only way to score a detector on how
+early it fires, and what they give you is a floor on performance rather than a prediction
+of it.</p>
 
 </section>
 

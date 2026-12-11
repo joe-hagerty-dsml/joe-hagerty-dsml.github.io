@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>filt — numerics, backends</title>
-<meta name="description" content="One implementation of the things that are easy to get subtly wrong: state-space recursions, tail estimation, changepoint statistics, and the scoring rules used to rank forecasts.">
+<meta name="description" content="The numerical core the rest of the suite is built on: scoring rules, Kalman and regime filters, and generalized-Pareto tail estimation.">
 <meta name="author" content="Joseph Hagerty">
 <link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/filt.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="filt — numerics, backends">
-<meta property="og:description" content="One implementation of the things that are easy to get subtly wrong: state-space recursions, tail estimation, changepoint statistics, and the scoring rules used to rank forecasts.">
+<meta property="og:description" content="The numerical core the rest of the suite is built on: scoring rules, Kalman and regime filters, and generalized-Pareto tail estimation.">
 <meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/filt.html">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
@@ -31,11 +31,10 @@
   <ul class="strip">
       <li><a class="lib on" href="filt.html"><b>filt</b><i>numerics, backends</i></a>
         <div class="sub current">
-          <a href="#why-it-exists">Why it exists</a>
-          <a href="#proper-scoring">Proper scoring</a>
-          <a href="#filtering">Filtering</a>
-          <a href="#tail-estimation">Tail estimation</a>
-          <a href="#limits">Limits</a>
+          <a href="#why-one-library">Why one library</a>
+          <a href="#scoring">Scoring</a>
+          <a href="#two-traps">Two traps</a>
+          <a href="#caveats">Caveats</a>
         </div>
       </li>
       <li><a class="lib" href="nodal.html"><b>nodal</b><i>price scenarios</i></a>
@@ -61,215 +60,169 @@
 <header>
   <p class="eyebrow">Open-source work</p>
   <h1>filt</h1>
-  <p class="standfirst">State-space filtering, extreme-value tails and proper scoring rules — the numerical core the rest of the suite is built on.</p>
+  <p class="standfirst">State-space filtering, extreme-value tails and proper scoring rules, in one place because four other libraries needed the same ones.</p>
 <div class="repolinks">
   <a class="btn primary" href="https://github.com/joe-hagerty-dsml/filt">Repository</a>
   <a class="btn" href="https://github.com/joe-hagerty-dsml/filt/blob/main/docs/theory.md">Mathematical reference</a>
   <a class="btn" href="https://github.com/joe-hagerty-dsml/filt/blob/main/docs/backends.md">Backends</a>
 </div>
-  <div class="chips"><span class="chip">NumPy core</span><span class="chip">CUDA · XLA · Dask · numba extras</span><span class="chip">Accelerators checked against the reference</span></div>
+  <div class="chips"><span class="chip">NumPy core</span><span class="chip">CUDA · XLA · Dask · numba extras</span></div>
 </header>
 
-<section id="why-it-exists">
-<h2 class="sec">Why it exists</h2>
+<section id="why-one-library">
+<h2 class="sec">Why this is one library and not four copies</h2>
 
-<p class="lede">Four libraries in this suite rank forecasts, estimate tails and run
-state-space recursions. Those are exactly the operations where a plausible-looking
-implementation can be quietly wrong for years, so they live in one place, with one
-set of tests, rather than being rewritten per project.</p>
+<p class="lede">Four of the libraries here rank probabilistic forecasts. If each one
+carried its own CRPS, they would agree for about a month and then quietly stop. One of
+them would fix a bias, another would switch to a sorted implementation, a third would
+start dividing by the wrong denominator, and the day someone compared a price forecast
+against a generation forecast the numbers would not mean the same thing.</p>
 
-<p>The core depends on NumPy and nothing else. Every accelerator — threaded CPU, CUDA,
-XLA, Dask, numba — is an optional extra, and every one is checked against the NumPy
-reference in the test suite rather than trusted.</p>
+<p>So the scoring rules live here, along with the other operations that are easy to get
+plausibly wrong: state-space recursions, regime filters, and the tail estimators that
+decide how heavy a loss distribution is. The core needs NumPy and nothing else. Threaded
+CPU, CUDA, XLA, Dask and numba are all optional, and each one is checked against the
+NumPy reference in the test suite rather than assumed to agree.</p>
 
-<h3>Three decisions shape the library</h3>
-
-<p><b>Proper scoring, not point error.</b> Minimizing mean absolute error drives a
-forecast to the conditional median and says nothing about spread — which is the
-information a dispatch or bidding decision actually consumes. CRPS and pinball loss are
-the ranking metrics; point error is reported for familiarity and never ranked on.</p>
-
-<p><b>Validation against ground truth, not against itself.</b> Where a closed form
-exists the tests assert against it; where one does not, they simulate from known
-parameters and require recovery. Agreement with a previous version of the same code is
-not validation.</p>
-
-<p><b>Algorithm before hardware.</b> The expensive term in the ensemble CRPS is a double
-sum over members. Reaching for a GPU before collapsing that sum buys a large speedup on
-an algorithm that should not have been running in the first place.</p>
+<p>Ranking is by CRPS and pinball loss. Mean absolute error gets reported because people
+expect to see it, and it never decides anything, since minimizing it drives a forecast
+to the conditional median and says nothing at all about spread. Spread is most of what a
+dispatch or bidding decision actually consumes.</p>
 
 </section>
 
-<section id="proper-scoring">
-<h2 class="sec">Proper scoring rules</h2>
+<section id="scoring">
+<h2 class="sec">The scoring rules, and one identity worth knowing</h2>
 
-<p>The continuous ranked probability score is the integrated squared difference between
-the forecast distribution function and the step function at the observation. It is
-<em>proper</em>: it is minimized in expectation by reporting the true distribution, so a
-forecaster cannot improve a score by shading the answer.</p>
-
+<p>CRPS is the integrated squared distance between the forecast distribution function
+and a step at the observation. It is proper, meaning no forecaster improves their score
+by reporting something other than what they believe.</p>
 <div class="eq lg">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/crps-definition-dark.svg">
     <img alt="CRPS of F at y equals the integral over x of the squared difference between F of x and the indicator that x is at least y." src="../assets/math/crps-definition-light.svg" loading="lazy" decoding="async">
   </picture>
 </div>
-
-<p>For an ensemble of <i>m</i> members it has a closed form in two terms: mean absolute
-error against the observation, less a spread term that rewards the ensemble for
-disagreeing with itself.</p>
-
+<p>For an ensemble it splits into two terms: how far the members sit from the
+observation, less how far they sit from each other. The second term is what rewards an
+ensemble for admitting uncertainty.</p>
 <div class="eq lg">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/crps-ensemble-dark.svg">
     <img alt="CRPS equals the mean over i of the absolute difference between member x i and y, minus one over two m squared times the double sum over i and j of the absolute difference between members x i and x j." src="../assets/math/crps-ensemble-light.svg" loading="lazy" decoding="async">
   </picture>
 </div>
-
-<h3>The spread term does not need a double sum</h3>
-
-<p>Computed directly the spread term is quadratic in ensemble size. For a <em>sorted</em>
-ensemble the same quantity is a single weighted pass over the order statistics, because
-each pairwise gap is counted a predictable number of times.</p>
-
+<p>That second term is a double sum, so it costs quadratic time in ensemble size, and at
+four thousand scenarios across a week of hours it is slow enough to notice. It also does
+not need to be computed that way. Sort the ensemble first and every pairwise gap gets
+counted a number of times you can write down in advance, which collapses the whole thing
+to a single weighted pass over the order statistics.</p>
 <div class="eq lg">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/crps-sorted-dark.svg">
     <img alt="One over two m squared times the double sum of absolute differences equals one over m squared times the sum over k of the quantity two k minus m minus one, times the k-th order statistic." src="../assets/math/crps-sorted-light.svg" loading="lazy" decoding="async">
   </picture>
-  <span class="eqnote">The right-hand side costs one sort. The left-hand side is what the right-hand side is tested against.</span>
-</div>
-
-<figure>
+</div><div class="tw"><table>
+<thead><tr><th>scenarios × periods</th><th>pairwise</th><th>sorted</th><th></th></tr></thead>
+<tbody>
+<tr><td>512 × 744</td><td class="num">445 ms</td><td class="num">6.9 ms</td><td class="num">65× faster</td></tr>
+<tr><td>4096 × 168</td><td class="num">7066 ms</td><td class="num">10.3 ms</td><td class="num">688× faster</td></tr>
+</tbody>
+</table></div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/filt/crps-complexity-dark.svg">
     <img alt="Log-log timing of CRPS against ensemble size. The pairwise form climbs quadratically to over a second at 2048 members; the sorted form stays near a few milliseconds throughout." src="../assets/fig/filt/crps-complexity-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>Both forms are implemented and the fast one is verified against the slow one on every run. <b>The sorted form is not an approximation</b> — it is the same number, reached by counting rather than enumerating.</figcaption>
+  <figcaption>Both implementations ship. The fast one is checked against the slow one on every test run, because an identity you believe is an identity you have not tested.</figcaption>
 </figure>
+<p>The interesting part is what happens when you reach for a GPU instead. It buys about
+19× on the pairwise form and roughly 3× on the sorted one, which sounds like a win until
+you notice that the sorted form was already down to ten milliseconds and there was
+nothing left to parallelize. Fixing the algorithm first made the accelerator almost
+pointless, and that ordering is the whole argument.</p>
 
-<div class="tw"><table>
-<thead><tr><th>CRPS, scenarios × periods</th><th>pairwise</th><th>sorted</th><th>speedup</th></tr></thead>
-<tbody>
-<tr><td>512 × 744</td><td class="num">445 ms</td><td class="num">6.9 ms</td><td class="num"><b class='hl'>65×</b></td></tr>
-<tr class="win"><td>4096 × 168</td><td class="num">7066 ms</td><td class="num">10.3 ms</td><td class="num"><b class='hl'>688×</b></td></tr>
-</tbody>
-</table></div>
-
-<p>A GPU adds roughly 19× on top of the slow formulation and about 3× on the fast one —
-because at ten milliseconds there is nothing left to parallelise. That ordering is the
-argument for fixing the algorithm first.</p>
-
-<h3>Pinball loss for the tails</h3>
-
-<p>CRPS integrates over the whole distribution, which can hide a forecast that is good in
-the middle and wrong in the tails. Pinball loss at a chosen quantile is the companion
-metric, asymmetrically penalising misses on the side that matters.</p>
-
+<p>CRPS integrates over the entire distribution, so a forecast can be excellent in the
+middle and badly wrong in the tails without the headline number moving much. Pinball loss
+at a chosen quantile is the companion check.</p>
 <div class="eq sm">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/pinball-dark.svg">
     <img alt="Pinball loss of y against quantile q at level tau equals tau minus the indicator that y is below q, times y minus q." src="../assets/math/pinball-light.svg" loading="lazy" decoding="async">
   </picture>
 </div>
-
 </section>
 
-<section id="filtering">
-<h2 class="sec">State-space filtering</h2>
+<section id="two-traps">
+<h2 class="sec">Two places the obvious answer is the wrong one</h2>
 
-<p>The Kalman recursion weighs a model's prediction against a new observation by their
-relative precisions. The gain is the whole algorithm: how much to move toward what was
-just measured.</p>
+<p>Both of these are easy to walk into, and both produce results that look better than
+the honest version, which is what makes them worth stating plainly.</p>
 
-<div class="eq md">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/kalman-gain-dark.svg">
-    <img alt="The Kalman gain K at time t equals the prior covariance times H transpose, times the inverse of H times the prior covariance times H transpose plus R." src="../assets/math/kalman-gain-light.svg" loading="lazy" decoding="async">
-  </picture>
-</div>
+<h3>The smoothed series is the tempting one</h3>
 
-<h3>Filtered and smoothed are not interchangeable</h3>
-
-<p><code>filt.markov</code> fits a Gaussian regime-switching model and returns both. The
-filtered estimate conditions only on the past, so it can be produced in real time and
-used inside a backtest. The smoothed estimate conditions on the entire sample, which
-makes it a better description of what happened and unusable as a signal.</p>
-
+<p><code>filt.markov</code> fits a Gaussian regime-switching model and hands back two
+estimates of the same thing. The filtered probability conditions only on data up to each
+point, so you could have computed it live. The smoothed probability conditions on the
+whole sample, including the future.</p>
 <figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/filt/markov-regimes-dark.svg">
     <img alt="Three stacked panels: a simulated two-regime series with the true high-regime spans shaded, the filtered probability of the high regime showing ragged edges and brief false alarms, and the smoothed probability, which is visibly cleaner." src="../assets/fig/filt/markov-regimes-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption><b>The smoothed panel is cleaner, which is exactly why it is tempting.</b> Substituting it into a backtest leaks the future and quietly inflates every score downstream — the kind of error that produces a strategy which works beautifully until it is traded.</figcaption>
+  <figcaption>The smoothed panel is visibly cleaner, with fewer ragged edges and no brief false alarms. That is exactly why it gets used by mistake: it looks like a better signal because it is a better description, and it is unusable as a signal because it already knows how the story ends.</figcaption>
 </figure>
+<p>Drop the smoothed series into a backtest and every score downstream improves a little.
+Nothing errors, nothing looks wrong, and the strategy works beautifully until it is
+traded.</p>
 
-</section>
+<h3>A symmetric interval on an asymmetric likelihood</h3>
 
-<section id="tail-estimation">
-<h2 class="sec">Extreme-value tails</h2>
-
-<p>Above a high enough threshold, exceedances of almost any distribution converge to the
-generalised Pareto form. The shape parameter decides how heavy the tail is, and it is
-estimated from the handful of observations above the threshold — which is why its
-uncertainty deserves more care than a standard error.</p>
-
+<p>The generalized Pareto shape parameter decides how heavy a tail is, and it gets
+estimated from however many observations sit above your threshold, which is never many.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/gpd-tail-dark.svg">
     <img alt="The probability that X minus u exceeds x, given X exceeds u, equals one plus xi times x over sigma, raised to the power minus one over xi." src="../assets/math/gpd-tail-light.svg" loading="lazy" decoding="async">
   </picture>
-</div>
-
-<figure>
+</div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/filt/hill-plot-dark.svg">
     <img alt="Hill estimate of the tail index against k, for Pareto data with true alpha 2.5. The estimate is noisy for small k, settles near the true value for k between roughly 1200 and 3000, and drifts away as k grows further." src="../assets/fig/filt/hill-plot-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>Threshold choice is a bias–variance trade, and the plot is how it is made rather than assumed. Too few exceedances and the estimate is noise; too many and the asymptotic form no longer holds.</figcaption>
+  <figcaption>Picking the threshold is a bias-variance trade made by eye against this plot. Too few exceedances and the estimate is noise; too many and the asymptotic argument stops holding. Nothing in the library pretends to automate it.</figcaption>
 </figure>
-
-<h3>Profile, not Wald</h3>
-
-<p>A Wald interval assumes the log-likelihood is quadratic near its maximum. For the GPD
-shape parameter it is skewed, because a finite sample rules out a <em>heavier</em> tail
-less sharply than a lighter one. <code>gpd_profile_interval</code> inverts the
-likelihood-ratio test instead, which makes no symmetry assumption.</p>
-
+<p>A Wald interval assumes the log-likelihood is roughly quadratic near its maximum. For
+this parameter it is skewed, because a finite sample rules out a heavier tail much less
+sharply than it rules out a lighter one. <code>gpd_profile_interval</code> inverts the
+likelihood-ratio test instead and makes no symmetry assumption at all.</p>
 <div class="eq md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/math/profile-interval-dark.svg">
-    <img alt="The set of xi such that twice the difference between the maximized log-likelihood and the profile log-likelihood at xi is at most the chi-squared critical value with one degree of freedom." src="../assets/math/profile-interval-light.svg" loading="lazy" decoding="async">
+    <img alt="The set of xi such that twice the difference between the maximised log-likelihood and the profile log-likelihood at xi is at most the chi-squared critical value with one degree of freedom." src="../assets/math/profile-interval-light.svg" loading="lazy" decoding="async">
   </picture>
-</div>
-
-<figure>
+</div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/filt/profile-likelihood-dark.svg">
     <img alt="Profile log-likelihood against the GPD shape parameter, with a horizontal cut at the chi-squared threshold. The profile interval extends further above the maximum-likelihood estimate than below it, and a symmetric Wald interval overlaid for comparison sits below it at both ends." src="../assets/fig/filt/profile-likelihood-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>On the 180 exceedances plotted, the profile interval's upper arm is <b>1.37 times</b> its lower, and the symmetric Wald interval sits below it at both ends.</figcaption>
+  <figcaption>On the 180 exceedances plotted, the profile interval's upper arm runs 1.37 times its lower, and the symmetric Wald interval sits below it at both ends. The error is in the direction that costs money: a tail that might be heavier than you think is the case a reserve margin exists for.</figcaption>
 </figure>
-
-<div class="note"><span class="lbl">Why the asymmetry matters</span><p>A symmetric interval understates how heavy the tail might be — the one direction that costs money when the number feeds a reserve margin or a capital requirement. The cost of the error is asymmetric, so the interval should be too.</p></div>
-
 </section>
 
-<section id="limits">
-<h2 class="sec">Where it stops</h2>
+<section id="caveats">
+<h2 class="sec">What this does not do for you</h2>
 
-<p><b>Hardware does not rescue an algorithm.</b> The GPU path is worth having for the
-pairwise CRPS and for large batched filtering. It is close to worthless on the sorted
-CRPS, and the documentation says so with measurements rather than implying a uniform
-speedup.</p>
+<p>The GPU path earns its place on the pairwise CRPS and on large batched filtering. On
+the sorted CRPS it is close to worthless, and the backends document says so with
+measurements rather than implying a uniform speedup.</p>
 
-<p><b>Threshold choice remains a judgment.</b> The Hill plot and the mean-residual-life
-plot narrow the range of defensible thresholds. They do not pick one, and no automatic
-rule in the library pretends to.</p>
+<p>Threshold selection stays a judgment call. The Hill plot and the mean-residual-life
+plot narrow the range of defensible answers and do not pick one.</p>
 
-<p><b>Regime models find regimes whether or not there are any.</b> A two-state fit to a
-series with no switching returns two states. The test suite requires recovery of known
-parameters from simulated data; it cannot tell you the model is right for yours.</p>
+<p>A two-state regime model fitted to a series with no regimes will return two states and
+a tidy set of transition probabilities. The tests require recovery of known parameters
+from simulated data, which demonstrates the implementation is right. Whether the model is
+right for your series is a separate question nobody else can answer.</p>
 
 </section>
 
