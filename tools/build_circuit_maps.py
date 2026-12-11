@@ -158,24 +158,24 @@ def real_forcing(cells: list[str]):
     n_days, n = len(days), len(cells)
 
     # Terrain descriptors from the DEM. Slope and topographic position come
-    # from the elevation of each cell against its H3 neighbours, which is
+    # from the elevation of each cell against its H3 neighbors, which is
     # the same k-ring the spatial framework uses.
     index = {c: i for i, c in enumerate(cells)}
     ll = np.array([h3.cell_to_latlng(c) for c in cells])
-    neighbour_mean = np.empty(n)
+    neighbor_mean = np.empty(n)
     slope_rad = np.empty(n)
     for i, c in enumerate(cells):
         ring = [index[d] for d in h3.grid_disk(c, 1) if d in index and d != c]
         if not ring:
-            neighbour_mean[i] = elev[i]
+            neighbor_mean[i] = elev[i]
             slope_rad[i] = 0.0
             continue
-        neighbour_mean[i] = elev[ring].mean()
-        # Rise over run against the neighbour centres, ~330 m apart at r9.
+        neighbor_mean[i] = elev[ring].mean()
+        # Rise over run against the neighbor centers, ~330 m apart at r9.
         drop = np.abs(elev[i] - elev[ring]).max()
         slope_rad[i] = np.arctan2(drop, 330.0)
 
-    tpi = elev - neighbour_mean  # positive on ridges, negative in valleys
+    tpi = elev - neighbor_mean  # positive on ridges, negative in valleys
     position = wk.topographic_position_weight(tpi)
     # Roughness from land cover is not in the DEM, so it is held at the
     # open-country reference and the terrain signal comes from relief alone.
@@ -199,6 +199,12 @@ def real_forcing(cells: list[str]):
     return {
         "days": days, "wind": wind, "temp": temp, "precip": precip,
         "elevation": elev, "exposure": f_e, "source": forcing["source"],
+        "daily": daily,
+        # Carried so the network view can be built from the same DEM patch
+        # and the same temperature datum. Re-deriving either would make the
+        # two views differ for reasons that are not about location.
+        "dem_grid": forcing["dem_grid"],
+        "reference_elev": reference_elev,
     }
 
 
@@ -737,30 +743,58 @@ def coarsen(cells: list[str], values: np.ndarray, res: int = CUBE_RES):
 
 def build_cube_page(circuit: Circuit, cells: list[str], forcing: dict,
                     cubes: dict[str, np.ndarray], mode: str) -> Path:
-    """plat's space-time cube, one layer per model, with a selector."""
+    """plat's space-time cube, one layer per model, fully interactive.
+
+    Everything the viewer can change used to be a decision frozen into the
+    file: which resolution the data was read at, what counted as present,
+    which ramp carried magnitude, and whether the thing on screen was the
+    ground or the network strung across it. The page ships values rather
+    than colors so all four stay open, which also makes it smaller than the
+    single-resolution version it replaces.
+    """
     MAPS.mkdir(parents=True, exist_ok=True)
     days = [str(d) for d in forcing["days"]]
+    net, meta = network_cubes(circuit, forcing)
 
     m = plat.Map(
         title="Space-time cube · mv_oberrhein",
         subtitle=(f"{len(cells):,} H3 r{H3_RES} cells × {len(days)} days · "
+                  f"{len(meta['bus_lon'])} structures, {len(circuit.segments)} spans · "
                   "ERA5 over Copernicus terrain, 24 Nov – 6 Dec 2023"),
         mode=mode,
     )
     summaries = {}
     for name, values in cubes.items():
-        coarse_cells, coarse = coarsen(cells, values)
-        finite = coarse[np.isfinite(coarse)]
+        finite = values[np.isfinite(values)]
         hi = float(np.nanpercentile(finite, 99.5)) if finite.size else 1.0
-        norm = np.clip(coarse / hi, 0.0, 1.0) if hi > 0 else coarse
+        if hi <= 0:
+            hi = 1.0
+
+        # Normalized per model against its own 99.5th percentile, because the
+        # six do not share units and the question is where and when each one
+        # fires rather than whose number is larger. The network is normalized
+        # by the *grid's* divisor, not its own, or the two views would be on
+        # different scales and every comparison between them would be an
+        # artifact of the normalization.
+        def unit(a):
+            return np.clip(a / hi, 0.0, 1.0)
+
         layer = plat.CubeLayer(
             name=name,
-            frame=plat.CubeFrame(np.array(coarse_cells, dtype=object), days, norm),
+            unit="",
+            frame=plat.CubeFrame(np.array(cells, dtype=object), days, unit(values)),
+            resolutions=(7, 8),
+            coarsen_how="max",
             threshold=0.22,
-            slice_height_m=1150.0,
+            slice_height_m=760.0,
             opacity=0.74,
+            network=plat.NetworkCubeFrame(
+                meta["bus_lon"], meta["bus_lat"], unit(net[name]["points"]),
+                [s.tolist() for s in circuit.segments], unit(net[name]["spans"]),
+                days,
+            ),
         )
-        m.add(layer, legend=name)
+        m.add(layer)
         summaries[name] = layer.summary()
     m.add(plat.PathLayer(name="Circuit",
                          frame=plat.PathFrame([s.tolist() for s in circuit.segments])))
@@ -768,5 +802,133 @@ def build_cube_page(circuit: Circuit, cells: list[str], forcing: dict,
     m.save(str(path))
     return path, summaries
 
+
 if __name__ == "__main__":
     main()
+
+
+# ----------------------------------------------------------------------
+# the same models, run on the network instead of on the grid
+# ----------------------------------------------------------------------
+RING_M = 330.0  # the r9 neighbor spacing the grid version uses
+SPAN_SAMPLES = 5
+
+
+def _terrain_at(lons: np.ndarray, lats: np.ndarray, dem: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Elevation and exposure at arbitrary coordinates.
+
+    Deliberately the same computation :func:`real_forcing` does on the hex
+    grid, with one substitution: where that averages a cell against its six
+    H3 neighbors, this averages a point against six points on a circle of
+    the same radius. Keeping the length scale identical is the whole reason
+    the two views can be compared at all - if the network used a different
+    neighborhood, every disagreement between it and the grid would be an
+    artifact of the method rather than a fact about the location.
+    """
+    import hazard_platform.hazards.wind.kernels as wk
+    from fetch_forcing import interpolate
+
+    glat = np.asarray(dem["lats"], dtype=float)
+    glon = np.asarray(dem["lons"], dtype=float)
+    grid = np.asarray(dem["elevation_m"], dtype=float)
+
+    elev = interpolate(glat, glon, grid, lats, lons)
+    dlat = RING_M / 111_320.0
+    ring = np.empty((6, lons.size))
+    for k in range(6):
+        angle = k * np.pi / 3.0
+        dlon = dlat / max(np.cos(np.deg2rad(float(np.mean(lats)))), 1e-6)
+        ring[k] = interpolate(
+            glat, glon, grid,
+            np.clip(lats + dlat * np.sin(angle), glat[0], glat[-1]),
+            np.clip(lons + dlon * np.cos(angle), glon[0], glon[-1]),
+        )
+    neighbor_mean = ring.mean(axis=0)
+    drop = np.abs(elev[None, :] - ring).max(axis=0)
+    slope_rad = np.arctan2(drop, RING_M)
+
+    position = wk.topographic_position_weight(elev - neighbor_mean)
+    f_r = wk.roughness_factor(np.full(lons.size, 0.03))
+    f_s = wk.slope_factor(slope_rad, position=position)
+    return elev, wk.exposure_factor(f_r, f_s)
+
+
+def sample_forcing(lons: np.ndarray, lats: np.ndarray, forcing: dict) -> dict:
+    """``real_forcing`` evaluated at points rather than at cell centers.
+
+    The regional weather is the same ERA5 series - one number per day over a
+    14 km region - so everything that varies in space still comes from the
+    terrain, exactly as it does on the grid. The temperature reference is
+    the grid's own median elevation rather than the network's, because a
+    lapse rate measured from a different datum would shift every structure
+    against every cell for no physical reason.
+    """
+    dem = forcing["dem_grid"]
+    daily = forcing["daily"]
+    days = daily["time"]
+    elev, f_e = _terrain_at(lons, lats, dem)
+    n_days, n = len(days), lons.size
+
+    import hazard_platform.hazards.wind.kernels as wk
+
+    LAPSE_C_PER_M = -0.0065
+    reference_elev = forcing["reference_elev"]
+    wind = np.empty((n_days, n))
+    temp = np.empty((n_days, n))
+    precip = np.empty((n_days, n))
+    for d in range(n_days):
+        regional = float(daily["wind_speed_10m_max"][d]) / 3.6
+        wind[d] = wk.terrain_adjusted_speed(np.full(n, regional), f_e)
+        temp[d] = float(daily["temperature_2m_mean"][d]) + LAPSE_C_PER_M * (
+            elev - reference_elev
+        )
+        precip[d] = float(daily["precipitation_sum"][d])
+    return {
+        "days": days, "wind": wind, "temp": temp, "precip": precip,
+        "elevation": elev, "exposure": f_e, "daily": daily,
+    }
+
+
+def densify(segment: np.ndarray, n: int = SPAN_SAMPLES) -> np.ndarray:
+    """``n`` points spread along a polyline, endpoints included."""
+    seg = np.asarray(segment, dtype=float)
+    steps = np.r_[0.0, np.cumsum(np.hypot(*np.diff(seg, axis=0).T))]
+    if steps[-1] <= 0:
+        return np.repeat(seg[:1], n, axis=0)
+    want = np.linspace(0.0, steps[-1], n)
+    return np.column_stack([np.interp(want, steps, seg[:, k]) for k in (0, 1)])
+
+
+def network_cubes(circuit: Circuit, forcing: dict) -> dict:
+    """Every model, run at the structures and along the spans.
+
+    Returns ``{model: {"points": (n_days, n_bus), "spans": (n_days, n_line)}}``.
+
+    A span is sampled at five points and reduced by its maximum, which is
+    the same claim :meth:`plat.CubeFrame.coarsen` makes one level up: a
+    conductor fails where the ice is thickest, not where the average is. The
+    mean would be defensible for an exposure budget and is the wrong
+    statistic for an onset threshold, so it is not what runs here.
+    """
+    ok = ~np.isnan(circuit.bus_lon)
+    blon, blat = circuit.bus_lon[ok], circuit.bus_lat[ok]
+
+    span_pts = np.vstack([densify(s) for s in circuit.segments])
+    point_forcing = sample_forcing(blon, blat, forcing)
+    span_forcing = sample_forcing(span_pts[:, 0], span_pts[:, 1], forcing)
+
+    # The identical entry point the grid uses. Nothing about these kernels
+    # knows whether a column is a hexagon or a structure, which is the only
+    # reason this comparison means anything.
+    at_points = model_cubes([None] * blon.size, point_forcing)
+    at_samples = model_cubes([None] * span_pts.shape[0], span_forcing)
+
+    n_spans = len(circuit.segments)
+    out: dict[str, dict[str, np.ndarray]] = {}
+    for name in at_points:
+        samples = at_samples[name].reshape(-1, n_spans, SPAN_SAMPLES)
+        out[name] = {
+            "points": at_points[name],
+            "spans": np.nanmax(samples, axis=2),
+        }
+    return out, {"bus_lon": blon, "bus_lat": blat}

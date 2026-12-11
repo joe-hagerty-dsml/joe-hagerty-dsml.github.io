@@ -304,14 +304,31 @@ act useless, so here is the same grid across the storm.</p>
 <h3>A cube, not a map</h3>
 
 <p>The platform is a space-time cube and everything above is a slice through it.
-<a href="plat.html"><code>plat</code></a> now draws the volume itself: each day becomes a
+<a href="plat.html"><code>plat</code></a> draws the volume itself: each day becomes a
 translucent layer at its own altitude, the stack is the storm, and a selector switches
-between six models over the same cells and the same thirteen days.</p>
+between six models over the same cells and the same thirteen days. Press play and the
+storm runs.</p>
+
+<p>Two things in that viewer are worth more than the animation. The first is the
+resolution control, because <b>coarsening is where a grid starts lying about an
+asset</b>. The second is what it is measured against: the same six models, run again at
+the 179 structures and along the 181 spans of this circuit — same kernels, same forcing,
+same 330 m terrain length scale, sampled at the assets instead of at cell centers. A span
+is sampled at five points and reduced by its maximum, because a conductor fails where the
+ice is thickest rather than where the average is.</p>
+
+<p>I expected the grid and the assets to disagree. At the resolution the models ran at
+they do not: the two agree to within <b>0.2% of each model's range</b>, because the
+forcing varies over terrain smoother than a 330 m hexagon. Two levels coarser, the same
+comparison reaches <b>0.94 on a 0-to-1 galloping onset scale</b> — a cell reporting an
+onset that no structure inside it ever sees. That is the cost of aggregation, measured
+rather than asserted, and the viewer lets you watch it appear.</p>
 
 <p class="muted"><a href="../maps/space-time-cube-dark.html"><b>Open the space-time
 cube</b></a> — galloping onset, wind loading, wet snow accretion, ice load, wind fatigue
-cycles and time of wetness, with a scrubber that isolates a day without hiding the volume
-around it. Also the flat interactive maps:
+cycles and time of wetness, over 3,103 cells, 179 structures and 181 spans. Space plays
+it, the arrow keys step, and clicking any hexagon, structure or span returns that
+feature's own thirteen-day history. Also the flat interactive maps:
 <a href="../maps/circuit-hazard-light.html">hazard grid</a> and
 <a href="../maps/circuit-risk-light.html">allocated capital</a>. These are the only pages
 on this site that fetch anything at view time, because plat's output loads deck.gl and
