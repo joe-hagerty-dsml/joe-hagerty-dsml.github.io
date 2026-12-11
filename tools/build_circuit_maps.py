@@ -589,8 +589,22 @@ def interactive_maps(circuit: Circuit, cells, onset, chain):
             subtitle=f"H3 r{H3_RES} · {len(cells):,} cells · worst day of a constructed storm",
             mode=mode,
         )
+        # The domain is the index's own scale, not the data's range.
+        #
+        # Left to itself a sequential scale spans (min, max), which for this
+        # field is (0.76, 0.96) - every cell reaches a high onset on the
+        # worst day. The pale end of plat's light ramp is designed to recede
+        # into the page because in a sequential encoding that end means
+        # "near zero", and here it did not: it meant an onset of 0.76, which
+        # is a dangerous value rendered as background. The map read as empty
+        # and was, for its whole first life, telling the reader nothing.
+        #
+        # Galloping onset is a 0-to-1 index, so (0, 1) is the domain it
+        # actually has, and a cell at 0.76 now draws like one.
+        onset_scale = plat.sequential((0.0, 1.0), mode)
         m.add(plat.HexLayer(name="Galloping onset",
-                            frame=plat.HexFrame(cell_arr, onset.max(axis=0))),
+                            frame=plat.HexFrame(cell_arr, onset.max(axis=0)),
+                            scale=onset_scale),
               legend="onset")
         m.add(plat.PathLayer(name="Circuit",
                              frame=plat.PathFrame([s.tolist() for s in circuit.segments])))
@@ -600,14 +614,34 @@ def interactive_maps(circuit: Circuit, cells, onset, chain):
 
         table = alloc.asset_rate.set_index("asset_id")["capital_alloc_usd"]
         vals = np.array([table.get(f"bus_{i:03d}", 0.0) for i in idx], dtype=float)
-        r = plat.Map(title="Allocated capital by bus",
-                     subtitle="Euler contributions from rsk, on the same circuit", mode=mode)
+        r = plat.Map(
+            title="Allocated capital by bus",
+            subtitle=("Euler contributions from rsk, on the same circuit · "
+                      "marker area is capital, hue is identity"),
+            mode=mode,
+        )
         r.add(plat.HexLayer(name="Galloping onset",
-                            frame=plat.HexFrame(cell_arr, onset.max(axis=0))), legend="onset")
+                            frame=plat.HexFrame(cell_arr, onset.max(axis=0)),
+                            scale=onset_scale), legend="onset")
+        # Capital is a magnitude with a real zero, so it is carried by area:
+        # twice the capital is twice the ink. Hue carries identity only.
+        #
+        # Shading these by value as well put them on the same blue ramp as
+        # the onset grid they sit on, which is the one thing palette.py says
+        # never to do - a repeated hue claims two quantities are the same,
+        # and capital in dollars and a 0-to-1 onset index are not. The
+        # markers also disappeared into the grid, which is what that rule is
+        # protecting against.
+        #
+        # No legend: Map.add only builds one for a HexLayer, so the "USD"
+        # that used to be passed here was discarded in silence. The encoding
+        # is in the subtitle instead, which is where it can be read.
         r.add(plat.PointLayer(
             name="Buses",
-            frame=plat.PointFrame(circuit.bus_lon[idx], circuit.bus_lat[idx], vals)),
-            legend="USD")
+            frame=plat.PointFrame(circuit.bus_lon[idx], circuit.bus_lat[idx], vals),
+            color=plat.categorical(1, mode),
+            radius_by_value=True,
+            radius_m=560.0))
         path = MAPS / f"circuit-risk-{mode}.html"
         r.save(str(path))
         written.append(path)
@@ -803,8 +837,6 @@ def build_cube_page(circuit: Circuit, cells: list[str], forcing: dict,
     return path, summaries
 
 
-if __name__ == "__main__":
-    main()
 
 
 # ----------------------------------------------------------------------
@@ -932,3 +964,7 @@ def network_cubes(circuit: Circuit, forcing: dict) -> dict:
             "spans": np.nanmax(samples, axis=2),
         }
     return out, {"bus_lon": blon, "bus_lat": blat}
+
+
+if __name__ == "__main__":
+    main()

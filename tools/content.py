@@ -1096,6 +1096,28 @@ one is harder to trust, not easier.</p>
 
 <p>Validation happens at construction, so a malformed frame raises where the caller can
 see it instead of producing a blank map somewhere downstream.</p>
+
+<h3>And it produced a blank map anyway</h3>
+
+<p>Everything above was true and the hex layer still drew nothing. deck.gl's standalone
+bundle does not contain <code>h3-js</code>: it expects the page to supply it as a global.
+Nothing did, so <code>H3HexagonLayer</code> initialized against an empty module, failed
+with <code>getResolution is not a function</code>, and rendered an empty canvas — while
+reporting itself visible, with the correct feature count, and with the right colors in
+its buffers.</p>
+
+<p>Every test passed the whole time. They check the payload, and the payload was never
+wrong. The benchmark measured page weight, node count and generation time, and all three
+were exactly as claimed. The failure was in the one place nothing was looking: the
+browser's console, in a page no process was opening. A library can be correct in every
+respect it measures and still not work.</p>
+
+<p>What found it was a screenshot. What fixes it is a script tag. What stops it coming
+back is a test that asserts a structural property rather than a visual one — if the
+template can construct a layer, the document has to load what that layer needs — plus a
+second test pinning the set of hosts the page fetches from, so a fourth one appearing
+gets noticed. Neither test can see a canvas either. They just make the dependency a thing
+that is checked rather than assumed.</p>
 """,
         ),
     ],
