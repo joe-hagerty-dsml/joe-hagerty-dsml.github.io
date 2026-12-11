@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The suite — Joseph Hagerty</title>
+<meta name="description" content="Six composable Python libraries for power-system forecasting, optimization, risk and asset monitoring.">
+<meta name="author" content="Joseph Hagerty">
+<link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The suite — Joseph Hagerty">
+<meta property="og:description" content="Six composable Python libraries for power-system forecasting, optimization, risk and asset monitoring.">
+<meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="shell">
+<a class="skip" href="#content">Skip to content</a>
+<nav class="panel" aria-label="Libraries"><div class="panel-in">
+  <a class="brand" href="../index.html">Joseph Hagerty<span>Data science &amp; machine learning</span></a>
+  <a class="back" href="../index.html">&larr; Back to profile</a>
+
+  <h2>Overview</h2>
+  <ul class="strip">
+    <li><a class="lib on" href="index.html"><b>The suite</b><i>how the libraries compose</i></a></li>
+  </ul>
+
+  <h2>Libraries</h2>
+  <ul class="strip">
+      <li><a class="lib" href="filt.html"><b>filt</b><i>numerics, backends</i></a>
+      </li>
+      <li><a class="lib" href="nodal.html"><b>nodal</b><i>price scenarios</i></a>
+      </li>
+      <li><a class="lib" href="firm.html"><b>firm</b><i>generation scenarios</i></a>
+      </li>
+      <li><a class="lib" href="arb.html"><b>arb</b><i>storage dispatch</i></a>
+      </li>
+      <li><a class="lib" href="plat.html"><b>plat</b><i>cartography</i></a>
+      </li>
+      <li><a class="lib" href="pack.html"><b>pack</b><i>asset monitoring</i></a>
+      </li>
+  </ul>
+
+  <h2>Adjacent</h2>
+  <ul>
+      <li><a class="ext" href="https://github.com/joe-hagerty-dsml/hzrd"><b>hzrd</b> — physics-first spatio-temporal hazard modeling</a></li>
+      <li><a class="ext" href="https://github.com/joe-hagerty-dsml/rsk"><b>rsk</b> — actuarial risk and capital allocation for energy assets</a></li>
+  </ul>
+</div></nav>
+<main id="content"><div class="inner">
+
+<header>
+  <p class="eyebrow">Open-source work</p>
+  <h1>The suite</h1>
+  <p class="standfirst">Six composable Python libraries for power-system forecasting, optimization, risk and asset monitoring — each one built around a result that is easy to get wrong and expensive to get wrong quietly.</p>
+<div class="repolinks">
+  <a class="btn primary" href="https://github.com/joe-hagerty-dsml">All repositories</a>
+  <a class="btn" href="../index.html">Back to profile</a>
+</div>
+  <div class="chips"><span class="chip">Python 3.11 · 3.12</span><span class="chip">MIT licensed</span><span class="chip">Tested against closed forms</span><span class="chip">Reproducible figures under CI</span></div>
+</header>
+
+<section id="how-they-compose">
+<h2 class="sec">How they compose</h2>
+
+<p class="lede">These are not six unrelated projects. Price scenarios and generation
+scenarios feed a dispatch optimizer; the optimizer is priced by a physics model of the
+asset it is dispatching; and one numerical core underneath means the scoring rule that
+ranks a price forecast is the same code that ranks a generation forecast.</p>
+<div class="diagram"><pre>
+        <b>filt</b> ──────────────┬──────────────┐
+   (numerics, backends)    │              │
+                        <b>nodal</b>           <b>firm</b> ◀─── <b>plat</b>
+                   (price scenarios) (generation      (maps)
+                           │          scenarios)        │
+                           └──────┬───────┘             │
+                                  ▼                     │
+                                 <b>arb</b>                    │
+                        (storage dispatch)              │
+                                  │                     │
+                                 <b>pack</b>                   │
+                     (asset monitoring, closes          │
+                      the loop back into arb)           │
+                                                        │
+        <b>hzrd</b> ─────────────▶ <b>rsk</b> ◀───────────────────────┘
+   (hazard indices)    (asset &amp; portfolio risk)
+</pre></div>
+<div class="cards">
+  <a class="card" href="filt.html"><h4>filt</h4><p>One implementation of the things that are easy to get subtly wrong: state-space recursions, tail estimation, changepoint statistics, and the scoring rules used to rank forecasts.</p></a>
+  <a class="card" href="nodal.html"><h4>nodal</h4><p>Multi-ISO probabilistic price forecasting with a leakage-safe benchmark harness: the evaluation is fixed first and the models second.</p></a>
+  <a class="card" href="firm.html"><h4>firm</h4><p>Coherent probabilistic renewable generation forecasting, site to ISO, with the full reconciliation ladder and calibration diagnostics.</p></a>
+  <a class="card" href="arb.html"><h4>arb</h4><p>Degradation-aware battery dispatch, risk-aware optimization and capture-rate backtests against a perfect-foresight upper bound.</p></a>
+  <a class="card" href="plat.html"><h4>plat</h4><p>GPU-rendered maps for H3-keyed and point geospatial data, with palettes designed per color scheme and verified for color-vision deficiency.</p></a>
+  <a class="card" href="pack.html"><h4>pack</h4><p>BESS performance monitoring and predictive maintenance: electrochemistry, thermal and aging models, a fault-injecting site simulator, and dispatch coupling.</p></a>
+</div>
+
+<p>Two further libraries sit alongside and are linked from the panel:
+<a href="https://github.com/joe-hagerty-dsml/hzrd"><code>hzrd</code></a>, physics-first spatio-temporal hazard
+modeling, and <a href="https://github.com/joe-hagerty-dsml/rsk"><code>rsk</code></a>, actuarial risk and capital
+allocation for energy assets.</p>
+
+</section>
+
+<section id="conventions">
+<h2 class="sec">Conventions shared across all six</h2>
+
+<p><b>Every number in the documentation is reproducible by a script in its own
+repository.</b> None are transcribed by hand, and the figures regenerate byte-for-byte
+under a continuous-integration gate — a figure that no longer matches the behavior it
+illustrates fails the build rather than quietly going stale.</p>
+
+<p><b>Caveats sit next to the result they qualify.</b> Where a method wins, the
+documentation says so; where it stops winning, where a constraint can be gamed, or
+where a quantity is not identifiable at all, it says that too. Each library here has a
+section headed <em>where it stops</em>, and those sections are not short.</p>
+
+<p><b>Validation is against ground truth, not against the previous answer.</b> Where a
+closed form exists, tests assert against it. Where one does not, they simulate from
+known parameters and require recovery. Agreement with an earlier version of the same
+code is not validation, and a test that only pins current behavior is labeled as
+such.</p>
+
+<p><b>Proper scoring rules decide rankings.</b> Mean absolute error is reported for
+familiarity and never ranked on, because minimizing it drives a forecast to the
+conditional median and says nothing about the spread that a dispatch or bidding
+decision actually consumes.</p>
+
+<p><b>Optional dependencies stay optional.</b> Each core installs on NumPy — plus SciPy
+where the mathematics requires it — and every accelerator or cross-library coupling is
+an extra whose absence is tested, so a dependency cannot leak into the core unnoticed.</p>
+
+</section>
+
+<section id="reading-them">
+<h2 class="sec">A suggested path</h2>
+
+<p>If you want <b>the mathematics</b>, start with <a href="filt.html">filt</a> — proper
+scoring, the sorted-ensemble CRPS identity, and why a profile likelihood interval beats
+a Wald interval for a tail index.</p>
+
+<p>If you want <b>a result that changes a decision</b>, read
+<a href="firm.html">firm</a> on why summing site-level quantiles overstates a fleet's
+p99 by 22%, or <a href="pack.html">pack</a> on why the calendar/cycle split in battery
+aging cannot be recovered from a constant-duty history.</p>
+
+<p>If you want <b>engineering</b>, read <a href="plat.html">plat</a> on moving the
+bottleneck out of the browser's layout engine, or <a href="arb.html">arb</a> on the six
+behaviors that exist purely to stop a dispatch model overstating revenue.</p>
+
+<p>Every page links to its repository, where the full mathematical reference, the
+acceptance tests and the runnable notebooks live.</p>
+
+</section>
+
+<nav class="pagenav">
+  <span></span>
+  <a href="filt.html"><small>Next</small><b>filt</b></a>
+</nav>
+</div></main>
+</div>
+
+<script>
+/* Highlight the section currently in view in the side panel. Progressive
+   enhancement only: every link works with scripting disabled. */
+(function () {
+  var links = {}, panel = document.querySelector('.sub.current');
+  if (!panel || !('IntersectionObserver' in window)) return;
+  panel.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    links[a.getAttribute('href').slice(1)] = a;
+  });
+  var seen = new Set();
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { seen.add(e.target.id); } else { seen.delete(e.target.id); }
+    });
+    var first = null;
+    Object.keys(links).forEach(function (id) {
+      if (!first && seen.has(id)) { first = id; }
+    });
+    Object.keys(links).forEach(function (id) {
+      links[id].classList.toggle('here', id === first);
+    });
+  }, { rootMargin: '-72px 0px -62% 0px' });
+  document.querySelectorAll('main section[id]').forEach(function (s) { obs.observe(s); });
+})();
+</script>
+</body>
+</html>

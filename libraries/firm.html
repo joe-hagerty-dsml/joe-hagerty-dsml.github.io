@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>firm — generation scenarios</title>
+<meta name="description" content="Coherent probabilistic renewable generation forecasting, site to ISO, with the full reconciliation ladder and calibration diagnostics.">
+<meta name="author" content="Joseph Hagerty">
+<link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/firm.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="firm — generation scenarios">
+<meta property="og:description" content="Coherent probabilistic renewable generation forecasting, site to ISO, with the full reconciliation ladder and calibration diagnostics.">
+<meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/firm.html">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="shell">
+<a class="skip" href="#content">Skip to content</a>
+<nav class="panel" aria-label="Libraries"><div class="panel-in">
+  <a class="brand" href="../index.html">Joseph Hagerty<span>Data science &amp; machine learning</span></a>
+  <a class="back" href="../index.html">&larr; Back to profile</a>
+
+  <h2>Overview</h2>
+  <ul class="strip">
+    <li><a class="lib" href="index.html"><b>The suite</b><i>how the libraries compose</i></a></li>
+  </ul>
+
+  <h2>Libraries</h2>
+  <ul class="strip">
+      <li><a class="lib" href="filt.html"><b>filt</b><i>numerics, backends</i></a>
+      </li>
+      <li><a class="lib" href="nodal.html"><b>nodal</b><i>price scenarios</i></a>
+      </li>
+      <li><a class="lib on" href="firm.html"><b>firm</b><i>generation scenarios</i></a>
+        <div class="sub current">
+          <a href="#coherence">Coherence</a>
+          <a href="#the-ladder">The ladder</a>
+          <a href="#distributions">Distributions</a>
+          <a href="#calibration">Calibration</a>
+          <a href="#limits">Limits</a>
+        </div>
+      </li>
+      <li><a class="lib" href="arb.html"><b>arb</b><i>storage dispatch</i></a>
+      </li>
+      <li><a class="lib" href="plat.html"><b>plat</b><i>cartography</i></a>
+      </li>
+      <li><a class="lib" href="pack.html"><b>pack</b><i>asset monitoring</i></a>
+      </li>
+  </ul>
+
+  <h2>Adjacent</h2>
+  <ul>
+      <li><a class="ext" href="https://github.com/joe-hagerty-dsml/hzrd"><b>hzrd</b> — physics-first spatio-temporal hazard modeling</a></li>
+      <li><a class="ext" href="https://github.com/joe-hagerty-dsml/rsk"><b>rsk</b> — actuarial risk and capital allocation for energy assets</a></li>
+  </ul>
+</div></nav>
+<main id="content"><div class="inner">
+
+<header>
+  <p class="eyebrow">Open-source work</p>
+  <h1>firm</h1>
+  <p class="standfirst">Renewable generation forecasts that are probabilistic, calibrated, and coherent from individual site to whole ISO.</p>
+<div class="repolinks">
+  <a class="btn primary" href="https://github.com/joe-hagerty-dsml/firm">Repository</a>
+  <a class="btn" href="https://github.com/joe-hagerty-dsml/firm/blob/main/docs/theory.md">Mathematical reference</a>
+</div>
+  <div class="chips"><span class="chip">Nested and crossed hierarchies</span><span class="chip">MinT with Schäfer–Strimmer shrinkage</span><span class="chip">Projection identities asserted</span></div>
+</header>
+
+<section id="coherence">
+<h2 class="sec">A fleet forecast is not one forecast</h2>
+
+<p class="lede">It is a site forecast for the scheduler, a zone forecast for the trader,
+and an ISO forecast for the reserve study. Unless those add up, three people are acting
+on three different views of the same fleet. <code>firm</code> makes them add up — and
+does it in the way that also makes them more accurate.</p>
+
+<p>A hierarchy is a summing matrix. Every series in the fleet, at every level, is a
+fixed linear combination of the leaves.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/coherence-dark.svg">
+    <img alt="The vector y equals S times b, where S is a zero-one matrix with n rows and one column per leaf series." src="../assets/math/coherence-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div>
+<p>Treating the structure as a column space rather than a tree is what lets nested
+hierarchies (site inside zone inside ISO) and crossed ones (technology by zone) work
+through the same code path.</p>
+
+<p>Forecasts produced independently at each level will not be coherent. Reconciliation
+projects the incoherent vector back onto the coherent subspace — and the choice of
+projection is where the accuracy comes from.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/mint-dark.svg">
+    <img alt="The reconciled y-tilde equals S times the inverse of S transpose W inverse S, times S transpose W inverse, times the base forecast y-hat." src="../assets/math/mint-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/projection-dark.svg">
+    <img alt="P squared equals P, and P times S equals S." src="../assets/math/projection-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <span class="eqnote">Idempotent, and it leaves already-coherent forecasts alone. Both identities are asserted in the test suite.</span>
+</div>
+</section>
+
+<section id="the-ladder">
+<h2 class="sec">Five ways to reconcile, measured</h2>
+
+<p>Out-of-sample RMSE on a simulated fleet of three zones and twelve sites, broken out
+by hierarchy level.</p>
+<div class="tw"><table>
+<thead><tr><th>method</th><th>RMSE</th><th>skill</th><th>L3</th><th>L2</th><th>L1</th><th>leaf</th></tr></thead>
+<tbody>
+<tr><td>base</td><td class="num">47.19</td><td class="num">—</td><td class="num">72.47</td><td class="num">67.39</td><td class="num">54.82</td><td class="num">31.74</td></tr>
+<tr><td>bottom_up</td><td class="num">63.13</td><td class="num"><b class='hl'>−33.8%</b></td><td class="num">159.49</td><td class="num">92.34</td><td class="num">63.98</td><td class="num">31.74</td></tr>
+<tr><td>ols</td><td class="num">40.14</td><td class="num">+14.9%</td><td class="num">70.89</td><td class="num">58.10</td><td class="num">44.58</td><td class="num">26.40</td></tr>
+<tr><td>wls_struct</td><td class="num">44.15</td><td class="num">+6.4%</td><td class="num">93.27</td><td class="num">65.10</td><td class="num">46.80</td><td class="num">26.35</td></tr>
+<tr><td>wls_var</td><td class="num">42.20</td><td class="num">+10.6%</td><td class="num">87.06</td><td class="num">64.57</td><td class="num">44.54</td><td class="num">24.47</td></tr>
+<tr class="win"><td>mint_shrink</td><td class="num">34.91</td><td class="num"><b class='hl'>+26.0%</b></td><td class="num">57.56</td><td class="num">54.22</td><td class="num">37.54</td><td class="num">22.79</td></tr>
+</tbody>
+</table></div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/firm/reconciliation-ladder-dark.svg">
+    <img alt="Grouped bars of out-of-sample RMSE by hierarchy level for the base forecast and five reconciliation methods. MinT is lowest at every level; bottom-up is more than twice the base error at the top level and identical to it at the sites." src="../assets/fig/firm/reconciliation-ladder-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Minimum-trace reconciliation is 26% more accurate than the unreconciled base forecast, <b>at every level of the hierarchy</b>. Bottom-up — summing the sites and discarding the aggregate models, which is what most fleets do — is 2.2× worse than doing nothing at the top.</figcaption>
+</figure>
+<p>MinT needs a covariance estimate, and on short histories the sample covariance is
+badly conditioned. Schäfer–Strimmer shrinkage pulls it toward its diagonal by an
+analytically chosen intensity rather than a tuned one.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/shrinkage-dark.svg">
+    <img alt="The shrunk W equals lambda times the diagonal of W-hat plus one minus lambda times W-hat." src="../assets/math/shrinkage-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div>
+</section>
+
+<section id="distributions">
+<h2 class="sec">Quantiles do not add</h2>
+
+<p>A coherent <em>point</em> forecast is a linear algebra problem. A coherent
+<em>distribution</em> is not, because the quantile of a sum is not the sum of the
+quantiles unless the components are perfectly comonotonic.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/quantile-nonadditivity-dark.svg">
+    <img alt="The tau-quantile of X plus Y is at most the tau-quantile of X plus the tau-quantile of Y." src="../assets/math/quantile-nonadditivity-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/firm/quantile-additivity-dark.svg">
+    <img alt="Fleet output quantiles from 50% to 99%. The sum of the sites&#x27; own quantiles lies well above the quantile of the summed draws, and a dashed line showing the summed draws after the sites are forced to peak together lies exactly on top of the summed-quantile curve." src="../assets/fig/firm/quantile-additivity-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Summing site-level quantiles overstates this fleet's p99 by <b>22%</b>. The dashed line is the diagnostic: force the sites to peak together and the naive sum becomes exactly right — which is precisely the assumption it was silently making. <code>firm</code> reconciles <em>draws</em> and takes quantiles afterwards.</figcaption>
+</figure>
+</section>
+
+<section id="calibration">
+<h2 class="sec">Sharpness and honesty, reported separately</h2>
+
+<p>A forecast can be sharp and wrong, or honest and useless. The probability integral
+transform separates the two: if the forecast distribution is correct, the PIT values are
+uniform. For an ensemble the transform must be randomized across ties, and the
+denominator is <i>m</i>+1 rather than <i>m</i>.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/randomized-pit-dark.svg">
+    <img alt="u at t equals one over m plus one, times the count of members below the observation plus a uniform random variable times the count of ties." src="../assets/math/randomized-pit-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <span class="eqnote">The m+1 denominator is not cosmetic: dividing by m pushes upper outliers past one, where a histogram discards them and an overconfident forecast reads as biased-low.</span>
+</div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/firm/pit-histograms-dark.svg">
+    <img alt="Four PIT histograms in a two-by-two grid. The calibrated case is flat against the uniform reference line; the overconfident case is U-shaped with tall outer bars; the underconfident case is a central hump; the biased case slopes upward toward one." src="../assets/fig/firm/pit-histograms-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>The four failure modes are visually distinct, which is the point of the diagnostic: <b>U-shaped means overconfident, a central hump means underconfident, a slope means biased.</b> A single calibration number cannot tell them apart.</figcaption>
+</figure>
+<p>The Hersbach decomposition splits the mean CRPS into reliability, resolution and the
+uncertainty inherent in the climatology, so an improvement can be attributed rather than
+just observed.</p>
+<div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/hersbach-dark.svg">
+    <img alt="Mean CRPS equals reliability minus resolution plus uncertainty." src="../assets/math/hersbach-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div>
+</section>
+
+<section id="limits">
+<h2 class="sec">Where it stops</h2>
+
+<p><b>MinT is not free.</b> It estimates an <i>n</i>×<i>n</i> covariance. On 22 series
+with two months of history it wins on every seed tried; on 8 series with forty days it
+wins less than half the time, and OLS — which estimates nothing — is competitive. Run
+the study on your own fleet before choosing.</p>
+
+<p><b>Every method is right somewhere.</b> Bottom-up is catastrophic when the aggregate
+models are informative and the best method on the board when they are not. The crossover
+is measured rather than asserted.</p>
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/firm/sharpness-calibration-dark.svg">
+    <img alt="Scatter of mean interval width against empirical coverage for the base forecast and five reconciliation methods, with a dashed vertical line at the nominal eighty percent. MinT sits lowest and to the right of the line; bottom-up is highest and furthest left." src="../assets/fig/firm/sharpness-calibration-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption><b>Reconciliation sharpens the lower levels past what the errors justify.</b> It narrows the plant-level 80% interval by a third and drops its coverage from 81% to 73%. Anything sizing a site-level reserve from a reconciled interval should check its own coverage first.</figcaption>
+</figure>
+</section>
+
+<nav class="pagenav">
+  <a href="nodal.html"><small>Previous</small><b>nodal</b></a>
+  <a href="arb.html"><small>Next</small><b>arb</b></a>
+</nav>
+</div></main>
+</div>
+
+<script>
+/* Highlight the section currently in view in the side panel. Progressive
+   enhancement only: every link works with scripting disabled. */
+(function () {
+  var links = {}, panel = document.querySelector('.sub.current');
+  if (!panel || !('IntersectionObserver' in window)) return;
+  panel.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    links[a.getAttribute('href').slice(1)] = a;
+  });
+  var seen = new Set();
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { seen.add(e.target.id); } else { seen.delete(e.target.id); }
+    });
+    var first = null;
+    Object.keys(links).forEach(function (id) {
+      if (!first && seen.has(id)) { first = id; }
+    });
+    Object.keys(links).forEach(function (id) {
+      links[id].classList.toggle('here', id === first);
+    });
+  }, { rootMargin: '-72px 0px -62% 0px' });
+  document.querySelectorAll('main section[id]').forEach(function (s) { obs.observe(s); });
+})();
+</script>
+</body>
+</html>

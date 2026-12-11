@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>plat — cartography</title>
+<meta name="description" content="GPU-rendered maps for H3-keyed and point geospatial data, with palettes designed per color scheme and verified for color-vision deficiency.">
+<meta name="author" content="Joseph Hagerty">
+<link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/plat.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="plat — cartography">
+<meta property="og:description" content="GPU-rendered maps for H3-keyed and point geospatial data, with palettes designed per color scheme and verified for color-vision deficiency.">
+<meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/plat.html">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="shell">
+<a class="skip" href="#content">Skip to content</a>
+<nav class="panel" aria-label="Libraries"><div class="panel-in">
+  <a class="brand" href="../index.html">Joseph Hagerty<span>Data science &amp; machine learning</span></a>
+  <a class="back" href="../index.html">&larr; Back to profile</a>
+
+  <h2>Overview</h2>
+  <ul class="strip">
+    <li><a class="lib" href="index.html"><b>The suite</b><i>how the libraries compose</i></a></li>
+  </ul>
+
+  <h2>Libraries</h2>
+  <ul class="strip">
+      <li><a class="lib" href="filt.html"><b>filt</b><i>numerics, backends</i></a>
+      </li>
+      <li><a class="lib" href="nodal.html"><b>nodal</b><i>price scenarios</i></a>
+      </li>
+      <li><a class="lib" href="firm.html"><b>firm</b><i>generation scenarios</i></a>
+      </li>
+      <li><a class="lib" href="arb.html"><b>arb</b><i>storage dispatch</i></a>
+      </li>
+      <li><a class="lib on" href="plat.html"><b>plat</b><i>cartography</i></a>
+        <div class="sub current">
+          <a href="#the-bottleneck">The bottleneck</a>
+          <a href="#measured">Measured</a>
+          <a href="#color">Color</a>
+          <a href="#limits">Limits</a>
+        </div>
+      </li>
+      <li><a class="lib" href="pack.html"><b>pack</b><i>asset monitoring</i></a>
+      </li>
+  </ul>
+
+  <h2>Adjacent</h2>
+  <ul>
+      <li><a class="ext" href="https://github.com/joe-hagerty-dsml/hzrd"><b>hzrd</b> — physics-first spatio-temporal hazard modeling</a></li>
+      <li><a class="ext" href="https://github.com/joe-hagerty-dsml/rsk"><b>rsk</b> — actuarial risk and capital allocation for energy assets</a></li>
+  </ul>
+</div></nav>
+<main id="content"><div class="inner">
+
+<header>
+  <p class="eyebrow">Open-source work</p>
+  <h1>plat</h1>
+  <p class="standfirst">Fast, legible maps for H3-keyed geospatial data — with the DOM kept out of the hot path and Leaflet kept as a fallback.</p>
+<div class="repolinks">
+  <a class="btn primary" href="https://github.com/joe-hagerty-dsml/plat">Repository</a>
+  <a class="btn" href="https://github.com/joe-hagerty-dsml/plat/blob/main/docs/renderers.md">Renderers</a>
+  <a class="btn" href="https://github.com/joe-hagerty-dsml/plat/blob/main/docs/architecture.md">Architecture</a>
+</div>
+  <div class="chips"><span class="chip">NumPy core</span><span class="chip">Self-contained HTML output</span><span class="chip">Palettes verified for color-vision deficiency</span></div>
+</header>
+
+<section id="the-bottleneck">
+<h2 class="sec">The bottleneck is the DOM, not the drawing</h2>
+
+<p class="lede">A plat is a surveyed map of land parcels, which is roughly what this
+draws: hazard indices, asset exposure and network geometry over a hexagonal grid.</p>
+
+<p>Leaflet-based libraries serialize one SVG element per feature into the page, so the
+browser's layout engine — not the rendering — becomes the bottleneck somewhere around
+ten thousand features. <code>plat</code> ships the same data as typed arrays and lets
+the GPU resolve H3 identifiers to geometry, so a map holding a full state at resolution
+8 stays interactive.</p>
+
+<p>The pressure is structural: each H3 resolution multiplies cell count by roughly
+seven, so a two-step refinement is a fiftyfold increase in features.</p>
+<div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/h3-growth-dark.svg">
+    <img alt="The number of cells at resolution r is approximately the base count times seven to the power r." src="../assets/math/h3-growth-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div>
+</section>
+
+<section id="measured">
+<h2 class="sec">Measured against folium</h2>
+
+<p>Same data, both renderers.</p>
+<div class="tw"><table>
+<thead><tr><th>cells</th><th>renderer</th><th>generate</th><th>page size</th><th>bytes/cell</th><th>DOM nodes</th></tr></thead>
+<tbody>
+<tr><td>500</td><td class="num">folium</td><td class="num">0.31 s</td><td class="num">0.49 MB</td><td class="num">987</td><td class="num">500</td></tr>
+<tr><td>500</td><td class="num">plat</td><td class="num">0.00 s</td><td class="num">0.02 MB</td><td class="num">40</td><td class="num">0</td></tr>
+<tr><td>10,000</td><td class="num">folium</td><td class="num">6.18 s</td><td class="num">9.56 MB</td><td class="num">956</td><td class="num">10,000</td></tr>
+<tr class="win"><td>10,000</td><td class="num">plat</td><td class="num"><b class='hl'>0.05 s</b></td><td class="num"><b class='hl'>0.29 MB</b></td><td class="num">29</td><td class="num"><b class='hl'>0</b></td></tr>
+<tr><td>50,000</td><td class="num">folium</td><td class="num">> 60 s</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+<tr><td>50,000</td><td class="num">plat</td><td class="num">0.23 s</td><td class="num">1.44 MB</td><td class="num">29</td><td class="num">0</td></tr>
+</tbody>
+</table></div><div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/page-weight-dark.svg">
+    <img alt="Page weight in bytes equals a per-feature constant beta times the feature count N, plus a constant." src="../assets/math/page-weight-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <span class="eqnote">Both renderers are linear in features. The gap is a constant factor — about thirty — that does not close with scale.</span>
+</div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/plat/renderer-scaling-dark.svg">
+    <img alt="Two log-log panels. Left: page size against hexagon count, with the Leaflet line about thirty times above the WebGL line at every size. Right: vector elements the browser must lay out, rising linearly for Leaflet and pinned at zero for the canvas renderer." src="../assets/fig/plat/renderer-scaling-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption><b>The right panel is the one with no equivalent in a page-size comparison.</b> A canvas emits no vector elements at all, so the cost of <em>using</em> the map does not grow with the data. Leaflet re-lays-out every node it holds; a canvas redraws one surface.</figcaption>
+</figure><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/plat/renderer-timing-dark.svg">
+    <img alt="Log-log plot of page generation time against hexagon count. Both renderers scale linearly, with the Leaflet line roughly two orders of magnitude above the WebGL line." src="../assets/fig/plat/renderer-timing-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Generation time, two orders of magnitude apart. Rendering speed inside a browser cannot be measured from Python, so the benchmark reports the things that cause it — page weight, node count and generation time — <b>rather than asserting a frame rate it cannot observe.</b></figcaption>
+</figure>
+</section>
+
+<section id="color">
+<h2 class="sec">Color is a computation, not a taste</h2>
+
+<p>A scale is chosen by the job the data does: one hue light-to-dark for magnitude, two
+poles around a neutral for polarity, a fixed order for identity. Sequential ramps are
+asserted monotone in relative luminance, and the diverging midpoint is asserted neutral
+— in the test suite rather than by eye.</p>
+<div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/relative-luminance-dark.svg">
+    <img alt="Relative luminance L equals 0.2126 times red plus 0.7152 times green plus 0.0722 times blue." src="../assets/math/relative-luminance-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/plat/palette-dark.svg">
+    <img alt="Four palette rows on a light surface: eight categorical hues, a ten-step sequential blue ramp, a seven-step diverging blue-to-red ramp with a neutral center, and four reserved status colors." src="../assets/fig/plat/palette-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption><b>Both modes are designed, not derived.</b> Each palette was stepped against its own surface, basemap included, because darkening a light palette produces mud. <code>categorical</code> refuses to cycle past its eighth hue rather than silently claiming two series are the same thing.</figcaption>
+</figure><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/plat/palette-cvd-dark.svg">
+    <img alt="The eight categorical hues shown four times: as seen normally, and simulated under deuteranopia, protanopia and tritanopia. Each row is annotated with its closest-separated pair and the separation value." src="../assets/fig/plat/palette-cvd-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>The categorical hues simulated under deuteranopia, protanopia and tritanopia, each row annotated with its closest-separated pair. <b>Accessibility here is a measured minimum separation, not an intention.</b></figcaption>
+</figure>
+</section>
+
+<section id="limits">
+<h2 class="sec">Where it stops</h2>
+
+<p><b>No frame-rate claim is made.</b> What happens inside the browser's compositor is
+not observable from the process that generated the page, and the benchmark reports only
+what it can measure.</p>
+
+<p><b>Leaflet is kept, deliberately.</b> The GPU path falls back when WebGL is
+unavailable, and <code>renderer="folium"</code> forces the comparison. A faster renderer
+that cannot be checked against a familiar one is harder to trust, not easier.</p>
+
+<p><b>Validation happens at construction</b>, so a malformed frame fails where the
+caller can see it rather than somewhere inside a renderer, as a blank map.</p>
+
+</section>
+
+<nav class="pagenav">
+  <a href="arb.html"><small>Previous</small><b>arb</b></a>
+  <a href="pack.html"><small>Next</small><b>pack</b></a>
+</nav>
+</div></main>
+</div>
+
+<script>
+/* Highlight the section currently in view in the side panel. Progressive
+   enhancement only: every link works with scripting disabled. */
+(function () {
+  var links = {}, panel = document.querySelector('.sub.current');
+  if (!panel || !('IntersectionObserver' in window)) return;
+  panel.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    links[a.getAttribute('href').slice(1)] = a;
+  });
+  var seen = new Set();
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { seen.add(e.target.id); } else { seen.delete(e.target.id); }
+    });
+    var first = null;
+    Object.keys(links).forEach(function (id) {
+      if (!first && seen.has(id)) { first = id; }
+    });
+    Object.keys(links).forEach(function (id) {
+      links[id].classList.toggle('here', id === first);
+    });
+  }, { rootMargin: '-72px 0px -62% 0px' });
+  document.querySelectorAll('main section[id]').forEach(function (s) { obs.observe(s); });
+})();
+</script>
+</body>
+</html>

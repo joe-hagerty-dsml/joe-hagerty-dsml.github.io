@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arb — storage dispatch</title>
+<meta name="description" content="Degradation-aware battery dispatch, risk-aware optimization and capture-rate backtests against a perfect-foresight upper bound.">
+<meta name="author" content="Joseph Hagerty">
+<link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/arb.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="arb — storage dispatch">
+<meta property="og:description" content="Degradation-aware battery dispatch, risk-aware optimization and capture-rate backtests against a perfect-foresight upper bound.">
+<meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/arb.html">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="shell">
+<a class="skip" href="#content">Skip to content</a>
+<nav class="panel" aria-label="Libraries"><div class="panel-in">
+  <a class="brand" href="../index.html">Joseph Hagerty<span>Data science &amp; machine learning</span></a>
+  <a class="back" href="../index.html">&larr; Back to profile</a>
+
+  <h2>Overview</h2>
+  <ul class="strip">
+    <li><a class="lib" href="index.html"><b>The suite</b><i>how the libraries compose</i></a></li>
+  </ul>
+
+  <h2>Libraries</h2>
+  <ul class="strip">
+      <li><a class="lib" href="filt.html"><b>filt</b><i>numerics, backends</i></a>
+      </li>
+      <li><a class="lib" href="nodal.html"><b>nodal</b><i>price scenarios</i></a>
+      </li>
+      <li><a class="lib" href="firm.html"><b>firm</b><i>generation scenarios</i></a>
+      </li>
+      <li><a class="lib on" href="arb.html"><b>arb</b><i>storage dispatch</i></a>
+        <div class="sub current">
+          <a href="#the-denominator">The denominator</a>
+          <a href="#forecast-value">Forecast value</a>
+          <a href="#risk">Risk</a>
+          <a href="#co-location">Co-location</a>
+          <a href="#limits">Limits</a>
+        </div>
+      </li>
+      <li><a class="lib" href="plat.html"><b>plat</b><i>cartography</i></a>
+      </li>
+      <li><a class="lib" href="pack.html"><b>pack</b><i>asset monitoring</i></a>
+      </li>
+  </ul>
+
+  <h2>Adjacent</h2>
+  <ul>
+      <li><a class="ext" href="https://github.com/joe-hagerty-dsml/hzrd"><b>hzrd</b> — physics-first spatio-temporal hazard modeling</a></li>
+      <li><a class="ext" href="https://github.com/joe-hagerty-dsml/rsk"><b>rsk</b> — actuarial risk and capital allocation for energy assets</a></li>
+  </ul>
+</div></nav>
+<main id="content"><div class="inner">
+
+<header>
+  <p class="eyebrow">Open-source work</p>
+  <h1>arb</h1>
+  <p class="standfirst">Degradation-aware battery dispatch, scored the way the industry argues about it: percent of perfect-foresight revenue captured.</p>
+<div class="repolinks">
+  <a class="btn primary" href="https://github.com/joe-hagerty-dsml/arb">Repository</a>
+  <a class="btn" href="https://github.com/joe-hagerty-dsml/arb/blob/main/docs/theory.md">Mathematical reference</a>
+</div>
+  <div class="chips"><span class="chip">Perfect-foresight upper bound</span><span class="chip">Mean–CVaR frontier</span><span class="chip">Six guards against overstated revenue</span></div>
+</header>
+
+<section id="the-denominator">
+<h2 class="sec">Revenue claims need a denominator</h2>
+
+<p class="lede">A storage revenue number on its own is uninterpretable: it depends on
+the prices, the duration, the efficiency and the degradation charge, all of which the
+claimant chose. <code>arb</code> implements the perfect-foresight linear program first,
+so every later strategy reports a <b>capture rate</b> against the same upper bound, on
+the same prices, under the same physics.</p>
+<div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/dispatch-lp-dark.svg">
+    <img alt="Maximize over charge and discharge the sum over t of price times discharge minus charge, less gamma times the sum of discharge." src="../assets/math/dispatch-lp-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><div class="eq md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/soc-recursion-dark.svg">
+    <img alt="Energy at t plus one equals energy at t plus charge efficiency times charge, minus discharge divided by discharge efficiency." src="../assets/math/soc-recursion-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <span class="eqnote">Efficiency is charged on both legs, so round-trip loss cannot be skipped.</span>
+</div><div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/capture-rate-dark.svg">
+    <img alt="Capture equals policy revenue divided by perfect-foresight revenue." src="../assets/math/capture-rate-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/dispatch-schedule-dark.svg">
+    <img alt="Three stacked panels over 72 hours: price, charge and discharge power, and state of charge. The battery charges in the overnight troughs, discharges into the evening peaks, and its state of charge walks between the usable limits once per day." src="../assets/fig/arb/dispatch-schedule-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>The upper bound, solved exactly. Every heuristic, rolling-intrinsic policy or learned agent in the library is scored against this same schedule on the same prices.</figcaption>
+</figure>
+</section>
+
+<section id="forecast-value">
+<h2 class="sec">What a better forecast is worth</h2>
+
+<p>Thirty days, a 25 MW / 100 MWh battery, identical physics and degradation throughout.
+Only the forecast changes.</p>
+<div class="tw"><table>
+<thead><tr><th>forecast</th><th>CRPS</th><th>capture</th><th>revenue</th></tr></thead>
+<tbody>
+<tr><td>perfect (upper bound)</td><td class="num">0.00</td><td class="num">100.0%</td><td class="num">$257,023</td></tr>
+<tr><td>ensemble σ=10</td><td class="num">2.55</td><td class="num">99.1%</td><td class="num">$254,752</td></tr>
+<tr><td>ensemble σ=40</td><td class="num">10.20</td><td class="num">86.4%</td><td class="num">$221,983</td></tr>
+<tr class="win"><td>persistence (point)</td><td class="num">—</td><td class="num"><b class='hl'>41.9%</b></td><td class="num">$107,661</td></tr>
+</tbody>
+</table></div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/forecast-value-dark.svg">
+    <img alt="Capture rate against forecast CRPS. The curve falls monotonically from 100 percent at near-zero CRPS to about 79 percent at a CRPS of 10, with perfect foresight marked as a horizontal reference at 100 percent." src="../assets/fig/arb/forecast-value-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Capture rate falls monotonically with forecast error. <b>The gap between a point forecast and an ensemble of comparable central accuracy is the value of knowing the distribution</b> — which is the argument for everything upstream in this suite.</figcaption>
+</figure>
+</section>
+
+<section id="risk">
+<h2 class="sec">The mean is not the objective</h2>
+
+<p>Expected revenue is the right objective for an infinitely diversified owner. A single
+merchant asset with a debt service covenant needs the tail. The Rockafellar–Uryasev
+form makes conditional value at risk a linear program rather than a nested
+optimization.</p>
+<div class="eq lg">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/cvar-ru-dark.svg">
+    <img alt="CVaR at level alpha of R equals the minimum over eta of eta plus one over one minus alpha times the expectation of the positive part of eta minus R." src="../assets/math/cvar-ru-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div><div class="tw"><table>
+<thead><tr><th>λ</th><th>E[R]</th><th>CVaR₉₀</th><th>mean given up</th><th>tail gained</th></tr></thead>
+<tbody>
+<tr><td>0.00</td><td class="num">11,047</td><td class="num">6,153</td><td class="num">0</td><td class="num">0</td></tr>
+<tr class="win"><td>0.40</td><td class="num">10,934</td><td class="num">6,683</td><td class="num"><b class='hl'>114</b></td><td class="num"><b class='hl'>530</b></td></tr>
+<tr><td>0.75</td><td class="num">10,880</td><td class="num">6,714</td><td class="num">168</td><td class="num">561</td></tr>
+<tr><td>1.00</td><td class="num">8,233</td><td class="num">7,260</td><td class="num">2,815</td><td class="num">1,108</td></tr>
+</tbody>
+</table></div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/risk-frontier-dark.svg">
+    <img alt="Mean-CVaR efficient frontier. Expected revenue falls gently as CVaR rises from 6,150 to about 6,700 dollars, then drops steeply toward the maximum-CVaR point at 7,260." src="../assets/fig/arb/risk-frontier-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>The first $530 of tail protection costs $114 of expected revenue — close enough to free that declining it leaves an option on the table. <b>The next $546 costs $2,647.</b> Where the curve is flat, take it; where it turns, that is a judgment call rather than an optimization.</figcaption>
+</figure><div class="note"><span class="lbl">Asserted, not assumed</span><p>Setting risk aversion to zero reproduces the risk-neutral program exactly, and the test suite checks that rather than taking it on faith. Ancillary awards inside the stochastic program are non-anticipative over the auction window: capacity sold day-ahead cannot be re-bid once real-time prices are known.</p></div>
+</section>
+
+<section id="co-location">
+<h2 class="sec">Storage behind a shared interconnection</h2>
+
+<p>A battery behind the same point of interconnection as a solar plant is not a
+standalone battery. Most co-located projects are over-built relative to their
+interconnection, so the battery's first job is recovering energy that would otherwise be
+clipped at zero marginal cost — and the investment tax credit caps how much it may
+charge from the grid.</p>
+<div class="tw"><table>
+<thead><tr><th>POI as % of nameplate</th><th>spill, MWh</th><th>grid charging free</th><th>25% cap</th><th>none</th></tr></thead>
+<tbody>
+<tr><td>50%</td><td class="num">5,816</td><td class="num">+30.5%</td><td class="num">+28.8%</td><td class="num">+23.5%</td></tr>
+<tr><td>70%</td><td class="num">1,766</td><td class="num">+22.8%</td><td class="num">+16.9%</td><td class="num">+11.6%</td></tr>
+<tr><td>100%</td><td class="num">0</td><td class="num">+19.2%</td><td class="num">+11.3%</td><td class="num">+6.1%</td></tr>
+</tbody>
+</table></div><figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/colocated-uplift-dark.svg">
+    <img alt="Grouped bars of revenue uplift over the plant alone, at six interconnection ratios, under three grid-charging rules. Uplift falls as the interconnection widens, and the gap between unrestricted and no grid charging widens with it." src="../assets/fig/arb/colocated-uplift-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Uplift rises as the interconnection tightens, and <b>the tax-credit constraint costs more where the spill is smaller</b> — the credit is cheapest to keep exactly where the project is most over-built.</figcaption>
+</figure>
+</section>
+
+<section id="limits">
+<h2 class="sec">Six guards, and three limits</h2>
+
+<p>Six behaviors exist specifically to prevent overstated revenue. Charging and
+discharging share one inverter, so their sum is bounded by its rating rather than each
+separately.</p>
+<div class="eq sm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/one-inverter-dark.svg">
+    <img alt="Charge plus discharge at time t is at most the power rating." src="../assets/math/one-inverter-light.svg" loading="lazy" decoding="async">
+  </picture>
+</div>
+<p>Ancillary awards are limited by energy sufficiency and not merely headroom — a
+one-hour battery cannot deliver four-hour reserve at rated power. Block capture rates
+compare against an inventory-matched oracle, so a month entered with a full battery
+cannot exceed 100%. And a schedule that cycles energy to no purpose is warned about,
+with the megawatt-hours named, rather than returned in silence.</p>
+
+<h3>Three limits stated rather than hidden</h3>
+
+<p><b>TB4 is not an achievable margin.</b> The industry top-bottom benchmark overstates
+what a four-hour battery takes by a quarter to a third — with perfect foresight. A real
+policy takes less again.</p>
+
+<p><b>Risk aversion only matters for what is locked in.</b> With hourly recourse the
+schedule carries one hour of exposure and the mean–CVaR frontier is correctly almost
+flat. Risk management is a statement about commitment, not about volatility.</p>
+
+<p><b>A linear program is not an operating system.</b> It assumes a price path, perfect
+execution and no outages. The capture rate it defines is a measuring stick, not a
+forecast of revenue.</p>
+
+</section>
+
+<nav class="pagenav">
+  <a href="firm.html"><small>Previous</small><b>firm</b></a>
+  <a href="plat.html"><small>Next</small><b>plat</b></a>
+</nav>
+</div></main>
+</div>
+
+<script>
+/* Highlight the section currently in view in the side panel. Progressive
+   enhancement only: every link works with scripting disabled. */
+(function () {
+  var links = {}, panel = document.querySelector('.sub.current');
+  if (!panel || !('IntersectionObserver' in window)) return;
+  panel.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    links[a.getAttribute('href').slice(1)] = a;
+  });
+  var seen = new Set();
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { seen.add(e.target.id); } else { seen.delete(e.target.id); }
+    });
+    var first = null;
+    Object.keys(links).forEach(function (id) {
+      if (!first && seen.has(id)) { first = id; }
+    });
+    Object.keys(links).forEach(function (id) {
+      links[id].classList.toggle('here', id === first);
+    });
+  }, { rootMargin: '-72px 0px -62% 0px' });
+  document.querySelectorAll('main section[id]').forEach(function (s) { obs.observe(s); });
+})();
+</script>
+</body>
+</html>

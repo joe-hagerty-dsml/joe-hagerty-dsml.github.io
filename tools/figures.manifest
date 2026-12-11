@@ -1,0 +1,27 @@
+# library  figure
+filt    markov-regimes
+filt    profile-likelihood
+filt    crps-complexity
+filt    hill-plot
+nodal   price-structure
+nodal   leaderboard
+nodal   scores-by-horizon
+nodal   rolling-origin
+firm    reconciliation-ladder
+firm    quantile-additivity
+firm    pit-histograms
+firm    sharpness-calibration
+arb     risk-frontier
+arb     forecast-value
+arb     colocated-uplift
+arb     dispatch-schedule
+plat    renderer-scaling
+plat    palette
+plat    palette-cvd
+plat    renderer-timing
+pack    soc-observability
+pack    resistance-cadence
+pack    heat-generation
+pack    fade-identifiability
+pack    fault-signatures
+pack    pcs-sizing
