@@ -175,3 +175,4 @@ a.card:hover{border-color:var(--accent)}
   .panel,.pagenav,.repolinks{display:none} .shell{display:block} main{padding:0}
   body{font-size:11pt} figure,table{break-inside:avoid}
 }
+kbd{font-family:var(--mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:.05em .35em;background:var(--chip);color:var(--ink)}

@@ -324,11 +324,17 @@ comparison reaches <b>0.94 on a 0-to-1 galloping onset scale</b> — a cell repo
 onset that no structure inside it ever sees. That is the cost of aggregation, measured
 rather than asserted, and the viewer lets you watch it appear.</p>
 
+<p>The viewer will also find the gap for you. Click any span and it reports what the grid
+would have handed that asset at the resolution on screen — and because the typical asset
+agrees with its cell, it names the worst disagreement anywhere on the network at that
+step and links to it. At r8 on 2 December that is span 90: the grid says 0.921, the span
+sees 0.792. One click from the claim above to the span it is about.</p>
+
 <p class="muted"><a href="../maps/space-time-cube-dark.html"><b>Open the space-time
 cube</b></a> — galloping onset, wind loading, wet snow accretion, ice load, wind fatigue
 cycles and time of wetness, over 3,103 cells, 179 structures and 181 spans. Space plays
-it, the arrow keys step, and clicking any hexagon, structure or span returns that
-feature's own thirteen-day history. Also the flat interactive maps:
+it, the arrow keys step, <kbd>r</kbd> refits the view, and clicking any hexagon,
+structure or span opens its full thirteen-day dossier. Also the flat interactive maps:
 <a href="../maps/circuit-hazard-light.html">hazard grid</a> and
 <a href="../maps/circuit-risk-light.html">allocated capital</a>. These are the only pages
 on this site that fetch anything at view time, because plat's output loads deck.gl and

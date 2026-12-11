@@ -752,6 +752,43 @@ def model_cubes(cells: list[str], forcing: dict) -> dict[str, np.ndarray]:
     return out
 
 
+# What each model measures, shown under the chooser in the viewer. A
+# selector listing six names tells a reader which is on screen and nothing
+# about what its number means, which is the difference between a control and
+# a label.
+MODEL_NOTES = {
+    "Galloping onset": (
+        "Den Hartog instability against ice shape, wind band and deposit "
+        "presence. Non-monotone in both drivers: the eccentricity term peaks "
+        "and falls, so more ice can mean less galloping."
+    ),
+    "Wind loading": (
+        "Gust dynamic pressure, which is the load a structure feels rather "
+        "than the speed a station reports. Scales with the square of wind, "
+        "so it is the most spatially concentrated field here."
+    ),
+    "Wet snow accretion": (
+        "Sticking efficiency through the narrow band just above freezing, "
+        "gated on real precipitation. Nearly everything is zero: snow that "
+        "does not stick is not a load."
+    ),
+    "Ice load": (
+        "Accretion opportunity accumulated over the window. The only "
+        "monotone field in the set - it never decreases, which is exactly "
+        "why onset does not follow it."
+    ),
+    "Wind fatigue cycles": (
+        "Vortex shedding frequency inside the aeolian window. Damage is "
+        "Miner's rule against an endurance limit, so cycles below the limit "
+        "contribute nothing rather than a little."
+    ),
+    "Time of wetness": (
+        "Hours per day the surface is wet enough for corrosion to run. The "
+        "clock the whole corrosion model is driven by, which is why it "
+        "saturates over most of the circuit."
+    ),
+}
+
 CUBE_RES = 8  # one step coarser than the hazard grid
 
 
@@ -816,6 +853,7 @@ def build_cube_page(circuit: Circuit, cells: list[str], forcing: dict,
         layer = plat.CubeLayer(
             name=name,
             unit="",
+            description=MODEL_NOTES.get(name, ""),
             frame=plat.CubeFrame(np.array(cells, dtype=object), days, unit(values)),
             resolutions=(7, 8),
             coarsen_how="max",
