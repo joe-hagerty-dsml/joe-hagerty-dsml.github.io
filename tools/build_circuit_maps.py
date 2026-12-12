@@ -672,6 +672,9 @@ def main() -> None:
         )["daily"]
         cubes = model_cubes(cells, forcing)
         for mode in ("light", "dark"):
+            tpath = build_terrain_page(circuit, forcing, mode)
+        print(f"  terrain raster -> {tpath.name}")
+        for mode in ("light", "dark"):
             path, summaries = build_cube_page(circuit, cells, forcing, cubes, mode)
         print(f"  space-time cube: {len(cubes)} models -> {path.name}")
         for name, sm in summaries.items():
@@ -812,6 +815,42 @@ def coarsen(cells: list[str], values: np.ndarray, res: int = CUBE_RES):
     return order, out
 
 
+def build_terrain_page(circuit: Circuit, forcing: dict, mode: str) -> Path:
+    """The DEM on its own, as the raster it arrived as.
+
+    Every spatial feature in every model on this site comes from this one
+    field, through the wind kernels - exposure, slope, topographic
+    position. It is worth being able to look at the input directly rather
+    than only at what was derived from it, and it is the clearest case for
+    a raster layer: a measured grid, equal-area pixels, no cells involved.
+    """
+    MAPS.mkdir(parents=True, exist_ok=True)
+    z, bbox = terrain_raster(forcing)
+    dx, dy = plat.RasterFrame(z, *bbox).pixel_size_m()
+    m = plat.Map(
+        title="Copernicus terrain · mv_oberrhein",
+        subtitle=(f"{z.shape[0]}×{z.shape[1]} raster at {dx:.0f}×{dy:.0f} m · "
+                  f"{z.min():.0f}–{z.max():.0f} m · the field every hazard model "
+                  "on this site resolves its wind over"),
+        mode=mode,
+    )
+    m.add(
+        plat.RasterLayer(
+            name="Elevation",
+            unit="m",
+            opacity=0.88,
+            frame=plat.RasterFrame(z, *bbox),
+            description="Copernicus DEM, bilinearly resampled to a regular grid.",
+        ),
+        legend="m",
+    )
+    m.add(plat.PathLayer(name="Circuit",
+                         frame=plat.PathFrame([s.tolist() for s in circuit.segments])))
+    path = MAPS / f"circuit-terrain-{mode}.html"
+    m.save(str(path))
+    return path
+
+
 def build_cube_page(circuit: Circuit, cells: list[str], forcing: dict,
                     cubes: dict[str, np.ndarray], mode: str) -> Path:
     """plat's space-time cube, one layer per model, fully interactive.
@@ -826,12 +865,17 @@ def build_cube_page(circuit: Circuit, cells: list[str], forcing: dict,
     MAPS.mkdir(parents=True, exist_ok=True)
     days = [str(d) for d in forcing["days"]]
     net, meta = network_cubes(circuit, forcing)
+    ras, bbox = raster_cubes(circuit, cells, forcing)
 
     m = plat.Map(
         title="Space-time cube · mv_oberrhein",
-        subtitle=(f"{len(cells):,} H3 r{H3_RES} cells × {len(days)} days · "
-                  f"{len(meta['bus_lon'])} structures, {len(circuit.segments)} spans · "
-                  "ERA5 over Copernicus terrain, 24 Nov – 6 Dec 2023"),
+        subtitle=(
+            f"{len(cells):,} H3 r{H3_RES} cells, a "
+            f"{ras[next(iter(ras))].shape[1]}×{ras[next(iter(ras))].shape[2]} raster at "
+            f"{RASTER_PIXEL_M:.0f} m, {len(meta['bus_lon'])} structures and "
+            f"{len(circuit.segments)} spans × {len(days)} days · "
+            "ERA5 over Copernicus terrain, 24 Nov – 6 Dec 2023"
+        ),
         mode=mode,
     )
     summaries = {}
@@ -865,6 +909,7 @@ def build_cube_page(circuit: Circuit, cells: list[str], forcing: dict,
                 [s.tolist() for s in circuit.segments], unit(net[name]["spans"]),
                 days,
             ),
+            raster=plat.RasterFrame(unit(ras[name]), *bbox, times=days),
         )
         m.add(layer)
         summaries[name] = layer.summary()
@@ -1004,5 +1049,78 @@ def network_cubes(circuit: Circuit, forcing: dict) -> dict:
     return out, {"bus_lon": blon, "bus_lat": blat}
 
 
+
+
+# ----------------------------------------------------------------------
+# the same models, on a regular raster
+# ----------------------------------------------------------------------
+# H3 resolution 9 cells are about 330 m across, and that is the only pixel
+# size at which comparing a raster to this grid means anything.
+RASTER_PIXEL_M = 330.0
+
+
+def raster_cubes(circuit: Circuit, cells: list[str], forcing: dict,
+                 pixel_m: float = RASTER_PIXEL_M):
+    """Every model again, on a regular lat/lon grid.
+
+    Not a resampling of the hex output. The same kernels, through the same
+    ``sample_forcing`` the structures and spans use, evaluated at regular
+    grid centers - so the raster is a third independent run rather than a
+    picture of the second one, and disagreement between the views is about
+    geometry rather than about interpolation.
+
+    The grid is sized from ``pixel_m`` rather than from a row and column
+    count, because the property worth holding is the pixel size: a raster
+    and a hex grid can only be compared where one pixel covers about as
+    much ground as one cell.
+    """
+    lon = np.asarray([h3.cell_to_latlng(c)[1] for c in cells])
+    lat = np.asarray([h3.cell_to_latlng(c)[0] for c in cells])
+    west, east = float(lon.min()), float(lon.max())
+    south, north = float(lat.min()), float(lat.max())
+
+    mid = np.deg2rad((north + south) / 2.0)
+    cols = max(2, int(round((east - west) * 111_320.0 * np.cos(mid) / pixel_m)))
+    rows = max(2, int(round((north - south) * 110_540.0 / pixel_m)))
+
+    # Row 0 is the northern edge, which is the convention every raster
+    # consumer here already uses.
+    lats = north - (np.arange(rows) + 0.5) * (north - south) / rows
+    lons = west + (np.arange(cols) + 0.5) * (east - west) / cols
+    gl, gt = np.meshgrid(lons, lats)
+    grid_forcing = sample_forcing(gl.ravel(), gt.ravel(), forcing)
+    out = model_cubes([None] * (rows * cols), grid_forcing)
+    return (
+        {k: v.reshape(v.shape[0], rows, cols) for k, v in out.items()},
+        (west, south, east, north),
+    )
+
+
+def terrain_raster(forcing: dict, rows: int = 120, cols: int = 144):
+    """The DEM itself, as the raster it arrived as.
+
+    Every spatial feature in every model on this page comes from this one
+    field, through the wind kernels. It is worth being able to look at
+    directly rather than only at what was derived from it.
+    """
+    from fetch_forcing import interpolate
+
+    dem = forcing["dem_grid"]
+    glat = np.asarray(dem["lats"], dtype=float)
+    glon = np.asarray(dem["lons"], dtype=float)
+    grid = np.asarray(dem["elevation_m"], dtype=float)
+    west, east = float(glon.min()), float(glon.max())
+    south, north = float(glat.min()), float(glat.max())
+    lats = north - (np.arange(rows) + 0.5) * (north - south) / rows
+    lons = west + (np.arange(cols) + 0.5) * (east - west) / cols
+    gl, gt = np.meshgrid(lons, lats)
+    z = interpolate(glat, glon, grid, gt.ravel(), gl.ravel()).reshape(rows, cols)
+    return z, (west, south, east, north)
+
+
+# Everything this module defines has to appear above this guard: main() calls
+# these functions by name at import time, so a definition appended below it
+# is a NameError the moment the script is run rather than imported. That has
+# now happened twice.
 if __name__ == "__main__":
     main()
