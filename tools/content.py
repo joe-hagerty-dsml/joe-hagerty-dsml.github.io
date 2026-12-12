@@ -1132,6 +1132,26 @@ that step</b> and links to it. On this circuit at r8 that is span 90 — the gri
 0.921, the span sees 0.792, a gap of 0.13 on a 0-to-1 onset scale. One click from the
 claim to the evidence.</p>
 
+<h3>The stack builds up</h3>
+
+<p>A slice in the middle of a finished volume has every later slice drawn above it. So
+scrubbing to a day showed you the days <em>on top of</em> it rather than the one you
+asked for — a strange way to run a control whose whole job is choosing a moment.</p>
+
+<p>The volume now accretes. Steps up to the one in focus are drawn, that one sits at the
+summit where nothing can occlude it, and the days after it are not drawn at all. Playing
+it reads as the storm arriving rather than as a highlight sliding through a solid: on
+27 November a single patch lights up on the high ground in the southeast, by 1 December
+the whole footprint is covered, and the concentration stays where the terrain is.</p>
+
+<p>Which exposes the other half of the problem. <b>A volume is a picture of a quantity
+nobody can read off it</b> — thirteen translucent slices do not add up by eye, and how
+much has landed so far is exactly the number an operator wants from a storm. So there is
+a running total under the transport, summed over the cells actually drawn, charted as it
+accretes with the stack: a filled line to where you are, a dashed ghost over the rest of
+the window, and the share alongside. Four days in, 1% of the window has accumulated.
+Eight days in, 16%. The slices tell you where; only the chart tells you how much.</p>
+
 <p>Two smaller things that change how it feels to use. A strip above the transport shows
 the share of cells above the floor at each step, so you can see <em>which days matter</em>
 before scrubbing through any of them. And the whole view — model, resolution, geometry,
