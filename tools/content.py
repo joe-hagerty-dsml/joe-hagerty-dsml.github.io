@@ -1065,6 +1065,51 @@ is what ranking assets needs and what a cell index cannot provide, and held agai
 grid while the resolution changes it prices the roll-up instead of asserting it is
 small.</p>
 
+<h3>Three geometries for one model</h3>
+
+<p>A hexagon is a choice, not the data. The same model is now carried on three
+geometries and the viewer switches between them with the camera, the clock and the floor
+held fixed: <b>H3 cells</b>, a <b>regular raster</b>, and the <b>network</b> it was run
+at. Each is a separate run of the same kernels at different sample points, not a
+resampling of one of the others, so where they disagree it is about geometry rather than
+about interpolation.</p>
+
+<p>A raster is not a worse hexagon. Every pixel covers the same ground, so area is
+comparable across the whole image without anyone arguing about the projection — and it is
+what a model that solves on a grid actually produces. The raster here is sized from a
+target pixel rather than a row count, because the only size at which comparing it to an
+H3 grid means anything is one where a pixel covers about as much ground as a cell: 330 m,
+against resolution 9's 330 m.</p>
+
+<p><code>RasterFrame</code> takes the shape <code>hazard_platform</code>'s
+<code>RasterWindow</code> already produces — values indexed <code>[row, col]</code> with
+row 0 on the northern edge, plus a lat/lon box — so a platform raster, a GeoTIFF read or
+an <code>xarray</code> field drops in without a reshape. That convention is the one thing
+in a raster pipeline worth getting wrong, and it is stated and tested in a single place
+instead of assumed in every caller. Non-finite pixels are transparent rather than drawn
+at the bottom of the ramp, which is the raster form of the same distinction the cube
+reserves a byte value for: <em>no data here</em> is not <em>a low value here</em>.</p>
+
+<p class="muted"><a href="../maps/circuit-terrain-light.html"><b>The terrain
+raster</b></a> — the Copernicus DEM at 116×164 m, 143 to 555 m, which is the field every
+hazard model on this site resolves its wind over. It is worth being able to look at the
+input directly and not only at what was derived from it.</p>
+
+<h3>A volume, or a map</h3>
+
+<p>A volume answers <em>when did this happen</em>. A flat map answers <em>where is it
+now</em>, and a viewer that only does the first is a worse GIS than one that does both.
+The view toggle collapses the stack to the step in focus and flattens the camera with it
+— leaving the tilt would show a two-dimensional map through a three-dimensional lens,
+which turns every cell into a trapezoid.</p>
+
+<p>Along with it, the three things a GIS is expected to answer without being asked and
+that a pretty map most often omits: a <b>scale bar</b> recomputed from the camera on
+every view change rather than drawn once, <b>coordinates</b> under the cursor, and a
+<b>basemap</b> chooser whose third option is <em>none</em>. That last one matters more
+than it sounds — a field whose own structure is the subject gets judged against whatever
+is underneath it, and sometimes the honest background is nothing at all.</p>
+
 <h3>What a click returns</h3>
 
 <p>A readout that gives one number is spending the only place in a viewer where a reader
@@ -1709,6 +1754,14 @@ forcing varies over terrain smoother than a 330 m hexagon. Two levels coarser, t
 comparison reaches <b>0.94 on a 0-to-1 galloping onset scale</b> — a cell reporting an
 onset that no structure inside it ever sees. That is the cost of aggregation, measured
 rather than asserted, and the viewer lets you watch it appear.</p>
+
+<p>There is a third geometry now. The same six models also run on a <b>regular raster</b>
+at 330 m, which is about one r9 cell per pixel — a separate run of the same kernels at
+regular grid centers, not a resampling of the hex output. And since every spatial feature
+in every one of these models comes from the terrain, the
+<a href="../maps/circuit-terrain-light.html">DEM itself</a> is on the site as a raster
+too: 143 to 555 m across the Rhine plain and the first ridges of the Black Forest, which
+is the whole of where the spatial variation comes from.</p>
 
 <p>The viewer will also find the gap for you. Click any span and it reports what the grid
 would have handed that asset at the resolution on screen — and because the typical asset

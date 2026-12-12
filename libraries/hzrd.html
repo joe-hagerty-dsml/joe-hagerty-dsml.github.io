@@ -324,6 +324,14 @@ comparison reaches <b>0.94 on a 0-to-1 galloping onset scale</b> — a cell repo
 onset that no structure inside it ever sees. That is the cost of aggregation, measured
 rather than asserted, and the viewer lets you watch it appear.</p>
 
+<p>There is a third geometry now. The same six models also run on a <b>regular raster</b>
+at 330 m, which is about one r9 cell per pixel — a separate run of the same kernels at
+regular grid centers, not a resampling of the hex output. And since every spatial feature
+in every one of these models comes from the terrain, the
+<a href="../maps/circuit-terrain-light.html">DEM itself</a> is on the site as a raster
+too: 143 to 555 m across the Rhine plain and the first ridges of the Black Forest, which
+is the whole of where the spatial variation comes from.</p>
+
 <p>The viewer will also find the gap for you. Click any span and it reports what the grid
 would have handed that asset at the resolution on screen — and because the typical asset
 agrees with its cell, it names the worst disagreement anywhere on the network at that
