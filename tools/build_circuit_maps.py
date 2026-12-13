@@ -62,8 +62,9 @@ class Circuit:
     name: str
     bus_lon: np.ndarray
     bus_lat: np.ndarray
-    segments: list  # list of (N,2) arrays of lon/lat
+    segments: list  # list of (N,2) arrays of lon/lat, the surveyed routes
     line_km: float
+    inventory: object = None  # circuit_assets.Inventory
 
 
 def _coords(series):
@@ -78,7 +79,16 @@ def _coords(series):
 
 
 def load_oberrhein() -> Circuit:
-    """A real MV distribution network, already in WGS84."""
+    """A real MV distribution network, already in WGS84.
+
+    The line table carries surveyed routes - two to nine vertices apiece,
+    following roads and field boundaries. An earlier version of this drew
+    straight lines between bus coordinates and threw that away, which put
+    the conductor somewhere it is not and therefore sampled the terrain
+    somewhere it is not either.
+    """
+    import circuit_assets
+
     net = pn.mv_oberrhein()
     pts = _coords(net.bus.geo)
     lon = np.array([p[0] if p else np.nan for p in pts])
@@ -86,13 +96,18 @@ def load_oberrhein() -> Circuit:
     index = {b: i for i, b in enumerate(net.bus.index)}
     segs = []
     for _, row in net.line.iterrows():
-        a, b = index.get(row.from_bus), index.get(row.to_bus)
-        if a is None or b is None:
+        route = _coords([row.geo])[0]
+        if route and len(route) >= 2:
+            segs.append(np.asarray(route, dtype=float))
             continue
-        if np.isnan(lon[a]) or np.isnan(lon[b]):
+        a, b = index.get(row.from_bus), index.get(row.to_bus)
+        if a is None or b is None or np.isnan(lon[a]) or np.isnan(lon[b]):
             continue
         segs.append(np.array([[lon[a], lat[a]], [lon[b], lat[b]]]))
-    return Circuit("mv_oberrhein", lon, lat, segs, float(net.line.length_km.sum()))
+    return Circuit(
+        "mv_oberrhein", lon, lat, segs, float(net.line.length_km.sum()),
+        inventory=circuit_assets.build(net),
+    )
 
 
 def load_ieee_lv() -> Circuit:
@@ -606,8 +621,15 @@ def interactive_maps(circuit: Circuit, cells, onset, chain):
                             frame=plat.HexFrame(cell_arr, onset.max(axis=0)),
                             scale=onset_scale),
               legend="onset")
-        m.add(plat.PathLayer(name="Circuit",
-                             frame=plat.PathFrame([s.tolist() for s in circuit.segments])))
+        inv = circuit.inventory
+        m.add(plat.PathLayer(
+            name="Underground cable",
+            frame=plat.PathFrame([c["route"] for c in inv.cables]),
+            color=plat.categorical(6, mode), width_m=18.0, opacity=0.45))
+        m.add(plat.PathLayer(
+            name="Overhead line",
+            frame=plat.PathFrame([s["route"] for s in inv.spans]),
+            color=plat.categorical(1, mode), width_m=42.0, opacity=0.95))
         path = MAPS / f"circuit-hazard-{mode}.html"
         m.save(str(path))
         written.append(path)
@@ -815,6 +837,83 @@ def coarsen(cells: list[str], values: np.ndarray, res: int = CUBE_RES):
     return order, out
 
 
+def asset_cubes(circuit: Circuit, forcing: dict):
+    """Every model at every asset, masked by what can actually reach it.
+
+    The same kernels and the same ``sample_forcing`` the grid and the
+    raster use, evaluated at the assets - and then blanked wherever the
+    hazard does not apply to how that asset is built. A cable at 0.8 m
+    does not gallop, ice up or fatigue in the wind, so under those models
+    it has no value rather than a low one, and the viewer draws nothing
+    for it.
+
+    That blanking is the point. Switch the model to galloping onset and
+    99 km of this circuit disappears, because 99 km of it is buried. The
+    earlier version of this map ran the overhead hazards over the whole
+    network and reported a number for every metre of it.
+
+    Returns ``(cubes, meta)`` where ``cubes[model]`` has ``points`` and
+    ``spans`` arrays shaped ``(n_days, n_features)``.
+    """
+    import circuit_assets
+
+    inv = circuit.inventory
+    points, plabels, pclass = [], [], []
+    for kind, items, fmt in (
+        ("substation", inv.substations, lambda a: f"{a['id']} · {a['rating_mva']:.0f} MVA substation"),
+        ("pole", inv.poles, lambda a: f"{a['id']} · {a['pole_class']} pole, {a['height_m']:.0f} m"),
+        ("transformer", inv.transformers, lambda a: f"{a['id']} · {a['rating_kva']:.0f} kVA transformer"),
+        ("switch", inv.switches, lambda a: f"{a['id']} · {a['device']}"
+                                           + (" (normally open)" if a["normally_open"] else "")),
+        ("generator", inv.generators, lambda a: f"{a['id']} · {a['rating_mw'] * 1000:.0f} kW {a['technology']}"),
+    ):
+        for a in items:
+            points.append((a["lon"], a["lat"]))
+            plabels.append(fmt(a))
+            pclass.append(kind)
+
+    lines, llabels, lclass, routes = [], [], [], []
+    for kind, items, fmt in (
+        ("span", inv.spans,
+         lambda a: f"{a['id']} · {a['length_m']:.0f} m span, {a['conductor']}"),
+        ("cable", inv.cables,
+         lambda a: f"{a['id']} · {a['length_m']:.0f} m cable at "
+                   f"{a['burial_depth_m']:.1f} m, {a['cable_type']}"),
+    ):
+        for a in items:
+            routes.append(np.asarray(a["route"], dtype=float))
+            llabels.append(fmt(a))
+            lclass.append(kind)
+            lines.append(a)
+
+    pts = np.asarray(points, dtype=float)
+    samples = np.vstack([densify(r) for r in routes])
+    at_points = model_cubes([None] * len(pts), sample_forcing(pts[:, 0], pts[:, 1], forcing))
+    at_samples = model_cubes(
+        [None] * len(samples), sample_forcing(samples[:, 0], samples[:, 1], forcing)
+    )
+
+    pclass = np.asarray(pclass)
+    lclass = np.asarray(lclass)
+    out = {}
+    for name in at_points:
+        p = at_points[name].astype(float)
+        # A span fails where the ice is thickest, not where the average is.
+        line = np.nanmax(at_samples[name].reshape(-1, len(routes), SPAN_SAMPLES), axis=2)
+        for cls in np.unique(pclass):
+            if name not in circuit_assets.EXPOSURE[cls]:
+                p[:, pclass == cls] = np.nan
+        for cls in np.unique(lclass):
+            if name not in circuit_assets.EXPOSURE[cls]:
+                line[:, lclass == cls] = np.nan
+        out[name] = {"points": p, "spans": line}
+    return out, {
+        "lon": pts[:, 0], "lat": pts[:, 1],
+        "point_labels": plabels, "point_class": pclass,
+        "routes": routes, "line_labels": llabels, "line_class": lclass,
+    }
+
+
 def build_terrain_page(circuit: Circuit, forcing: dict, mode: str) -> Path:
     """The DEM on its own, as the raster it arrived as.
 
@@ -844,8 +943,15 @@ def build_terrain_page(circuit: Circuit, forcing: dict, mode: str) -> Path:
         ),
         legend="m",
     )
-    m.add(plat.PathLayer(name="Circuit",
-                         frame=plat.PathFrame([s.tolist() for s in circuit.segments])))
+    inv = circuit.inventory
+    m.add(plat.PathLayer(
+        name="Underground cable",
+        frame=plat.PathFrame([c["route"] for c in inv.cables]),
+        color=plat.categorical(6, mode), width_m=18.0, opacity=0.45))
+    m.add(plat.PathLayer(
+        name="Overhead line",
+        frame=plat.PathFrame([s["route"] for s in inv.spans]),
+        color=plat.categorical(1, mode), width_m=42.0, opacity=0.95))
     path = MAPS / f"circuit-terrain-{mode}.html"
     m.save(str(path))
     return path
@@ -864,17 +970,21 @@ def build_cube_page(circuit: Circuit, cells: list[str], forcing: dict,
     """
     MAPS.mkdir(parents=True, exist_ok=True)
     days = [str(d) for d in forcing["days"]]
-    net, meta = network_cubes(circuit, forcing)
+    net, meta = asset_cubes(circuit, forcing)
     ras, bbox = raster_cubes(circuit, cells, forcing)
+    inv = circuit.inventory
 
     m = plat.Map(
         title="Space-time cube · mv_oberrhein",
         subtitle=(
             f"{len(cells):,} H3 r{H3_RES} cells, a "
             f"{ras[next(iter(ras))].shape[1]}×{ras[next(iter(ras))].shape[2]} raster at "
-            f"{RASTER_PIXEL_M:.0f} m, {len(meta['bus_lon'])} structures and "
-            f"{len(circuit.segments)} spans × {len(days)} days · "
-            "ERA5 over Copernicus terrain, 24 Nov – 6 Dec 2023"
+            f"{RASTER_PIXEL_M:.0f} m, and {sum(inv.counts().values()):,} assets — "
+            f"{len(inv.poles)} poles, {len(inv.spans)} overhead spans "
+            f"({inv.overhead_km():.1f} km), {len(inv.cables)} cable sections "
+            f"({inv.cable_km():.0f} km), {len(inv.transformers)} transformers, "
+            f"{len(inv.switches)} switches, {len(inv.substations)} substations · "
+            f"{len(days)} days of ERA5 over Copernicus terrain, 24 Nov – 6 Dec 2023"
         ),
         mode=mode,
     )
@@ -905,16 +1015,29 @@ def build_cube_page(circuit: Circuit, cells: list[str], forcing: dict,
             slice_height_m=760.0,
             opacity=0.74,
             network=plat.NetworkCubeFrame(
-                meta["bus_lon"], meta["bus_lat"], unit(net[name]["points"]),
-                [s.tolist() for s in circuit.segments], unit(net[name]["spans"]),
+                meta["lon"], meta["lat"], unit(net[name]["points"]),
+                [r.tolist() for r in meta["routes"]], unit(net[name]["spans"]),
                 days,
+                point_labels=meta["point_labels"],
+                segment_labels=meta["line_labels"],
             ),
             raster=plat.RasterFrame(unit(ras[name]), *bbox, times=days),
         )
         m.add(layer)
         summaries[name] = layer.summary()
-    m.add(plat.PathLayer(name="Circuit",
-                         frame=plat.PathFrame([s.tolist() for s in circuit.segments])))
+    # Two base layers, not one. Drawing 109 km of circuit in a single color
+    # says the whole thing is the same kind of asset, and the central fact
+    # of this network is that it is not: 10 km of it is conductor in air and
+    # 99 km of it is cable at 0.8 m, and that is what decides which of these
+    # six models can reach it at all.
+    m.add(plat.PathLayer(
+        name="Underground cable",
+        frame=plat.PathFrame([c["route"] for c in inv.cables]),
+        color=plat.categorical(6, mode), width_m=18.0, opacity=0.45))
+    m.add(plat.PathLayer(
+        name="Overhead line",
+        frame=plat.PathFrame([s["route"] for s in inv.spans]),
+        color=plat.categorical(1, mode), width_m=42.0, opacity=0.95))
     path = MAPS / f"space-time-cube-{mode}.html"
     m.save(str(path))
     return path, summaries

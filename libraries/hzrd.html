@@ -312,10 +312,10 @@ storm runs.</p>
 <p>Two things in that viewer are worth more than the animation. The first is the
 resolution control, because <b>coarsening is where a grid starts lying about an
 asset</b>. The second is what it is measured against: the same six models, run again at
-the 179 structures and along the 181 spans of this circuit — same kernels, same forcing,
-same 330 m terrain length scale, sampled at the assets instead of at cell centers. A span
-is sampled at five points and reduced by its maximum, because a conductor fails where the
-ice is thickest rather than where the average is.</p>
+the circuit's actual assets — same kernels, same forcing, same 330 m terrain length
+scale, sampled at the assets instead of at cell centers. A span is sampled at five points
+and reduced by its maximum, because a conductor fails where the ice is thickest rather
+than where the average is.</p>
 
 <p>I expected the grid and the assets to disagree. At the resolution the models ran at
 they do not: the two agree to within <b>0.2% of each model's range</b>, because the
@@ -323,6 +323,41 @@ forcing varies over terrain smoother than a 330 m hexagon. Two levels coarser, t
 comparison reaches <b>0.94 on a 0-to-1 galloping onset scale</b> — a cell reporting an
 onset that no structure inside it ever sees. That is the cost of aggregation, measured
 rather than asserted, and the viewer lets you watch it appear.</p>
+
+<h3>What the circuit actually is</h3>
+
+<p>A power-flow model has buses and branches. An asset owner has poles, conductors, cable
+sections, transformers, switchgear and substations — and the hazard that threatens each
+one depends on how it is built. So the published network is now resolved into what is
+actually in the ground and on the poles: <b>1,063 assets</b>, of which 139 poles, 129
+overhead spans, 171 cable sections, 147 distribution transformers, 322 switches and 2
+substations.</p>
+
+<p>Which exposed a mistake. <b>This circuit is 90% underground.</b> Ten of its 181
+sections are overhead — 10.1 km of <code>243-AL1/39-ST1A</code>, 243 mm² of aluminum over
+a 39 mm² steel core — and the other 99 km is <code>NA2XS2Y</code> XLPE cable buried at
+0.8 m. Galloping, ice loading, wet snow and aeolian fatigue are things that happen to
+conductors in air. Every earlier version of this map ran them over the whole 109 km and
+reported a number for every metre of it.</p>
+
+<p>Now each hazard reaches only what it can. Switch the model to galloping onset and 99 km
+of circuit goes blank, because there is nothing there to gallop; what is left is two short
+runs of overhead, which is the entire galloping exposure of this network. Switch to time
+of wetness and the cable comes back, because corrosion is what threatens a sheath in soil.
+A buried asset under an overhead hazard has <em>no value</em> rather than a low one, and
+the viewer draws nothing for it.</p>
+
+<p>The routes are the surveyed ones too — two to nine vertices apiece, following roads and
+field boundaries. The earlier version drew straight lines between bus coordinates, which
+put the conductor somewhere it is not and therefore sampled the terrain somewhere it is
+not either. Drawn length is now 109.4 km against the model's 108.7.</p>
+
+<p>Pole positions and classes are the one engineered part and are labeled as such: the
+published model has no structure list, so structures are placed along the real route at an
+80 m ruling span and typed tangent, angle or dead-end from the bearing change at each one.
+That is the rule a designer would apply, not a record of what is standing there. The
+conductor, the cable, the transformer ratings, the switch types and the substations are
+all from the published network.</p>
 
 <p>There is a third geometry now. The same six models also run on a <b>regular raster</b>
 at 330 m, which is about one r9 cell per pixel — a separate run of the same kernels at
@@ -340,7 +375,7 @@ sees 0.792. One click from the claim above to the span it is about.</p>
 
 <p class="muted"><a href="../maps/space-time-cube-dark.html"><b>Open the space-time
 cube</b></a> — galloping onset, wind loading, wet snow accretion, ice load, wind fatigue
-cycles and time of wetness, over 3,103 cells, 179 structures and 181 spans. Space plays
+cycles and time of wetness, over 3,103 cells, a 330 m raster and 1,063 assets. Space plays
 it, the arrow keys step, <kbd>r</kbd> refits the view, and clicking any hexagon,
 structure or span opens its full thirteen-day dossier. Also the flat interactive maps:
 <a href="../maps/circuit-hazard-light.html">hazard grid</a> and
