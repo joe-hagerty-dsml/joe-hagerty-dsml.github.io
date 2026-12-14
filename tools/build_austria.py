@@ -1,0 +1,299 @@
+"""Austria: every applicable hazard model, over the transmission network.
+
+The circuit study could treat the weather as a constant and let the
+terrain do all the spatial work. A country cannot. Two downscaling steps
+carry the national version:
+
+**Temperature is lapse-corrected off ERA5's own terrain.** The reanalysis
+reports a temperature at the elevation of *its* model surface, which in
+the Alps can be several hundred meters from the ground. A tower at 1,900 m
+sitting in an ERA5 cell whose model elevation is 1,100 m is roughly five
+degrees colder than the raw field says, and five degrees is the difference
+between rain and glaze.
+
+**Wind is terrain-adjusted** by the platform's own exposure kernels -
+roughness, slope, topographic position - over the real DEM, which is the
+same chain the circuit study used, just over a bigger grid.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+MAPS = Path(__file__).resolve().parent.parent / "maps"
+GRID_RES = 6          # about 3.2 km across; see note in build()
+COARSER = (4, 5)
+LAPSE_C_PER_M = -0.0065
+
+
+def _interp_weather(w: dict, lon: np.ndarray, lat: np.ndarray) -> dict:
+    """ERA5 variables at arbitrary points, by linear interpolation."""
+    from scipy.interpolate import griddata
+
+    src = np.column_stack([np.asarray(w["lon"], float), np.asarray(w["lat"], float)])
+    dst = np.column_stack([lon, lat])
+    out = {}
+    for key, values in w["daily"].items():
+        arr = np.asarray(values, dtype=float)  # (n_points, n_days)
+        got = np.empty((arr.shape[1], len(lon)))
+        for d in range(arr.shape[1]):
+            got[d] = griddata(src, arr[:, d], dst, method="linear")
+            holes = ~np.isfinite(got[d])
+            if holes.any():  # outside the convex hull, at the border
+                got[d, holes] = griddata(src, arr[:, d], dst[holes], method="nearest")
+        out[key] = got
+    model_elev = griddata(src, np.asarray(w["model_elevation_m"], float), dst,
+                          method="linear")
+    holes = ~np.isfinite(model_elev)
+    if holes.any():
+        model_elev[holes] = griddata(src, np.asarray(w["model_elevation_m"], float),
+                                     dst[holes], method="nearest")
+    return out, model_elev
+
+
+def _terrain(t: dict, lon: np.ndarray, lat: np.ndarray, ring_m: float = 1500.0):
+    """Elevation and the platform's exposure factor at arbitrary points."""
+    import hazard_platform.hazards.wind.kernels as wk
+    from fetch_forcing import interpolate
+
+    glat = np.asarray(t["lats"], float)
+    glon = np.asarray(t["lons"], float)
+    grid = np.asarray(t["elevation_m"], float)
+    # The tile mosaic is north-up, and the bilinear lookup searchsorts the
+    # latitude axis, which needs it ascending. Reading it the wrong way
+    # round does not raise: it silently returns the Danube plain's
+    # elevation for the Hohe Tauern, which is how Grossglockner came back
+    # at 484 m instead of 3,521.
+    if glat[0] > glat[-1]:
+        glat = glat[::-1]
+        grid = grid[::-1, :]
+    elev = interpolate(glat, glon, grid, lat, lon)
+
+    dlat = ring_m / 111_320.0
+    dlon = dlat / max(np.cos(np.deg2rad(float(np.mean(lat)))), 1e-6)
+    ring = np.empty((6, lon.size))
+    for k in range(6):
+        a = k * np.pi / 3.0
+        ring[k] = interpolate(
+            glat, glon, grid,
+            np.clip(lat + dlat * np.sin(a), glat[0], glat[-1]),
+            np.clip(lon + dlon * np.cos(a), glon[0], glon[-1]))
+    neighbor = ring.mean(axis=0)
+    slope = np.arctan2(np.abs(elev[None, :] - ring).max(axis=0), ring_m)
+    position = wk.topographic_position_weight(elev - neighbor)
+    f_r = wk.roughness_factor(np.full(lon.size, 0.03))
+    return elev, wk.exposure_factor(f_r, wk.slope_factor(slope, position=position))
+
+
+def forcing_at(lon, lat, weather, terrain, days, bearing=None):
+    """Everything the models need, downscaled to these points."""
+    import hazard_platform.hazards.wind.kernels as wk
+
+    lon = np.asarray(lon, float)
+    lat = np.asarray(lat, float)
+    w, model_elev = _interp_weather(weather, lon, lat)
+    elev, exposure = _terrain(terrain, lon, lat)
+
+    # The correction that makes an alpine result mean anything.
+    drop = LAPSE_C_PER_M * (elev - model_elev)
+    doy = np.array([int(np.datetime64(d, "D").astype("datetime64[D]").astype(int) % 365)
+                    for d in days])
+
+    wind = np.vstack([
+        wk.terrain_adjusted_speed(w["wind_speed_10m_max"][d] / 3.6, exposure)
+        for d in range(len(days))
+    ])
+    return {
+        "wind": wind,
+        "gust": w["wind_gusts_10m_max"] / 3.6,
+        "t_mean": w["temperature_2m_mean"] + drop,
+        "t_min": w["temperature_2m_min"] + drop,
+        "t_max": w["temperature_2m_max"] + drop,
+        "precip": w["precipitation_sum"],
+        "snowfall": w["snowfall_sum"] * 7.0,  # cm of snow to mm water equivalent
+        "rh": np.clip(w["relative_humidity_2m_mean"], 1.0, 100.0),
+        "lat": lat,
+        "doy": doy,
+        "bearing": bearing,
+        "elevation": elev,
+        "exposure": exposure,
+        "model_elevation": model_elev,
+    }
+
+
+def _bearing(a, b) -> float:
+    import math
+
+    lon1, lat1 = math.radians(a[0]), math.radians(a[1])
+    lon2, lat2 = math.radians(b[0]), math.radians(b[1])
+    d = lon2 - lon1
+    y = math.sin(d) * math.cos(lat2)
+    x = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(d)
+    return math.degrees(math.atan2(y, x)) % 360.0
+
+
+def build(mode: str = "light", grid_res: int = GRID_RES):
+    """The national page: fifteen models, on a grid and on the network."""
+    import json
+
+    import austria_hazards as ah
+    import austria_network as an
+    import fetch_austria
+    import fetch_austria_forcing
+    import h3
+    import plat
+
+    net = an.build(fetch_austria.build())
+    import fetch_dem_tiles
+
+    # Weather from the archive API, terrain from Terrarium tiles. Two
+    # services because they publish in different shapes: a point API for a
+    # national DEM is eighty requests of quota for 4 km, and the tiles are
+    # eighty requests of no quota for 400 m.
+    weather = json.loads(fetch_austria_forcing.WEATHER_CACHE.read_text())
+    terrain = fetch_dem_tiles.fetch(9.3, 46.3, 17.3, 49.1)
+    forcing = {"weather": weather, "terrain": terrain}
+    days = forcing["weather"]["days"]
+
+    # The grid. r6 is about 3.2 km across, which is already finer than
+    # ERA5's 25 km and comparable to the DEM sampling; r7 would quadruple
+    # the page for detail the forcing cannot support.
+    cells = an.cover(net.polygon, grid_res)
+    ll = np.array([h3.cell_to_latlng(c) for c in cells])
+    grid_forcing = forcing_at(ll[:, 1], ll[:, 0], forcing["weather"], forcing["terrain"], days)
+    grid_models = ah.run(grid_forcing)
+
+    # The network. Towers carry their own series; a section carries the
+    # worst of the spans along it, sampled at both ends and the middle.
+    towers = net.towers
+    tlon = np.array([t["lon"] for t in towers])
+    tlat = np.array([t["lat"] for t in towers])
+    subs = net.substations
+    plon = np.concatenate([tlon, [s["lon"] for s in subs]])
+    plat_ = np.concatenate([tlat, [s["lat"] for s in subs]])
+    point_forcing = forcing_at(plon, plat_, forcing["weather"], forcing["terrain"], days)
+    point_models = ah.run(point_forcing)
+
+    sections = net.sections
+    sample_pts, owner = [], []
+    for i, s in enumerate(sections):
+        r = s["route"]
+        picks = [r[0], r[len(r) // 2], r[-1]]
+        for p in picks:
+            sample_pts.append(p)
+            owner.append(i)
+    sample_pts = np.asarray(sample_pts, dtype=float)
+    owner = np.asarray(owner)
+    sec_bearing = np.array([_bearing(s["route"][0], s["route"][-1]) for s in sections])
+    line_forcing = forcing_at(
+        sample_pts[:, 0], sample_pts[:, 1], forcing["weather"], forcing["terrain"], days,
+        bearing=sec_bearing[owner],
+    )
+    line_models = ah.run(line_forcing)
+
+    pclass = np.array(["tower"] * len(towers) + ["substation"] * len(subs))
+    plabels = [
+        f"{t['id']} · {t['structure']} tower, {t['kv']:.0f} kV" for t in towers
+    ] + [
+        f"{s['id']} · {s['name'] or 'substation'}, {s['kv']:.0f} kV" for s in subs
+    ]
+    slabels = [
+        f"{s['id']} · {s['length_m'] / 1000:.1f} km, {s['kv']:.0f} kV"
+        + (f" · {s['name']}" if s["name"] else "")
+        for s in sections
+    ]
+
+    m = plat.Map(
+        title="Austria · transmission hazard cube",
+        subtitle=(
+            f"{len(cells):,} H3 r{grid_res} cells over {len(days)} days · "
+            f"{net.circuit_km():,.0f} km of 220 and 380 kV overhead line, "
+            f"{len(towers):,} towers, {len(sections):,} sections, "
+            f"{len(subs)} substations · {len(grid_models)} hazard models · "
+            "ERA5 lapse-corrected onto Copernicus terrain, 24 Nov – 6 Dec 2023"
+        ),
+        mode=mode,
+    )
+
+    for name, values in grid_models.items():
+        finite = values[np.isfinite(values)]
+        hi = float(np.nanpercentile(finite, 99.5)) if finite.size else 1.0
+        if hi <= 0:
+            hi = 1.0
+
+        def unit(a):
+            return np.clip(np.asarray(a, dtype=float) / hi, 0.0, 1.0)
+
+        pts = point_models[name].astype(float)
+        for cls in ("tower", "substation"):
+            if name not in ah.EXPOSURE[cls]:
+                pts[:, pclass == cls] = np.nan
+        secs = np.full((len(days), len(sections)), np.nan)
+        if name in ah.EXPOSURE["span"]:
+            raw = line_models[name]
+            for i in range(len(sections)):
+                secs[:, i] = np.nanmax(raw[:, owner == i], axis=1)
+
+        m.add(
+            plat.CubeLayer(
+                name=name,
+                description=ah.DESCRIPTIONS.get(name, ""),
+                frame=plat.CubeFrame(np.array(cells, dtype=object), days, unit(values)),
+                resolutions=COARSER,
+                coarsen_how="max",
+                threshold=0.25,
+                slice_height_m=9000.0,
+                opacity=0.72,
+                network=plat.NetworkCubeFrame(
+                    plon, plat_, unit(pts),
+                    [s["route"] for s in sections], unit(secs), days,
+                    point_labels=plabels, segment_labels=slabels,
+                ),
+            )
+        )
+
+    # Context, not data. These draw the network under the hex and raster
+    # views, where the network cube is not showing; the cube itself carries
+    # the routes at full fidelity, so these are simplified hard rather than
+    # shipped twice at tower spacing.
+    def coarse(route, tol_deg=0.002):
+        from shapely.geometry import LineString
+
+        if len(route) < 3:
+            return [list(p) for p in route]
+        return [list(c) for c in LineString(route).simplify(tol_deg).coords]
+
+    m.add(plat.PathLayer(
+        name="Austria",
+        frame=plat.PathFrame([coarse(r, 0.01) for r in net.outline]),
+        color=plat.categorical(7, mode), width_m=900.0, opacity=0.5))
+    m.add(plat.PathLayer(
+        name="220 kV",
+        frame=plat.PathFrame([coarse(s["route"]) for s in sections if s["kv"] < 300]),
+        color=plat.categorical(0, mode), width_m=700.0, opacity=0.75))
+    m.add(plat.PathLayer(
+        name="380 kV",
+        frame=plat.PathFrame([coarse(s["route"]) for s in sections if s["kv"] >= 300]),
+        color=plat.categorical(1, mode), width_m=1100.0, opacity=0.9))
+
+    MAPS.mkdir(parents=True, exist_ok=True)
+    path = MAPS / f"austria-hazard-cube-{mode}.html"
+    m.save(str(path))
+    return path, {
+        "cells": len(cells), "days": len(days), "models": len(grid_models),
+        "towers": len(towers), "sections": len(sections), "substations": len(subs),
+        "circuit_km": round(net.circuit_km()),
+    }
+
+
+if __name__ == "__main__":
+    for mode in ("light", "dark"):
+        p, info = build(mode)
+        size = p.stat().st_size / 1048576
+        print(f"  {p.name}  {size:.2f} MB")
+    print("  ", info)
