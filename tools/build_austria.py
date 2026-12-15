@@ -370,6 +370,49 @@ SYMBOLS = {
     },
 }
 
+# What a structure *is*, as opposed to what is standing inside it. These
+# are drawn on the map; the equipment symbols above are drawn in the
+# dossier and in the key. Same 24-unit box, same stroked convention.
+STRUCTURE_SYMBOLS = {
+    "tower": {
+        "size_m": 240,
+        "label": "suspension tower",
+        "title": (
+            "The conductor hangs from this one and it carries transverse load only. "
+            "Four in five structures on this network are suspension."
+        ),
+        "symbol": "M12 3V21.4M6.2 21.4L12 9M17.8 21.4L12 9M6.6 7.4H17.4M8.8 4.2H15.2",
+    },
+    "tower-tension": {
+        "size_m": 240,
+        "label": "tension tower",
+        "title": (
+            "The conductor terminates on this one, so it takes an unbalanced "
+            "longitudinal pull. Drawn with a doubled crossarm, as a dead-end is."
+        ),
+        "symbol": (
+            "M12 3V21.4M5.6 21.4L12 9M18.4 21.4L12 9"
+            "M6.2 7.2H17.8M6.2 9.8H17.8M8.8 4.2H15.2"
+        ),
+    },
+    "portal": {
+        "size_m": 360,
+        "label": "portal",
+        "title": "The dead-end gantry at a switchyard boundary, where the line lands.",
+        "symbol": "M5 21.4V6.6H19V21.4M5 10.2H19",
+    },
+    "substation": {
+        "size_m": 1500,
+        "label": "substation",
+        "title": (
+            "A switchyard. What is inside it is a list rather than a place, so it "
+            "is in the dossier and in the key, not drawn on the map."
+        ),
+        "symbol": "M4.4 5.6H19.6V18.4H4.4Z M7.4 11.2H16.6M7.4 14.4H16.6",
+    },
+}
+
+
 # What decides a site when it holds several kinds. A yard with transformers
 # is a transformer station whatever else is in it; a yard whose only mapped
 # equipment is a portal has told us nothing but where the line lands.
@@ -551,6 +594,19 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
     pbadges = [
         tuple(k for k in (STRUCTURE_BADGE.get(t.get("kind")),) if k) for t in towers
     ] + [tuple(sorted(x.get("equipment") or {}, key=BADGE_ORDER.index)) for x in subs]
+    # A structure's own identity, which is what the map draws.
+    psymbols = [
+        "portal"
+        if t.get("kind") == "portal"
+        else "tower-tension"
+        if t["structure"] == "tension"
+        else "tower"
+        for t in towers
+    ] + ["substation"] * len(subs)
+    SYMBOL_CATALOG = {
+        k: dict(STRUCTURE_SYMBOLS[k]) for k in STRUCTURE_SYMBOLS if k in set(psymbols)
+    }
+
     used = {k for b in pbadges for k in b}
     BADGES = {k: dict(SYMBOLS[k]) for k in BADGE_ORDER if k in used and k in SYMBOLS}
 
@@ -632,6 +688,8 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
                     segment_width=swidth,
                     point_badges=pbadges,
                     badges=BADGES,
+                    point_symbols=psymbols,
+                    symbols=SYMBOL_CATALOG,
                 ),
             )
         )
@@ -659,6 +717,7 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
     m.add(
         plat.PathLayer(
             name="220 kV",
+            stands_in_for_network=True,
             frame=plat.PathFrame(
                 [coarse(s["route"]) for s in sections if s["kv"] < 300]
             ),
@@ -670,6 +729,7 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
     m.add(
         plat.PathLayer(
             name="380 kV",
+            stands_in_for_network=True,
             frame=plat.PathFrame(
                 [coarse(s["route"]) for s in sections if s["kv"] >= 300]
             ),

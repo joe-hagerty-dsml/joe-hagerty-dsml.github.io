@@ -1907,9 +1907,22 @@ actually have: attachment role, head design, frame, material, line number.</p>
 single-line diagram is a drawing of connectivity and a filled glyph reads as a data point.
 Fourteen classes are present: the transformer's two coupled windings, the breaker's cross,
 the disconnector's hinged blade — drawn as a blade and not a cross on purpose, since the
-difference between them is whether the device may be opened on load. A yard that holds
-several is drawn with whichever one decides it: a site with transformers is a transformer
-station whatever else is in the fence.</p>
+difference between them is whether the device may be opened on load.</p>
+
+<p>Where those glyphs are <em>not</em> drawn is the map. Two different questions were being
+asked of one symbol: what an asset <em>is</em>, and what is standing <em>inside</em> it.
+Scattering breaker and transformer symbols across the network answered the second question
+in the place reserved for the first, and left the network itself as a field of dots. So the
+map draws structures as structures — a lattice pylon, a doubled crossarm where the
+conductor dead-ends, a gantry at a portal, a box with busbars for a switchyard — strung
+along the conductor that connects them. The equipment lives in the dossier and in the key,
+because a switchyard's contents are a list rather than a place.</p>
+
+<p>The symbols are sized in metres, so they resolve with the camera: marks along a line at
+the scale of a country, recognizable structures once you are close enough for the
+difference between a suspension tower and a dead-end to mean anything. Those sizes are a
+legibility choice and not a footprint — a lattice tower is twenty metres across and would
+be invisible drawn to scale.</p>
 
 <p>Clicking a symbol opens the site: what is in it, what the grid would have said about it,
 and <b>the same place under every other model</b> — which is the question an asset owner
@@ -1917,11 +1930,20 @@ actually arrives with. Schaltwerk Kronstorf on the first day of the window reads
 wind loading, 0.336 on rain-on-snow, 1.00 on time of wetness and 0.000 on frost heave, and
 that profile is a different thing from any single hazard map.</p>
 
-<p>The key on the left is the control as well as the legend. Pick a class and the sites
-holding it come forward wearing that class's symbol rather than their own headline one;
-the rest recede instead of vanishing, because "not here" is half the answer. <b>19 sites
-hold a shunt reactor</b>, 14 hold mapped circuit breakers, 3 are gas-insulated, 4 hold a
-phase angle regulator and exactly one holds a current transformer.</p>
+<p>The key on the left is the control as well as the legend. Pick a class and every
+structure holding it is <b>ringed and drawn larger</b> while the rest recede instead of
+vanishing, because "not here" is half the answer — and because the thing being selected is
+not the glyph: two sites with identical towers can differ entirely in what is inside them.
+<b>19 structures hold a shunt reactor</b>, 14 hold mapped circuit breakers, 3 are
+gas-insulated, 4 hold a phase angle regulator and exactly one holds a current
+transformer.</p>
+
+<p>One thing had to be unpicked to make that readable. The network was already drawn a
+second time as a simplified stand-in, wide enough to read at national scale, so that the
+hex and raster views would have the circuit underneath them. Under the network view that
+stand-in was the same lines twice — and at close zoom the wide copy covered the structures
+it was standing in for. A stand-in now steps aside once the thing it stood in for is on
+screen.</p>
 
 <p>Those last numbers want a caveat, and it is the same one as everywhere else on this
 page: they count what was <em>mapped</em>, not what was installed. Austria's transmission
