@@ -233,6 +233,166 @@ def build_terrain(mode: str = "light", decimate: int = 2):
     return path
 
 
+# IEC 60617 single-line symbols, drawn in a 24-unit box with the asset's
+# centre at (12, 12). Stroked and never filled, because a single-line
+# diagram is a drawing of connectivity and a filled glyph reads as a data
+# point rather than as a device.
+SYMBOLS = {
+    "transformer": {
+        "label": "power transformer",
+        "title": (
+            "Two magnetically coupled windings. The count is of transformer units, "
+            "not of banks: a three-phase bank mapped as three units counts three."
+        ),
+        "symbol": (
+            "M16.2 8.4A4.2 4.2 0 1 1 7.8 8.4A4.2 4.2 0 1 1 16.2 8.4"
+            "M16.2 15.6A4.2 4.2 0 1 1 7.8 15.6A4.2 4.2 0 1 1 16.2 15.6"
+        ),
+    },
+    "par": {
+        "label": "phase angle regulator",
+        "title": (
+            "A transformer that shifts phase rather than voltage, used to push flow "
+            "onto one path instead of another."
+        ),
+        "symbol": (
+            "M16.2 8.4A4.2 4.2 0 1 1 7.8 8.4A4.2 4.2 0 1 1 16.2 8.4"
+            "M16.2 15.6A4.2 4.2 0 1 1 7.8 15.6A4.2 4.2 0 1 1 16.2 15.6"
+            "M4.2 20.4L19.8 4.6M19.8 4.6L15.2 5.4M19.8 4.6L19 9.2"
+        ),
+    },
+    "reactor": {
+        "label": "shunt reactor",
+        "title": (
+            "An inductor across the bus. A lightly loaded 380 kV line generates "
+            "reactive power and pushes voltage up; the reactor absorbs it."
+        ),
+        "symbol": (
+            "M12 3.2V6.6M12 6.6a2.9 2.9 0 0 1 0 5.8M12 12.4a2.9 2.9 0 0 1 0 5.8"
+            "M12 18.2V21"
+        ),
+    },
+    "breaker": {
+        "label": "circuit breaker",
+        "title": (
+            "The only device here that interrupts fault current. Where the breakers "
+            "are is where the protection zones end."
+        ),
+        "symbol": "M12 2.6V8.6M12 15.4V21.4M8.2 8.2L15.8 15.8M15.8 8.2L8.2 15.8",
+    },
+    "disconnector": {
+        "label": "disconnector",
+        "title": (
+            "An isolator. It makes a visible break for safe working and must not be "
+            "opened on load, which is why it is drawn as a hinged blade and not a cross."
+        ),
+        "symbol": "M12 2.6V8.4M12 21.4V15.8M12 15.8L18.2 7.4",
+    },
+    "earth": {
+        "label": "earthing switch",
+        "title": (
+            "Bonds an isolated circuit to ground so it cannot be made live while it "
+            "is being worked on."
+        ),
+        "symbol": (
+            "M12 2.6V8.4M12 15.8L18.2 7.4M12 15.8V17.6"
+            "M7.6 18.4H16.4M9.6 20.3H14.4M11.2 22H12.8"
+        ),
+    },
+    "gis": {
+        "label": "gas-insulated switchgear",
+        "title": (
+            "A switchyard sealed in SF6 instead of open air. It fits where an "
+            "air-insulated yard will not, and it is weather-independent in a way an "
+            "open yard is not."
+        ),
+        "symbol": (
+            "M4.6 6.6H19.4V17.4H4.6Z M12 2.4V6.6M12 17.4V21.6"
+            "M14.8 12A2.8 2.8 0 1 1 9.2 12A2.8 2.8 0 1 1 14.8 12"
+        ),
+    },
+    "switchgear": {
+        "label": "switchgear bay",
+        "title": "An enclosed bay whose insulating medium is not recorded.",
+        "symbol": "M4.6 6.6H19.4V17.4H4.6Z M12 2.4V6.6M12 17.4V21.6",
+    },
+    "ct": {
+        "label": "current transformer",
+        "title": (
+            "Instrument transformer: it feeds protection and metering, and the relay "
+            "settings downstream depend on its ratio."
+        ),
+        "symbol": "M9.4 2.5V21.5M18.3 12A4.2 4.2 0 1 1 9.9 12A4.2 4.2 0 1 1 18.3 12",
+    },
+    "generator": {
+        "label": "generating unit",
+        "title": "A machine behind the busbar rather than a load in front of it.",
+        "symbol": "M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12M8 13.6q2-4.2 4 0t4 0",
+    },
+    "switch": {
+        "label": "switch, type not recorded",
+        "title": (
+            "Mapped as a switch without saying which kind. Drawn as a plain gap "
+            "rather than guessed into a breaker, because the difference is whether "
+            "it can interrupt a fault."
+        ),
+        "symbol": "M12 2.6V9.4M12 21.4V14.6M9.6 9.4H14.4M9.6 14.6H14.4",
+    },
+    "busbar": {
+        "label": "busbar",
+        "title": "The node everything in the yard connects to.",
+        "symbol": "M3 12H21M8 12V17.4M16 12V6.6",
+    },
+    "terminal": {
+        "label": "termination",
+        "title": "Where a conductor ends on equipment.",
+        "symbol": (
+            "M12 3V9.4M12 14.6V21M14.6 12A2.6 2.6 0 1 1 9.4 12A2.6 2.6 0 1 1 14.6 12"
+        ),
+    },
+    "transition": {
+        "label": "overhead to underground",
+        "title": (
+            "The point where the circuit leaves the air. Every overhead hazard on "
+            "this map stops here and a different set begins."
+        ),
+        "symbol": "M12 2.4V11M4.6 11H19.4M12 11V21.6",
+    },
+    "insulator": {
+        "label": "insulator",
+        "title": "The disc string that holds the conductor off the steel.",
+        "symbol": "M12 2.4V6M7.8 6H16.2M7.8 9.6H16.2M7.8 13.2H16.2M12 13.2V21.6",
+    },
+    "portal": {
+        "label": "portal",
+        "title": "The dead-end gantry at the yard boundary, where the line lands.",
+        "symbol": "M4 21.4V7.2H20V21.4M4 10.6H20",
+    },
+}
+
+# What decides a site when it holds several kinds. A yard with transformers
+# is a transformer station whatever else is in it; a yard whose only mapped
+# equipment is a portal has told us nothing but where the line lands.
+BADGE_ORDER = (
+    "transformer",
+    "par",
+    "reactor",
+    "gis",
+    "breaker",
+    "switchgear",
+    "disconnector",
+    "ct",
+    "generator",
+    "earth",
+    "switch",
+    "busbar",
+    "transition",
+    "terminal",
+    "insulator",
+    "portal",
+)
+
+
 def build(mode: str = "light", grid_res: int = GRID_RES):
     """The national page: fifteen models, on a grid and on the network."""
     import json
@@ -372,6 +532,28 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
 
     slabels = [describe(s) for s in sections]
 
+    # Relative width from voltage. 220 kV is the floor of what was fetched,
+    # so it draws at the thin end rather than at nothing - every circuit on
+    # this map is bulk transmission and none of it should look incidental.
+    def vwidth(kv):
+        return float(np.clip((float(kv) - 220.0) / 160.0, 0.0, 1.0))
+
+    pwidth = np.array(
+        [vwidth(t["kv"]) for t in towers] + [vwidth(x["kv"]) for x in subs]
+    )
+    swidth = np.array([vwidth(x["kv"]) for x in sections])
+
+    # Badges mark what resides at an asset. Towers carry conductors and
+    # almost never carry equipment, so the symbols land where the equipment
+    # is: the switchyards, plus the handful of line structures that stand on
+    # switchgear.
+    STRUCTURE_BADGE = {"transformer": "transformer", "switch": "switch"}
+    pbadges = [
+        tuple(k for k in (STRUCTURE_BADGE.get(t.get("kind")),) if k) for t in towers
+    ] + [tuple(sorted(x.get("equipment") or {}, key=BADGE_ORDER.index)) for x in subs]
+    used = {k for b in pbadges for k in b}
+    BADGES = {k: dict(SYMBOLS[k]) for k in BADGE_ORDER if k in used and k in SYMBOLS}
+
     m = plat.Map(
         title="Austria · transmission hazard cube",
         subtitle=(
@@ -446,6 +628,10 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
                     days,
                     point_labels=plabels,
                     segment_labels=slabels,
+                    point_width=pwidth,
+                    segment_width=swidth,
+                    point_badges=pbadges,
+                    badges=BADGES,
                 ),
             )
         )

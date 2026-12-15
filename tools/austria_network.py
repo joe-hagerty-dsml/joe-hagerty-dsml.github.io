@@ -235,6 +235,7 @@ def build(extract: dict, *, simplify_outline_deg: float = 0.004) -> Transmission
                     "operator": sub["operator"],
                 }
             )
+    _attach_equipment(t.substations, extract)
     return t
 
 
@@ -295,6 +296,110 @@ def _attach_structures(towers, assets) -> dict:
             tw["structure_source"] = "surveyed"
             found["structure"] = found.get("structure", 0) + 1
     return found
+
+
+# What a piece of equipment is, as a key the map can draw a symbol for.
+# OSM's class is the first word and its type the second, and the pair is
+# what an engineer actually names: a ``power=switch`` is not useful, a
+# circuit breaker is.
+def _equipment_key(rec: dict) -> str | None:
+    kind = rec.get("power")
+    typ = str(rec.get("type") or "").lower()
+    if kind == "transformer":
+        if typ == "current":
+            return "ct"
+        if typ == "phase_angle_regulator":
+            return "par"
+        if typ in ("generator", "main", "distribution", "auxiliary", "", "yes"):
+            return "transformer"
+        return "transformer"
+    if kind == "switch":
+        if typ == "circuit_breaker":
+            return "breaker"
+        if typ == "earthing":
+            return "earth"
+        if typ == "disconnector":
+            return "disconnector"
+        return "switch"
+    if kind == "compensator":
+        if typ == "static_var":
+            return "svc"
+        return "reactor"
+    if kind == "switchgear":
+        return "gis" if typ == "yes" else "switchgear"
+    if kind == "generator":
+        return "generator"
+    if kind == "converter":
+        return "converter"
+    if kind == "busbar":
+        return "busbar"
+    if kind == "transition":
+        return "transition"
+    if kind in ("terminal", "connection"):
+        return "terminal"
+    if kind == "insulator":
+        return "insulator"
+    if kind == "portal":
+        return "portal"
+    return None
+
+
+def _attach_equipment(substations, extract) -> None:
+    """Give each substation the equipment standing inside its fence.
+
+    Equipment nodes carry no reference to the site they belong to, so the
+    join is geometric: the site outline contains the node. A site can be
+    mapped as several overlapping polygons, so the outline is matched back
+    to the nearest substation we actually kept rather than assumed to be
+    one-to-one.
+    """
+    from shapely.geometry import Point, Polygon
+    from shapely.strtree import STRtree
+
+    areas = extract.get("areas") or []
+    equipment = extract.get("equipment") or []
+    if not areas or not equipment or not substations:
+        return
+    polys = []
+    for a in areas:
+        poly = Polygon(a["ring"]) if len(a["ring"]) >= 4 else None
+        if poly is not None and poly.is_valid and poly.area > 0:
+            polys.append((poly, a))
+    if not polys:
+        return
+    tree = STRtree([p for p, _ in polys])
+
+    # Each outline belongs to whichever substation we kept is nearest its
+    # centre; an outline with nothing within 3 km is a site we clipped away.
+    owner = {}
+    for i, (poly, _) in enumerate(polys):
+        c = poly.centroid
+        best, bestd = None, 3000.0
+        for j, sub in enumerate(substations):
+            d = _haversine((c.x, c.y), (sub["lon"], sub["lat"]))
+            if d < bestd:
+                best, bestd = j, d
+        owner[i] = best
+
+    for sub in substations:
+        sub["equipment"] = {}
+        sub["ratings"] = []
+    for rec in equipment:
+        key = _equipment_key(rec)
+        if key is None:
+            continue
+        pt = Point(rec["lon"], rec["lat"])
+        for i in tree.query(pt):
+            if not polys[i][0].contains(pt):
+                continue
+            j = owner.get(int(i))
+            if j is None:
+                break
+            sub = substations[j]
+            sub["equipment"][key] = sub["equipment"].get(key, 0) + 1
+            if key == "transformer" and rec.get("rating"):
+                sub["ratings"].append(str(rec["rating"]))
+            break
 
 
 def _drop_shape_points(pts, min_m: float):

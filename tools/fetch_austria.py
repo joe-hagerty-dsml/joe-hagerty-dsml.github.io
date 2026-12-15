@@ -67,7 +67,7 @@ ASSET_TAGS = (
 )
 
 
-def _overpass(query: str, tries_per_endpoint: int = 2) -> dict:
+def _overpass(query: str, tries_per_endpoint: int = 3) -> dict:
     last = None
     for endpoint in ENDPOINTS:
         for attempt in range(tries_per_endpoint):
@@ -84,7 +84,11 @@ def _overpass(query: str, tries_per_endpoint: int = 2) -> dict:
                 return json.loads(text)
             except Exception as exc:  # noqa: BLE001 - every failure is retryable
                 last = exc
-                time.sleep(15 * (attempt + 1))
+                # Exponential, and deliberately patient. The public mirrors
+                # answer a national extract by queueing it, and a 502 here
+                # usually means "busy" rather than "no" - retrying in
+                # fifteen seconds just takes another slot from the queue.
+                time.sleep(20 * 3**attempt)
     raise RuntimeError(f"every Overpass mirror failed: {last}")
 
 
@@ -161,6 +165,131 @@ def _assets() -> list[dict]:
     return out
 
 
+EQUIPMENT_KINDS = {
+    "transformer": "transformer",
+    "switch": "switch",
+    "compensator": "compensator",
+    "switchgear": "gas_insulated",
+    "insulator": "line_attachment",
+    "converter": "converter",
+    "generator": "generator",
+    "portal": None,
+    "terminal": None,
+    "connection": None,
+    "transition": None,
+    "busbar": None,
+}
+"""Equipment classes worth carrying, and the tag that subdivides each.
+
+OSM puts the class on ``power`` and the type underneath it on a tag of the
+same name - ``power=switch`` with ``switch=circuit_breaker`` - except for
+switchgear, where the question worth asking is whether the bay is
+gas-insulated.
+"""
+
+EQUIPMENT_TAGS = (
+    "rating",
+    "voltage",
+    "frequency",
+    "name",
+    "ref",
+    "operator",
+    "location",
+)
+
+
+def _substation_areas() -> list[dict]:
+    """Transmission substation outlines, for attributing equipment.
+
+    A substation is a *site*, and what is in it is a set of separate nodes
+    that know nothing about their site. The outline is the only thing that
+    joins them, so it has to be fetched as geometry rather than as a centre.
+    """
+    data = _overpass(
+        f"[out:json][timeout:900];("
+        f'way["power"="substation"]["voltage"]({BBOX});'
+        f'relation["power"="substation"]["voltage"]({BBOX}););'
+        f"out geom tags;"
+    )
+    out = []
+    for el in data.get("elements", []):
+        tags = el.get("tags", {})
+        kv = _max_kv(tags.get("voltage", ""))
+        if kv is None or kv < MIN_KV * 1000:
+            continue
+        ring = [(p["lon"], p["lat"]) for p in (el.get("geometry") or [])]
+        if len(ring) < 4:
+            continue
+        out.append(
+            {
+                "id": el["id"],
+                "kv": kv / 1000.0,
+                "ring": ring,
+                "name": tags.get("name", ""),
+                "operator": tags.get("operator", ""),
+            }
+        )
+    return out
+
+
+def _ring_polygon(ring):
+    """A closed ring as a polygon, or ``None`` if it does not describe one."""
+    from shapely.geometry import Polygon
+
+    try:
+        poly = Polygon(ring)
+    except (ValueError, TypeError):
+        return None
+    return poly if poly.is_valid and poly.area > 0 else None
+
+
+def _equipment(areas: list[dict]) -> list[dict]:
+    """Equipment inside a transmission substation.
+
+    Filtered here rather than in the caller because the unfiltered answer is
+    three quarters of a million power nodes for the four thousand that are
+    actually in a switchyard at this voltage - and a build input should not
+    carry two hundred times the data it uses.
+    """
+    from shapely.geometry import Point
+    from shapely.strtree import STRtree
+
+    polys = [p for p in (_ring_polygon(a["ring"]) for a in areas) if p is not None]
+    if not polys:
+        return []
+    tree = STRtree(polys)
+
+    kinds = "|".join(EQUIPMENT_KINDS)
+    data = _overpass(
+        f"[out:json][timeout:900];("
+        f'node["power"~"^({kinds})$"]({BBOX});'
+        f'way["power"~"^(transformer|switchgear|busbar|converter)$"]({BBOX}););'
+        f"out tags center;"
+    )
+    out = []
+    for el in data.get("elements", []):
+        tags = el.get("tags", {})
+        kind = tags.get("power")
+        if kind not in EQUIPMENT_KINDS:
+            continue
+        lon = el.get("lon") or (el.get("center") or {}).get("lon")
+        lat = el.get("lat") or (el.get("center") or {}).get("lat")
+        if lon is None or lat is None:
+            continue
+        pt = Point(lon, lat)
+        if not any(polys[i].contains(pt) for i in tree.query(pt)):
+            continue
+        sub_tag = EQUIPMENT_KINDS[kind]
+        rec = {"lon": lon, "lat": lat, "power": kind}
+        if sub_tag and tags.get(sub_tag):
+            rec["type"] = tags[sub_tag]
+        for t in EQUIPMENT_TAGS:
+            if tags.get(t):
+                rec[t] = tags[t]
+        out.append(rec)
+    return out
+
+
 def _substations() -> list[dict]:
     data = _overpass(
         f"[out:json][timeout:300];"
@@ -212,6 +341,10 @@ def build(refresh: bool = False) -> dict:
         if not payload.get("assets"):
             payload["assets"] = _assets()
             CACHE.write_text(json.dumps(payload))
+        if not payload.get("equipment"):
+            payload["areas"] = _substation_areas()
+            payload["equipment"] = _equipment(payload["areas"])
+            CACHE.write_text(json.dumps(payload))
         return payload
     payload = {
         "source": {
@@ -225,6 +358,8 @@ def build(refresh: bool = False) -> dict:
         "assets": _assets(),
         "substations": _substations(),
     }
+    payload["areas"] = _substation_areas()
+    payload["equipment"] = _equipment(payload["areas"])
     CACHE.write_text(json.dumps(payload))
     return payload
 
@@ -249,6 +384,13 @@ if __name__ == "__main__":
         kinds[a["power"]] = kinds.get(a["power"], 0) + 1
     print(
         f"structure nodes  {len(d.get('assets', [])):,}  {dict(sorted(kinds.items()))}"
+    )
+    eq = {}
+    for e in d.get("equipment", []):
+        eq[e["power"]] = eq.get(e["power"], 0) + 1
+    print(f"substation areas {len(d.get('areas', [])):,}")
+    print(
+        f"equipment        {len(d.get('equipment', [])):,}  {dict(sorted(eq.items()))}"
     )
     kvs = {}
     for ln in d["lines"]:

@@ -1889,6 +1889,61 @@ but nothing here quantifies by how much, and inventing a coefficient to use the 
 would be worse than leaving the field as attribution. It describes the asset; it does not
 yet load it.</p>
 
+<h3>What resides at a site, in the symbols an engineer already reads</h3>
+
+<p>Knowing a structure is a tower says what it is. It does not say what is
+<em>standing</em> at it, and for a substation that is the whole question. OSM holds the
+equipment as separate nodes with no reference to the site they belong to, so the join is
+geometric: fetch the substation outlines at 220 kV and above, then keep the equipment
+those outlines contain. That is <b>4,688 items across 178 transmission outlines</b>,
+attributed back to <b>66 of the 90 substations</b> on the map.</p>
+
+<p>Where equipment turned out to be matters more than the count. Only <b>48 of 11,386 line
+structures</b> have switchgear on them — a tower carries conductors, and that is nearly
+all it does. So the symbols land where the equipment is, and towers keep what towers
+actually have: attachment role, head design, frame, material, line number.</p>
+
+<p>The glyphs are <b>IEC 60617 single-line symbols</b>, stroked and never filled, because a
+single-line diagram is a drawing of connectivity and a filled glyph reads as a data point.
+Fourteen classes are present: the transformer's two coupled windings, the breaker's cross,
+the disconnector's hinged blade — drawn as a blade and not a cross on purpose, since the
+difference between them is whether the device may be opened on load. A yard that holds
+several is drawn with whichever one decides it: a site with transformers is a transformer
+station whatever else is in the fence.</p>
+
+<p>Clicking a symbol opens the site: what is in it, what the grid would have said about it,
+and <b>the same place under every other model</b> — which is the question an asset owner
+actually arrives with. Schaltwerk Kronstorf on the first day of the window reads 0.419 on
+wind loading, 0.336 on rain-on-snow, 1.00 on time of wetness and 0.000 on frost heave, and
+that profile is a different thing from any single hazard map.</p>
+
+<p>The key on the left is the control as well as the legend. Pick a class and the sites
+holding it come forward wearing that class's symbol rather than their own headline one;
+the rest recede instead of vanishing, because "not here" is half the answer. <b>19 sites
+hold a shunt reactor</b>, 14 hold mapped circuit breakers, 3 are gas-insulated, 4 hold a
+phase angle regulator and exactly one holds a current transformer.</p>
+
+<p>Those last numbers want a caveat, and it is the same one as everywhere else on this
+page: they count what was <em>mapped</em>, not what was installed. Austria's transmission
+system has far more than 14 sites with circuit breakers. <b>364 switches are tagged as
+switches without saying which kind</b>, and they are drawn as a plain gap rather than
+promoted into breakers, because the difference is whether the device can interrupt a
+fault. Twenty-four of the ninety substations have no equipment mapped at all. The map says
+what the survey knows and stops there.</p>
+
+<h3>Voltage, in the width of the line</h3>
+
+<p>A map that draws a 380 kV circuit and a 220 kV one at the same width has made them look
+equally consequential, which is a claim about the network rather than a neutral default.
+Width now carries voltage: <b>380 kV at full weight, 220 kV at half</b>, and the structures
+scale with them.</p>
+
+<p>The honest footnote is the floor. Nothing below 220 kV was fetched, so every circuit
+drawn here is already bulk transmission — <b>1,420 km at 380 kV against 1,829 km at
+220 kV</b> — and the contrast is within the bulk system, not between it and distribution.
+The thin end of this scale is still a 220 kV line, which is why it draws at half weight
+rather than at nothing.</p>
+
 <h3>Where the terrain is, and how much it matters</h3>
 
 <p>Two things drive every one of these fields: a weather field at 25 km, and the ground.
