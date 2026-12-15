@@ -327,8 +327,8 @@ rather than asserted, and the viewer lets you watch it appear.</p>
 <h3>The same thing, for a country</h3>
 
 <p>The circuit above is 14 km. <a href="../maps/austria-hazard-cube-light.html"><b>Austria's
-transmission network</b></a> is <b>3,325 km of 220 and 380 kV overhead line</b> — 12,713
-towers, 1,349 line sections and 90 substations, pulled from OpenStreetMap and clipped to
+transmission network</b></a> is <b>3,258 km of 220 and 380 kV overhead line</b> — 11,386
+structures, 574 line sections and 90 substations, pulled from OpenStreetMap and clipped to
 the national boundary — with <b>fifteen hazard models</b> over thirteen days, on a 2.8 km
 hex grid.</p>
 
@@ -363,15 +363,80 @@ a chronic and an anomaly term that need years of baseline, and this is a fortnig
 <h3>Snapping the bins to the conductor</h3>
 
 <p>A national grid has to be coarse enough to cover a country, and most of what it covers
-has no asset in it. So the resolution chooser has one more entry: a <b>corridor</b> of
-cells that follow the line itself, three across.</p>
+has no asset in it. So the viewer carries a second cell set — a <b>corridor</b> that follows
+the line itself, three across — and a <b>snap to line</b> toggle that switches between them
+without changing anything else.</p>
+
+<p>Making it a toggle rather than an entry in the resolution list is the whole point. An
+entry would have forced a choice between extent and scale: picking the corridor would also
+have picked whatever size the corridor was built at. The toggle holds the size and changes
+only the extent, so every size exists in both forms and the comparison is a single click
+at <b>r5, r6, r7 and r8 alike</b> — 366, 1,161, 3,414 and 9,679 cells against 16,418 for
+the whole country at r7.</p>
 
 <p>The cells are found by walking the H3 grid between consecutive tower positions rather
 than by buffering a geometry, then widened by one ring. At <b>r8 that is 1.07 km cells in a
-3.2 km band</b> — 9,684 of them, against 16,418 for the whole country. The corridor covers
-about 8% of Austria, which is exactly why it can be an order of magnitude finer than the
-grid for the same page: the cells worth having are the ones the conductor passes through
-and their immediate neighbors.</p>
+3.2 km band</b>, about 8% of Austria — which is exactly why the corridor reaches a size the
+national grid cannot afford: the cells worth having are the ones the conductor passes
+through and their immediate neighbors.</p>
+
+<p>Keying the caches on the cell set rather than on the number in the dropdown turned out to
+matter. A corridor and a grid meet at the same r7 while being different sets of cells, so a
+cache keyed on the resolution served one set's occupancy records against the other's
+geometry — which read past the end of the shorter array and, before that was fixed, drew a
+corridor while the readout reported the grid's count.</p>
+
+<h3>What a structure is, not only where it is</h3>
+
+<p>A way's vertices give positions. They do not say what is standing at them — and in OSM
+the answer is held separately, as <code>power=tower</code> nodes sitting underneath the
+vertices of the line that runs through them. Same steel, two records: one carries the
+geometry, the other carries what the geometry is made of. Joining them on position, to the
+same metre the tower deduplication uses, finds a structure node under <b>98.3% of the
+11,386 vertices</b> — which is first of all a check on the premise that a way's vertices
+are its towers, and it passes.</p>
+
+<p>Two numbers, because they answer different questions. A node exists under 98.3% of the
+vertices; a node carrying anything <em>worth keeping</em> sits under <b>35.1%</b>. The
+other sixty-odd per cent are bare <code>power=tower</code> nodes that repeat the position
+and say nothing else, so they are dropped at the fetch rather than cached — along with
+terminals and insulators, which are nearly half of every power node in the bounding box
+and matched 25 structures between them.</p>
+
+<p>The first thing the join buys is that a structure is not always a tower. <b>277 are
+portals</b> — the dead-end gantries at a substation entry — and 48 more are line vertices
+that coincide with equipment inside a switchyard, a transformer bay or a disconnector.
+A portal is a termination by construction, whatever the route angle through it looks like.</p>
+
+<p>The engineering tags are thinner, and worth being exact about rather than rounding up.
+As a share of all 11,386 structures: <b>26.7% carry their number on the line</b>
+(<code>ref</code>), <b>9.0% record how the conductor is attached</b>, 7.2% the frame
+(lattice, tubular, solid), 5.3% the material, 4.5% the head design — barrel, Donau,
+three-level, h-frame — and 0.1% a surveyed height. So the map now says
+<em>TWR-10852 · 220 kV suspension tower (lattice) · barrel head · steel · no. 310</em>
+where that is known, and says only what is known where it is not.</p>
+
+<p>The useful part is that 9.0%. <code>line_attachment</code> is a surveyor's word for the
+mechanical role: <code>anchor</code> terminates the conductor and takes an unbalanced
+longitudinal pull, <code>suspension</code> and <code>pin</code> hang it and take transverse
+load only. That is the thing the model wants, and until now it was being <em>inferred</em>
+from the turn angle of the route with a 5° threshold.</p>
+
+<p>Which means the heuristic can finally be scored instead of justified. On the <b>1,028
+structures that have both</b> an inferred role and a surveyed one, the angle rule agrees
+<b>93.4% of the time</b>, and catches <b>91.5% of the structures a surveyor called a
+termination</b>. Where a survey exists it now wins and the map says
+<em>role surveyed</em>; where it does not, a 93%-accurate inference is a defensible
+stand-in rather than an assumption. Worth noting what the 1,028 are: mappers tag the
+interesting towers, so <b>47.1% of that subset is a termination against 25.1% of the
+network</b> — the sample is biased toward exactly the structures the rule might get wrong,
+which makes 93% a floor rather than a flattering average.</p>
+
+<p>What the join deliberately does <em>not</em> do is change any physics. A portal is
+shorter than a tower and stands inside a fence, so its wind exposure genuinely differs —
+but nothing here quantifies by how much, and inventing a coefficient to use the new field
+would be worse than leaving the field as attribution. It describes the asset; it does not
+yet load it.</p>
 
 <h3>Where the terrain is, and how much it matters</h3>
 
@@ -407,10 +472,12 @@ and gets galloping, aeolian fatigue and line slap. Conductor heating is the only
 uses a line's <em>bearing</em> — wind across a conductor cools it, wind along it sits in its
 wake — which is a property the hex grid cannot have and the asset can.</p>
 
-<p class="muted">The national page is <b>5.9 MB</b>, which is what 3.3 million modeled
-values cost: 2,340 cells plus 12,713 towers plus 1,349 sections, times thirteen days, times
-fifteen models. Every day in the window carries between 28% and 46% of cells above the
-default floor, so there is no quiet stretch to trim.</p>
+<p class="muted">The national page is <b>16.2 MB raw and 5.4 MB over the wire</b>, which is
+what <b>8.4 million modeled values</b> cost: 16,418 grid cells, 14,620 corridor cells across
+four sizes, 11,386 structures and 574 sections, times thirteen days, times fifteen models —
+8.9 million once the two coarsened levels are stored alongside. Every day in the window
+carries between 28% and 46% of cells above the default floor, so there is no quiet stretch
+to trim.</p>
 
 <h3>What the circuit actually is</h3>
 

@@ -117,14 +117,23 @@ def build(extract: dict, *, simplify_outline_deg: float = 0.004) -> Transmission
         # whole point of this map is the ones that can.
         if line.get("location") not in (None, "", "overhead"):
             continue
+        # OSM tags switchyard conductor as power=line too. A busbar is a
+        # rigid bar in a yard and a bay is the drop from it to a line;
+        # neither is a span between towers, and counting them put phantom
+        # structures inside substations - 772 ways of the 1,347 inside
+        # Austria, though only 69 km of the 3,327.
+        if line.get("line_type") not in (None, "", "line", "bypass"):
+            continue
         route = [tuple(p) for p in line["route"]]
         if len(route) < 2:
             continue
         inside = poly.intersection(LineString(route))
         if inside.is_empty:
             continue
-        pieces = [inside] if inside.geom_type == "LineString" else list(
-            getattr(inside, "geoms", [])
+        pieces = (
+            [inside]
+            if inside.geom_type == "LineString"
+            else list(getattr(inside, "geoms", []))
         )
         for piece in pieces:
             if piece.geom_type != "LineString" or len(piece.coords) < 2:
@@ -142,8 +151,13 @@ def build(extract: dict, *, simplify_outline_deg: float = 0.004) -> Transmission
                 "operator": line["operator"],
                 "circuits": line.get("circuits"),
                 "cables": line.get("cables"),
+                # Bundle configuration. It decides whether subconductors
+                # can clash at all, so it gates the line-slap model.
+                "wires": line.get("wires"),
                 "route": pts,
-                "length_m": sum(_haversine(pts[i], pts[i + 1]) for i in range(len(pts) - 1)),
+                "length_m": sum(
+                    _haversine(pts[i], pts[i + 1]) for i in range(len(pts) - 1)
+                ),
                 "n_towers": len(pts),
             }
             t.sections.append(section)
@@ -172,6 +186,8 @@ def build(extract: dict, *, simplify_outline_deg: float = 0.004) -> Transmission
                             "structure": "suspension"
                             if deviation <= TANGENT_DEG
                             else "tension",
+                            "structure_source": "inferred",
+                            "kind": "tower",
                             "sections": [section["id"]],
                         }
                     )
@@ -205,6 +221,8 @@ def build(extract: dict, *, simplify_outline_deg: float = 0.004) -> Transmission
             tw["structure"] = "suspension"
         tw["sections"] = sorted(set(tw["sections"]))
 
+    _attach_structures(t.towers, extract.get("assets") or [])
+
     for sub in extract["substations"]:
         if poly.contains(Point(sub["lon"], sub["lat"])):
             t.substations.append(
@@ -218,6 +236,65 @@ def build(extract: dict, *, simplify_outline_deg: float = 0.004) -> Transmission
                 }
             )
     return t
+
+
+# OSM's own word for how the conductor is held. ``anchor`` is a tension
+# structure - the conductor terminates on it and the longitudinal pull is
+# unbalanced; ``suspension`` and ``pin`` hang it and carry transverse load
+# only. Where a surveyor recorded this, it beats anything inferred from the
+# angle of the route, which is a proxy for it at best.
+_ATTACHMENT = {"anchor": "tension", "suspension": "suspension", "pin": "suspension"}
+
+# Carried through to the map so a reader can see what a structure is, not
+# only where it is. ``structure`` in OSM is the frame - lattice, tubular,
+# solid - which collides with our own word for the mechanical role, so it
+# lands under ``frame``.
+_ASSET_FIELDS = {
+    "design": "design",
+    "material": "material",
+    "structure": "frame",
+    "ref": "ref",
+    "operator": "operator",
+}
+
+
+def _attach_structures(towers, assets) -> dict:
+    """Join structure nodes onto the way vertices they sit under.
+
+    Both sides are the same steel at the same coordinate, so the join is on
+    position, rounded the same metre the tower deduplication uses.
+    """
+    index = {}
+    for a in assets:
+        index.setdefault((round(a["lon"], 5), round(a["lat"], 5)), a)
+    found = {}
+    for tw in towers:
+        a = index.get((round(tw["lon"], 5), round(tw["lat"], 5)))
+        if a is None:
+            continue
+        found["matched"] = found.get("matched", 0) + 1
+        kind = a.get("power", "tower")
+        tw["kind"] = kind
+        for src, dst in _ASSET_FIELDS.items():
+            if a.get(src):
+                tw[dst] = str(a[src])
+                found[dst] = found.get(dst, 0) + 1
+        height = a.get("height")
+        try:
+            tw["height_m"] = float(str(height).split()[0])
+            found["height_m"] = found.get("height_m", 0) + 1
+        except (TypeError, ValueError):
+            pass
+        role = _ATTACHMENT.get(str(a.get("line_attachment", "")).lower())
+        if role is None and kind == "portal":
+            # A portal is a dead-end gantry at a substation entry. It is a
+            # termination by construction, whatever the route angle says.
+            role = "tension"
+        if role:
+            tw["structure"] = role
+            tw["structure_source"] = "surveyed"
+            found["structure"] = found.get("structure", 0) + 1
+    return found
 
 
 def _drop_shape_points(pts, min_m: float):
@@ -243,7 +320,9 @@ def _bearing(a, b) -> float:
     lon2, lat2 = math.radians(b[0]), math.radians(b[1])
     dlon = lon2 - lon1
     y = math.sin(dlon) * math.cos(lat2)
-    x = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(dlon)
+    x = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(
+        dlon
+    )
     return math.degrees(math.atan2(y, x)) % 360.0
 
 
@@ -289,7 +368,10 @@ def cover(poly, resolution: int) -> list[str]:
 
     west, south, east, north = poly.bounds
     ring = [
-        (south, west), (south, east), (north, east), (north, west),
+        (south, west),
+        (south, east),
+        (north, east),
+        (north, west),
     ]
     cells = h3.polygon_to_cells(h3.LatLngPoly(ring), resolution)
     from shapely.geometry import Point
@@ -316,8 +398,18 @@ if __name__ == "__main__":
     from collections import Counter
 
     print("structures:", dict(Counter(x["structure"] for x in t.towers)))
+    print("kind:", dict(Counter(x.get("kind", "tower") for x in t.towers)))
+    print(
+        "role from survey:", dict(Counter(x.get("structure_source") for x in t.towers))
+    )
+    for field in ("design", "material", "frame", "ref", "height_m"):
+        have = sum(1 for x in t.towers if x.get(field) is not None)
+        top = Counter(str(x[field]) for x in t.towers if x.get(field) is not None)
+        print(f"  {field:9s} {have / len(t.towers):6.1%}  {top.most_common(4)}")
     lens = np.array([s["length_m"] for s in t.spans])
-    print(f"span length m: median {np.median(lens):.0f}  p5 {np.percentile(lens,5):.0f}"
-          f"  p95 {np.percentile(lens,95):.0f}  max {lens.max():.0f}")
+    print(
+        f"span length m: median {np.median(lens):.0f}  p5 {np.percentile(lens, 5):.0f}"
+        f"  p95 {np.percentile(lens, 95):.0f}  max {lens.max():.0f}"
+    )
     for r in (5, 6, 7):
         print(f"  r{r} cells over Austria: {len(cover(t.polygon, r)):,}")

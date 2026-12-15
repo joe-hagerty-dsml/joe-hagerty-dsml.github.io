@@ -36,7 +36,9 @@ COARSER = (5, 6)
 # The corridor rides at r8 - 1.07 km cells, three across for a 3.2 km band.
 # r9 would be a 1.2 km band at 400 m cells and 26,000 of them, which is
 # more page than the detail is worth at national scale.
-CORRIDOR_RES = 8
+# A corridor at every size the grid offers, plus r8 which only a corridor
+# can afford: all four together are 14,628 cells, 2.7 MB raw.
+CORRIDOR_RES = (5, 6, 7, 8)
 CORRIDOR_RINGS = 1
 LAPSE_C_PER_M = -0.0065
 
@@ -57,12 +59,14 @@ def _interp_weather(w: dict, lon: np.ndarray, lat: np.ndarray) -> dict:
             if holes.any():  # outside the convex hull, at the border
                 got[d, holes] = griddata(src, arr[:, d], dst[holes], method="nearest")
         out[key] = got
-    model_elev = griddata(src, np.asarray(w["model_elevation_m"], float), dst,
-                          method="linear")
+    model_elev = griddata(
+        src, np.asarray(w["model_elevation_m"], float), dst, method="linear"
+    )
     holes = ~np.isfinite(model_elev)
     if holes.any():
-        model_elev[holes] = griddata(src, np.asarray(w["model_elevation_m"], float),
-                                     dst[holes], method="nearest")
+        model_elev[holes] = griddata(
+            src, np.asarray(w["model_elevation_m"], float), dst[holes], method="nearest"
+        )
     return out, model_elev
 
 
@@ -90,9 +94,12 @@ def _terrain(t: dict, lon: np.ndarray, lat: np.ndarray, ring_m: float = 1000.0):
     for k in range(6):
         a = k * np.pi / 3.0
         ring[k] = interpolate(
-            glat, glon, grid,
+            glat,
+            glon,
+            grid,
             np.clip(lat + dlat * np.sin(a), glat[0], glat[-1]),
-            np.clip(lon + dlon * np.cos(a), glon[0], glon[-1]))
+            np.clip(lon + dlon * np.cos(a), glon[0], glon[-1]),
+        )
     neighbor = ring.mean(axis=0)
     slope = np.arctan2(np.abs(elev[None, :] - ring).max(axis=0), ring_m)
     position = wk.topographic_position_weight(elev - neighbor)
@@ -111,13 +118,19 @@ def forcing_at(lon, lat, weather, terrain, days, bearing=None):
 
     # The correction that makes an alpine result mean anything.
     drop = LAPSE_C_PER_M * (elev - model_elev)
-    doy = np.array([int(np.datetime64(d, "D").astype("datetime64[D]").astype(int) % 365)
-                    for d in days])
+    doy = np.array(
+        [
+            int(np.datetime64(d, "D").astype("datetime64[D]").astype(int) % 365)
+            for d in days
+        ]
+    )
 
-    wind = np.vstack([
-        wk.terrain_adjusted_speed(w["wind_speed_10m_max"][d] / 3.6, exposure)
-        for d in range(len(days))
-    ])
+    wind = np.vstack(
+        [
+            wk.terrain_adjusted_speed(w["wind_speed_10m_max"][d] / 3.6, exposure)
+            for d in range(len(days))
+        ]
+    )
     return {
         "wind": wind,
         "gust": w["wind_gusts_10m_max"] / 3.6,
@@ -173,27 +186,47 @@ def build_terrain(mode: str = "light", decimate: int = 2):
         lats = lats[::-1]
         elev = elev[::-1, :]
 
-    frame = plat.RasterFrame(elev, float(lons.min()), float(lats.min()),
-                             float(lons.max()), float(lats.max()))
+    frame = plat.RasterFrame(
+        elev, float(lons.min()), float(lats.min()), float(lons.max()), float(lats.max())
+    )
     dx, dy = frame.pixel_size_m()
     m = plat.Map(
         title="Austria · terrain",
-        subtitle=(f"{elev.shape[0]}x{elev.shape[1]} raster at {dx:.0f}x{dy:.0f} m · "
-                  f"{elev.min():.0f}–{elev.max():.0f} m · Terrarium tiles · "
-                  "the field every hazard model on the national cube resolves over"),
+        subtitle=(
+            f"{elev.shape[0]}x{elev.shape[1]} raster at {dx:.0f}x{dy:.0f} m · "
+            f"{elev.min():.0f}–{elev.max():.0f} m · Terrarium tiles · "
+            "the field every hazard model on the national cube resolves over"
+        ),
         mode=mode,
     )
-    m.add(plat.RasterLayer(name="Elevation", unit="m", opacity=0.9, frame=frame,
-                           description="Terrarium elevation tiles, decoded and decimated."),
-          legend="m")
-    m.add(plat.PathLayer(
-        name="Austria",
-        frame=plat.PathFrame([np.asarray(r, dtype=float) for r in net.outline]),
-        color=plat.categorical(7, mode), width_m=900.0, opacity=0.6))
-    m.add(plat.PathLayer(
-        name="Transmission",
-        frame=plat.PathFrame([s["route"] for s in net.sections]),
-        color=plat.categorical(1, mode), width_m=800.0, opacity=0.85))
+    m.add(
+        plat.RasterLayer(
+            name="Elevation",
+            unit="m",
+            opacity=0.9,
+            frame=frame,
+            description="Terrarium elevation tiles, decoded and decimated.",
+        ),
+        legend="m",
+    )
+    m.add(
+        plat.PathLayer(
+            name="Austria",
+            frame=plat.PathFrame([np.asarray(r, dtype=float) for r in net.outline]),
+            color=plat.categorical(7, mode),
+            width_m=900.0,
+            opacity=0.6,
+        )
+    )
+    m.add(
+        plat.PathLayer(
+            name="Transmission",
+            frame=plat.PathFrame([s["route"] for s in net.sections]),
+            color=plat.categorical(1, mode),
+            width_m=800.0,
+            opacity=0.85,
+        )
+    )
     MAPS.mkdir(parents=True, exist_ok=True)
     path = MAPS / f"austria-terrain-{mode}.html"
     m.save(str(path))
@@ -228,15 +261,24 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
     # the page for detail the forcing cannot support.
     cells = an.cover(net.polygon, grid_res)
     ll = np.array([h3.cell_to_latlng(c) for c in cells])
-    grid_forcing = forcing_at(ll[:, 1], ll[:, 0], forcing["weather"], forcing["terrain"], days)
+    grid_forcing = forcing_at(
+        ll[:, 1], ll[:, 0], forcing["weather"], forcing["terrain"], days
+    )
     grid_models = ah.run(grid_forcing)
 
     # Cells snapped to the conductor, three across.
-    corr = an.corridor_cells(net.sections, CORRIDOR_RES, CORRIDOR_RINGS)
-    cl = np.array([h3.cell_to_latlng(c) for c in corr])
-    corr_models = ah.run(
-        forcing_at(cl[:, 1], cl[:, 0], forcing["weather"], forcing["terrain"], days)
-    )
+    corridors = {}
+    for res in CORRIDOR_RES:
+        cc = an.corridor_cells(net.sections, res, CORRIDOR_RINGS)
+        cl = np.array([h3.cell_to_latlng(c) for c in cc])
+        corridors[res] = (
+            cc,
+            ah.run(
+                forcing_at(
+                    cl[:, 1], cl[:, 0], forcing["weather"], forcing["terrain"], days
+                )
+            ),
+        )
 
     # The network. Towers carry their own series; a section carries the
     # worst of the spans along it, sampled at both ends and the middle.
@@ -246,7 +288,9 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
     subs = net.substations
     plon = np.concatenate([tlon, [s["lon"] for s in subs]])
     plat_ = np.concatenate([tlat, [s["lat"] for s in subs]])
-    point_forcing = forcing_at(plon, plat_, forcing["weather"], forcing["terrain"], days)
+    point_forcing = forcing_at(
+        plon, plat_, forcing["weather"], forcing["terrain"], days
+    )
     point_models = ah.run(point_forcing)
 
     sections = net.sections
@@ -261,22 +305,72 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
     owner = np.asarray(owner)
     sec_bearing = np.array([_bearing(s["route"][0], s["route"][-1]) for s in sections])
     line_forcing = forcing_at(
-        sample_pts[:, 0], sample_pts[:, 1], forcing["weather"], forcing["terrain"], days,
+        sample_pts[:, 0],
+        sample_pts[:, 1],
+        forcing["weather"],
+        forcing["terrain"],
+        days,
         bearing=sec_bearing[owner],
     )
     line_models = ah.run(line_forcing)
 
     pclass = np.array(["tower"] * len(towers) + ["substation"] * len(subs))
-    plabels = [
-        f"{t['id']} · {t['structure']} tower, {t['kv']:.0f} kV" for t in towers
-    ] + [
+
+    def describe_tower(t):
+        # Everything OSM actually recorded about this structure, in the
+        # order an engineer would read it: what it is, then what it is made
+        # of, then which number it carries on the line.
+        # A handful of line vertices coincide with equipment inside a
+        # switchyard - a transformer bay, a disconnector. Calling one a
+        # "tension transformer" would be nonsense, so it is a structure
+        # standing at that equipment instead.
+        kind = t.get("kind", "tower")
+        at = "" if kind in ("tower", "portal") else f" at a {kind}"
+        noun = kind if kind in ("tower", "portal") else "structure"
+        frame = t.get("frame")
+        head = f"{t['id']} · {t['kv']:.0f} kV {t['structure']} {noun}{at}"
+        bits = [head if not frame else f"{head} ({frame})"]
+        if t.get("structure_source") == "surveyed":
+            bits.append("role surveyed")
+        if t.get("design"):
+            # OSM joins design words with underscores, and "donau" is a
+            # proper noun - the Danube-crossing head these lines are named
+            # for - so it reads wrong in lower case.
+            design = t["design"].replace("_", " ")
+            design = design.replace("donau", "Donau")
+            bits.append(f"{design} head")
+        if t.get("material"):
+            bits.append(t["material"])
+        if t.get("height_m"):
+            bits.append(f"{t['height_m']:.0f} m")
+        if t.get("ref"):
+            bits.append(f"no. {t['ref']}")
+        bits.append(
+            f"{len(t['sections'])} section{'s' if len(t['sections']) > 1 else ''}"
+        )
+        if t.get("operator"):
+            bits.append(t["operator"])
+        return " · ".join(bits)
+
+    plabels = [describe_tower(t) for t in towers] + [
         f"{s['id']} · {s['name'] or 'substation'}, {s['kv']:.0f} kV" for s in subs
     ]
-    slabels = [
-        f"{s['id']} · {s['length_m'] / 1000:.1f} km, {s['kv']:.0f} kV"
-        + (f" · {s['name']}" if s["name"] else "")
-        for s in sections
-    ]
+
+    def describe(sec):
+        bits = [f"{sec['id']} · {sec['length_m'] / 1000:.1f} km, {sec['kv']:.0f} kV"]
+        if sec.get("circuits"):
+            bits.append(f"{sec['circuits']}-circuit")
+        if sec.get("wires"):
+            bits.append(f"{sec['wires']} bundle")
+        elif sec.get("cables"):
+            bits.append(f"{sec['cables']} conductors")
+        if sec.get("operator"):
+            bits.append(sec["operator"])
+        if sec.get("name"):
+            bits.append(sec["name"])
+        return " · ".join(bits)
+
+    slabels = [describe(s) for s in sections]
 
     m = plat.Map(
         title="Austria · transmission hazard cube",
@@ -308,6 +402,19 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
             raw = line_models[name]
             for i in range(len(sections)):
                 secs[:, i] = np.nanmax(raw[:, owner == i], axis=1)
+            if name == "Line slap":
+                # Subconductors cannot clash where there is only one of
+                # them. OSM tags the bundle on 36.5% of ways; a section
+                # known to be single-wire is blanked, and one with no tag
+                # is left in rather than guessed away - 220 kV and above
+                # in this network is bundled far more often than not.
+                single = np.array(
+                    [
+                        str(sec.get("wires") or "").lower() == "single"
+                        for sec in sections
+                    ]
+                )
+                secs[:, single] = np.nan
 
         m.add(
             plat.CubeLayer(
@@ -316,9 +423,12 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
                 frame=plat.CubeFrame(np.array(cells, dtype=object), days, unit(values)),
                 resolutions=COARSER,
                 coarsen_how="max",
-                corridor=plat.CubeFrame(
-                    np.array(corr, dtype=object), days, unit(corr_models[name])
-                ),
+                corridors={
+                    res: plat.CubeFrame(
+                        np.array(cc, dtype=object), days, unit(cm[name])
+                    )
+                    for res, (cc, cm) in corridors.items()
+                },
                 threshold=0.25,
                 # The stack leans about tan(52 deg) of its own height
                 # across the screen. At 9,000 m a step the volume stood
@@ -328,9 +438,14 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
                 slice_height_m=3200.0,
                 opacity=0.72,
                 network=plat.NetworkCubeFrame(
-                    plon, plat_, unit(pts),
-                    [s["route"] for s in sections], unit(secs), days,
-                    point_labels=plabels, segment_labels=slabels,
+                    plon,
+                    plat_,
+                    unit(pts),
+                    [s["route"] for s in sections],
+                    unit(secs),
+                    days,
+                    point_labels=plabels,
+                    segment_labels=slabels,
                 ),
             )
         )
@@ -346,26 +461,49 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
             return [list(p) for p in route]
         return [list(c) for c in LineString(route).simplify(tol_deg).coords]
 
-    m.add(plat.PathLayer(
-        name="Austria",
-        frame=plat.PathFrame([coarse(r, 0.01) for r in net.outline]),
-        color=plat.categorical(7, mode), width_m=900.0, opacity=0.5))
-    m.add(plat.PathLayer(
-        name="220 kV",
-        frame=plat.PathFrame([coarse(s["route"]) for s in sections if s["kv"] < 300]),
-        color=plat.categorical(0, mode), width_m=700.0, opacity=0.75))
-    m.add(plat.PathLayer(
-        name="380 kV",
-        frame=plat.PathFrame([coarse(s["route"]) for s in sections if s["kv"] >= 300]),
-        color=plat.categorical(1, mode), width_m=1100.0, opacity=0.9))
+    m.add(
+        plat.PathLayer(
+            name="Austria",
+            frame=plat.PathFrame([coarse(r, 0.01) for r in net.outline]),
+            color=plat.categorical(7, mode),
+            width_m=900.0,
+            opacity=0.5,
+        )
+    )
+    m.add(
+        plat.PathLayer(
+            name="220 kV",
+            frame=plat.PathFrame(
+                [coarse(s["route"]) for s in sections if s["kv"] < 300]
+            ),
+            color=plat.categorical(0, mode),
+            width_m=700.0,
+            opacity=0.75,
+        )
+    )
+    m.add(
+        plat.PathLayer(
+            name="380 kV",
+            frame=plat.PathFrame(
+                [coarse(s["route"]) for s in sections if s["kv"] >= 300]
+            ),
+            color=plat.categorical(1, mode),
+            width_m=1100.0,
+            opacity=0.9,
+        )
+    )
 
     MAPS.mkdir(parents=True, exist_ok=True)
     path = MAPS / f"austria-hazard-cube-{mode}.html"
     m.save(str(path))
     return path, {
-        "cells": len(cells), "days": len(days), "models": len(grid_models),
-        "towers": len(towers), "sections": len(sections), "substations": len(subs),
-        "corridor_cells": len(corr), "corridor_res": CORRIDOR_RES,
+        "cells": len(cells),
+        "days": len(days),
+        "models": len(grid_models),
+        "towers": len(towers),
+        "sections": len(sections),
+        "substations": len(subs),
+        "corridor_cells": {r: len(c) for r, (c, _) in corridors.items()},
         "circuit_km": round(net.circuit_km()),
     }
 

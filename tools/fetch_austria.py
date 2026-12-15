@@ -35,6 +35,37 @@ ENDPOINTS = (
 BBOX = "46.30,9.40,49.10,17.25"  # Austria with a margin, clipped later
 MIN_KV = 220  # APG runs 220 and 380; below that is distribution
 
+# The structures themselves are mapped as nodes, separately from the way
+# that runs through them. A ``power=line`` vertex and a ``power=tower``
+# node at the same position are the same steel: one carries the geometry,
+# the other carries what the steel is. Joining them is the only way to know
+# a tower's design class, and it is also the only way to tell a tower from
+# a dead-end portal at a substation entry.
+# Towers and portals are the structures themselves. Transformers and
+# switches are here because a line vertex sometimes lands on equipment
+# inside a switchyard, and it is worth knowing that is what happened.
+# ``terminal`` and ``insulator`` are deliberately absent: between them they
+# are nearly half of every power node in the box and they matched 25 of
+# 11,386 structures, which is not a trade worth making on a build input.
+ASSET_KINDS = ("tower", "portal", "transformer", "switch")
+
+# Tags worth carrying. Everything else on these nodes is survey provenance,
+# addresses or roof colours, which say nothing about how a structure loads.
+ASSET_TAGS = (
+    "design",
+    "material",
+    "structure",
+    "line_attachment",
+    "line_management",
+    "line_arrangement",
+    "ref",
+    "height",
+    "operator",
+    "rating",
+    "transformer",
+    "switch",
+)
+
 
 def _overpass(query: str, tries_per_endpoint: int = 2) -> dict:
     last = None
@@ -97,9 +128,36 @@ def _lines() -> list[dict]:
                 "name": tags.get("name") or tags.get("ref") or "",
                 "operator": tags.get("operator", ""),
                 "line_type": tags.get("line", "line"),
+                "ref": tags.get("ref", ""),
+                "frequency": tags.get("frequency", ""),
                 "location": tags.get("location", "overhead"),
             }
         )
+    return out
+
+
+def _assets() -> list[dict]:
+    """Structure nodes, trimmed to the tags that describe the structure."""
+    kinds = "|".join(ASSET_KINDS)
+    data = _overpass(
+        f"[out:json][timeout:600];"
+        f'(node["power"~"^({kinds})$"]({BBOX}););'
+        # ``center`` as well as ``tags``: a bare ``out tags`` returns the
+        # tags without the coordinate, and the coordinate is the join key.
+        f"out tags center;"
+    )
+    out = []
+    for el in data.get("elements", []):
+        tags = el.get("tags", {})
+        kind = tags.get("power")
+        if kind not in ASSET_KINDS or el.get("lon") is None:
+            continue
+        keep = {k: tags[k] for k in ASSET_TAGS if tags.get(k)}
+        # A bare tower node tells us nothing the way's vertex did not
+        # already tell us, and there are a hundred thousand of them.
+        if not keep and kind == "tower":
+            continue
+        out.append({"lon": el["lon"], "lat": el["lat"], "power": kind, **keep})
     return out
 
 
@@ -147,7 +205,14 @@ def _max_kv(value: str):
 
 def build(refresh: bool = False) -> dict:
     if CACHE.exists() and not refresh:
-        return json.loads(CACHE.read_text())
+        payload = json.loads(CACHE.read_text())
+        # Top up rather than re-fetch: a cache written before structures
+        # were collected is still a good cache of lines and boundary, and
+        # the national line query is ten minutes of somebody else's server.
+        if not payload.get("assets"):
+            payload["assets"] = _assets()
+            CACHE.write_text(json.dumps(payload))
+        return payload
     payload = {
         "source": {
             "network": "OpenStreetMap via Overpass",
@@ -157,6 +222,7 @@ def build(refresh: bool = False) -> dict:
         },
         "boundary": _boundary(),
         "lines": _lines(),
+        "assets": _assets(),
         "substations": _substations(),
     }
     CACHE.write_text(json.dumps(payload))
@@ -178,6 +244,12 @@ if __name__ == "__main__":
     print(f"boundary rings   {len(d['boundary']):,}")
     print(f"lines            {len(d['lines']):,}  ({km:,.0f} km, {verts:,} vertices)")
     print(f"substations      {len(d['substations']):,}")
+    kinds = {}
+    for a in d.get("assets", []):
+        kinds[a["power"]] = kinds.get(a["power"], 0) + 1
+    print(
+        f"structure nodes  {len(d.get('assets', [])):,}  {dict(sorted(kinds.items()))}"
+    )
     kvs = {}
     for ln in d["lines"]:
         kvs[ln["kv"]] = kvs.get(ln["kv"], 0) + 1
