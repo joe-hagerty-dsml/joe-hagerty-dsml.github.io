@@ -26,8 +26,13 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 MAPS = Path(__file__).resolve().parent.parent / "maps"
-GRID_RES = 6          # about 3.2 km across; see note in build()
-COARSER = (4, 5)
+# r6 hexagons are 7.5 km across, which is wider than most alpine valleys
+# are long: a single cell swallowed the Inn valley floor and the ridges on
+# both sides and reported one number for them. r7 is 2.8 km, which is the
+# finest the page can carry at fifteen models and is comparable to the
+# 400 m DEM it samples.
+GRID_RES = 7
+COARSER = (5, 6)
 LAPSE_C_PER_M = -0.0065
 
 
@@ -56,7 +61,7 @@ def _interp_weather(w: dict, lon: np.ndarray, lat: np.ndarray) -> dict:
     return out, model_elev
 
 
-def _terrain(t: dict, lon: np.ndarray, lat: np.ndarray, ring_m: float = 1500.0):
+def _terrain(t: dict, lon: np.ndarray, lat: np.ndarray, ring_m: float = 1000.0):
     """Elevation and the platform's exposure factor at arbitrary points."""
     import hazard_platform.hazards.wind.kernels as wk
     from fetch_forcing import interpolate
@@ -135,6 +140,59 @@ def _bearing(a, b) -> float:
     y = math.sin(d) * math.cos(lat2)
     x = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(d)
     return math.degrees(math.atan2(y, x)) % 360.0
+
+
+def build_terrain(mode: str = "light", decimate: int = 2):
+    """The DEM on its own, which is where every spatial pattern comes from.
+
+    The hazard fields are driven by two things: a weather field at 25 km,
+    and this. At 25 km the weather is nearly flat across a country 600 km
+    wide, so almost all of the structure in the maps next door is terrain -
+    which makes the terrain worth looking at directly rather than only
+    through what was derived from it.
+    """
+    import austria_network as an
+    import fetch_austria
+    import fetch_dem_tiles
+    import plat
+
+    net = an.build(fetch_austria.build())
+    t = fetch_dem_tiles.fetch(9.3, 46.3, 17.3, 49.1)
+    lats = np.asarray(t["lats"], float)
+    lons = np.asarray(t["lons"], float)
+    elev = np.asarray(t["elevation_m"], float)[::decimate, ::decimate]
+    lats = lats[::decimate]
+    lons = lons[::decimate]
+    # Row 0 north, which is what RasterFrame documents and expects.
+    if lats[0] < lats[-1]:
+        lats = lats[::-1]
+        elev = elev[::-1, :]
+
+    frame = plat.RasterFrame(elev, float(lons.min()), float(lats.min()),
+                             float(lons.max()), float(lats.max()))
+    dx, dy = frame.pixel_size_m()
+    m = plat.Map(
+        title="Austria · terrain",
+        subtitle=(f"{elev.shape[0]}x{elev.shape[1]} raster at {dx:.0f}x{dy:.0f} m · "
+                  f"{elev.min():.0f}–{elev.max():.0f} m · Terrarium tiles · "
+                  "the field every hazard model on the national cube resolves over"),
+        mode=mode,
+    )
+    m.add(plat.RasterLayer(name="Elevation", unit="m", opacity=0.9, frame=frame,
+                           description="Terrarium elevation tiles, decoded and decimated."),
+          legend="m")
+    m.add(plat.PathLayer(
+        name="Austria",
+        frame=plat.PathFrame([np.asarray(r, dtype=float) for r in net.outline]),
+        color=plat.categorical(7, mode), width_m=900.0, opacity=0.6))
+    m.add(plat.PathLayer(
+        name="Transmission",
+        frame=plat.PathFrame([s["route"] for s in net.sections]),
+        color=plat.categorical(1, mode), width_m=800.0, opacity=0.85))
+    MAPS.mkdir(parents=True, exist_ok=True)
+    path = MAPS / f"austria-terrain-{mode}.html"
+    m.save(str(path))
+    return path
 
 
 def build(mode: str = "light", grid_res: int = GRID_RES):
@@ -297,6 +355,9 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
 
 
 if __name__ == "__main__":
+    for mode in ("light", "dark"):
+        tp = build_terrain(mode)
+    print(f"  {tp.name}  {tp.stat().st_size / 1048576:.2f} MB")
     for mode in ("light", "dark"):
         p, info = build(mode)
         size = p.stat().st_size / 1048576

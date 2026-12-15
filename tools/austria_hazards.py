@@ -78,8 +78,17 @@ def run(forcing: dict) -> dict[str, np.ndarray]:
     out: dict[str, np.ndarray] = {}
 
     # ---------------------------------------------------------- wind
-    gust_mps = wk.gust_speed(wind, np.full_like(wind, 1.45))
-    out["Wind loading"] = wk.dynamic_pressure(np.maximum(gust_mps, gust))
+    # ERA5's gust is a flat-terrain quantity, exactly like its mean wind,
+    # so it has to be exposed before it is compared with anything. The
+    # first version took max(terrain-adjusted gust, raw ERA5 gust), and
+    # since ERA5's gust runs 2.88x its mean while the adjusted one tops out
+    # at 1.90x, the raw value won in 84% of cells and the terrain was
+    # silently discarded - which is why the whole field had a spatial
+    # spread ratio of exactly 1.00 against a no-terrain counterfactual.
+    exposure = forcing.get("exposure")
+    gust_exposed = gust * (1.0 if exposure is None else exposure)
+    gust_from_mean = wk.gust_speed(wind, np.full_like(wind, 1.45))
+    out["Wind loading"] = wk.dynamic_pressure(np.maximum(gust_from_mean, gust_exposed))
 
     flow, cond = FlowConfig(), ConductorConfig()
     window = np.vstack([

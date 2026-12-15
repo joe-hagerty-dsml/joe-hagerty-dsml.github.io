@@ -1780,7 +1780,8 @@ rather than asserted, and the viewer lets you watch it appear.</p>
 <p>The circuit above is 14 km. <a href="../maps/austria-hazard-cube-light.html"><b>Austria's
 transmission network</b></a> is <b>3,325 km of 220 and 380 kV overhead line</b> — 12,713
 towers, 1,349 line sections and 90 substations, pulled from OpenStreetMap and clipped to
-the national boundary — with <b>fifteen hazard models</b> over thirteen days.</p>
+the national boundary — with <b>fifteen hazard models</b> over thirteen days, on a 2.8 km
+hex grid.</p>
 
 <p>In OSM a <code>power=line</code> way is drawn <em>through its towers</em>, so its
 vertices are surveyed structure positions rather than a centerline. Not every vertex is a
@@ -1809,6 +1810,34 @@ is not one. Running either would produce a field of zeros and a legend, which is
 than an absence because it looks like a result. And what is computed is the
 <em>event-driven</em> component of each model: several of the platform's indices also take
 a chronic and an anomaly term that need years of baseline, and this is a fortnight.</p>
+
+<h3>Where the terrain is, and how much it matters</h3>
+
+<p>Two things drive every one of these fields: a weather field at 25 km, and the ground.
+Over a country 600 km wide the weather field is nearly flat, so almost all of the structure
+is terrain — which makes it worth checking whether the terrain was actually doing anything,
+and worth <a href="../maps/austria-terrain-light.html"><b>looking at directly</b></a>.</p>
+
+<p>Checking found a bug. ERA5 publishes a gust as well as a mean wind, and the wind loading
+model took <code>max(terrain-adjusted gust, raw ERA5 gust)</code>. ERA5's gust runs 2.88×
+its mean while the terrain-adjusted one tops out at 1.90×, so <b>the raw value won in 84%
+of cells and the terrain was discarded</b> — the field had a spatial spread ratio of exactly
+1.00 against a no-terrain counterfactual, which is what a field with no terrain in it looks
+like. ERA5's gust is a flat-terrain quantity like its mean, so it is now exposed before
+anything is compared. The ratio is 1.26.</p>
+
+<p>With that fixed, the honest measure is not spread but <em>pattern</em>: the correlation
+between each field and the same field computed with the terrain switched off. Across the
+whole country most models stay recognisable. <b>Above 1,200 m they do not.</b></p>
+<table><thead><tr><th>model</th><th>r, whole country</th><th>r, above 1,200 m</th></tr></thead><tbody><tr><td>Snow shedding</td><td>0.753</td><td>0.094</td></tr><tr><td>Line slap</td><td>0.791</td><td>0.078</td></tr><tr><td>Rain on snow</td><td>0.568</td><td>0.162</td></tr><tr><td>Wet snow accretion</td><td>0.818</td><td>0.492</td></tr><tr><td>Galloping onset</td><td>0.887</td><td>0.541</td></tr><tr><td>Ice load</td><td>0.907</td><td>0.559</td></tr><tr><td>Frost heave</td><td>0.808</td><td>0.867</td></tr><tr><td>Conductor heating</td><td>0.990</td><td>0.965</td></tr><tr><td>Soil saturation surplus</td><td>1.000</td><td>1.000</td></tr></tbody></table>
+
+<p>In the 5,020 alpine cells, snow shedding and line slap are <em>uncorrelated</em> with
+their no-terrain counterparts, and galloping, icing and wet snow are barely half
+correlated. Those are precisely the hazards that threaten an overhead conductor, and in
+the mountains the terrain is not a correction to them — it is the thing that decides them.
+The models that barely move are driven by a precipitation balance rather than a
+temperature threshold, which is the expected result and the reason to trust the rest.</p>
+
 
 <p>Exposure is per asset class here too, and the classes differ: a tower is a steel lattice
 on a foundation and gets frost heave and wet-dry cycling; a conductor is aluminum in air
