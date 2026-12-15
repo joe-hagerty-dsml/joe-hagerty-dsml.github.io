@@ -247,7 +247,12 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
                 resolutions=COARSER,
                 coarsen_how="max",
                 threshold=0.25,
-                slice_height_m=9000.0,
+                # The stack leans about tan(52 deg) of its own height
+                # across the screen. At 9,000 m a step the volume stood
+                # 108 km tall and the upper slices were drawn over Bohemia,
+                # which reads as a hazard map of the wrong country. Sized
+                # instead so the lean stays a tenth of the footprint.
+                slice_height_m=3200.0,
                 opacity=0.72,
                 network=plat.NetworkCubeFrame(
                     plon, plat_, unit(pts),
