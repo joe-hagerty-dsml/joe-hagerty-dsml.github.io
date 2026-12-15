@@ -360,6 +360,19 @@ than an absence because it looks like a result. And what is computed is the
 <em>event-driven</em> component of each model: several of the platform's indices also take
 a chronic and an anomaly term that need years of baseline, and this is a fortnight.</p>
 
+<h3>Snapping the bins to the conductor</h3>
+
+<p>A national grid has to be coarse enough to cover a country, and most of what it covers
+has no asset in it. So the resolution chooser has one more entry: a <b>corridor</b> of
+cells that follow the line itself, three across.</p>
+
+<p>The cells are found by walking the H3 grid between consecutive tower positions rather
+than by buffering a geometry, then widened by one ring. At <b>r8 that is 1.07 km cells in a
+3.2 km band</b> — 9,684 of them, against 16,418 for the whole country. The corridor covers
+about 8% of Austria, which is exactly why it can be an order of magnitude finer than the
+grid for the same page: the cells worth having are the ones the conductor passes through
+and their immediate neighbors.</p>
+
 <h3>Where the terrain is, and how much it matters</h3>
 
 <p>Two things drive every one of these fields: a weather field at 25 km, and the ground.

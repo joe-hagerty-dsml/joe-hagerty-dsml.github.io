@@ -33,6 +33,11 @@ MAPS = Path(__file__).resolve().parent.parent / "maps"
 # 400 m DEM it samples.
 GRID_RES = 7
 COARSER = (5, 6)
+# The corridor rides at r8 - 1.07 km cells, three across for a 3.2 km band.
+# r9 would be a 1.2 km band at 400 m cells and 26,000 of them, which is
+# more page than the detail is worth at national scale.
+CORRIDOR_RES = 8
+CORRIDOR_RINGS = 1
 LAPSE_C_PER_M = -0.0065
 
 
@@ -226,6 +231,13 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
     grid_forcing = forcing_at(ll[:, 1], ll[:, 0], forcing["weather"], forcing["terrain"], days)
     grid_models = ah.run(grid_forcing)
 
+    # Cells snapped to the conductor, three across.
+    corr = an.corridor_cells(net.sections, CORRIDOR_RES, CORRIDOR_RINGS)
+    cl = np.array([h3.cell_to_latlng(c) for c in corr])
+    corr_models = ah.run(
+        forcing_at(cl[:, 1], cl[:, 0], forcing["weather"], forcing["terrain"], days)
+    )
+
     # The network. Towers carry their own series; a section carries the
     # worst of the spans along it, sampled at both ends and the middle.
     towers = net.towers
@@ -304,6 +316,9 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
                 frame=plat.CubeFrame(np.array(cells, dtype=object), days, unit(values)),
                 resolutions=COARSER,
                 coarsen_how="max",
+                corridor=plat.CubeFrame(
+                    np.array(corr, dtype=object), days, unit(corr_models[name])
+                ),
                 threshold=0.25,
                 # The stack leans about tan(52 deg) of its own height
                 # across the screen. At 9,000 m a step the volume stood
@@ -350,6 +365,7 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
     return path, {
         "cells": len(cells), "days": len(days), "models": len(grid_models),
         "towers": len(towers), "sections": len(sections), "substations": len(subs),
+        "corridor_cells": len(corr), "corridor_res": CORRIDOR_RES,
         "circuit_km": round(net.circuit_km()),
     }
 

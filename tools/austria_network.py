@@ -253,6 +253,36 @@ def _turn(prev, here, nxt) -> float:
     return 180.0 - min(d, 360.0 - d)
 
 
+def corridor_cells(sections, resolution: int, rings: int = 1) -> list[str]:
+    """H3 cells that follow the conductor, ``2 * rings + 1`` across.
+
+    The cells a line actually passes through, found by walking the grid
+    between consecutive vertices, then widened by ``rings``. At one ring
+    the corridor is three cells across, which at r8 is 3.2 km - a band you
+    could send a patrol down, rather than a grid laid over a country.
+
+    This is the reason a corridor can be fine where a national grid cannot:
+    it covers about 8% of Austria, so the same page affords cells an order
+    of magnitude smaller.
+    """
+    import h3
+
+    core: set[str] = set()
+    for s in sections:
+        route = s["route"]
+        for i in range(len(route) - 1):
+            a = h3.latlng_to_cell(route[i][1], route[i][0], resolution)
+            b = h3.latlng_to_cell(route[i + 1][1], route[i + 1][0], resolution)
+            try:
+                core.update(h3.grid_path_cells(a, b))
+            except Exception:  # noqa: BLE001 - antimeridian or pentagon edge cases
+                core.update([a, b])
+    out: set[str] = set()
+    for c in core:
+        out.update(h3.grid_disk(c, rings))
+    return sorted(out)
+
+
 def cover(poly, resolution: int) -> list[str]:
     """Every H3 cell whose center falls inside the country."""
     import h3
