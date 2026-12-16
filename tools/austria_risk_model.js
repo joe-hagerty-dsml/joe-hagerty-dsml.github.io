@@ -49,6 +49,71 @@ function poisson(lam, rand) {
 
 let LAST = null;
 
+// ---------------------------------------------------------------------
+// Distributional statistics
+// ---------------------------------------------------------------------
+// An annual-loss distribution is compound Poisson: a random number of
+// events, each of random size. It is skewed, it has an atom at zero, and
+// its mean is not its typical year. Reporting a single expected value for
+// it is the commonest way a risk number misleads, so everything that
+// describes its shape is computed and shown.
+function describe(samples) {
+  const n = samples.length;
+  const sorted = Float64Array.from(samples).sort();
+  const q = p => sorted[Math.min(n - 1, Math.max(0, Math.floor(p * n)))];
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += samples[i];
+  mean /= n;
+  let m2 = 0, m3 = 0, zeros = 0;
+  for (let i = 0; i < n; i++) {
+    const d = samples[i] - mean;
+    m2 += d * d; m3 += d * d * d;
+    if (samples[i] <= 0) zeros++;
+  }
+  const varr = m2 / Math.max(n - 1, 1);
+  const sd = Math.sqrt(varr);
+  // Fisher-Pearson skewness. Positive and large is the signature of a
+  // loss distribution whose mean is driven by its tail.
+  const skew = n > 2 ? (m3 / n) / Math.pow(m2 / n, 1.5) : 0;
+  // Tail value at risk: the mean of the losses beyond the quantile, not
+  // the quantile itself. Coherent where VaR is not, which is what lets
+  // the Euler allocation downstream sum exactly.
+  const tvar = p => {
+    const k = Math.min(n - 1, Math.floor(p * n));
+    let s = 0, c = 0;
+    for (let i = k; i < n; i++) { s += sorted[i]; c++; }
+    return c ? s / c : sorted[n - 1];
+  };
+  return {
+    n, mean, sd, cv: mean > 0 ? sd / mean : 0, skew,
+    median: q(0.5), zeroShare: zeros / n,
+    var90: q(0.90), var99: q(0.99), var995: q(0.995),
+    tvar99: tvar(0.99),
+    rp: {10: q(0.9), 50: q(0.98), 100: q(0.99), 250: q(1 - 1 / 250)},
+    // The standard error of the mean is the easy one. The tail estimate
+    // is the one worth quoting, because it is read off the handful of
+    // simulated years that landed beyond the quantile.
+    seMean: sd / Math.sqrt(n),
+    nTail99: n - Math.floor(0.99 * n),
+  };
+}
+
+// Bootstrap a confidence interval on any statistic of the sample. The
+// simulation is an estimate, and an estimate without an interval invites
+// a reader to believe its last two digits.
+function bootstrapCI(samples, stat, draws, seed) {
+  const n = samples.length;
+  const rand = rng(seed);
+  const out = new Float64Array(draws);
+  const buf = new Float64Array(n);
+  for (let d = 0; d < draws; d++) {
+    for (let i = 0; i < n; i++) buf[i] = samples[(rand() * n) | 0];
+    out[d] = stat(buf);
+  }
+  const sorted = Float64Array.from(out).sort();
+  return [sorted[Math.floor(0.025 * draws)], sorted[Math.floor(0.975 * draws)]];
+}
+
 function platCompute(ctx, params) {
   const MODELS = ctx.riskModels || window.RISK_MODELS;
   const net = ctx.network;
@@ -210,7 +275,8 @@ function platCompute(ctx, params) {
 
     // --- corridors, from the cells each flagged section runs through
     const style = FAMILY_STYLE[tag];
-    const out = {tag, median, lam, capital, capTotal, aal, q, panels, bands: []};
+    const out = {tag, median, lam, capital, capTotal, aal, q, panels, port,
+                 bands: []};
     if (!window.h3 || !net.segments) return out;
     const res = h3.getResolution(ctx.cells[0]);
     const cellsOf = (a) => {
@@ -252,6 +318,51 @@ function platCompute(ctx, params) {
     return out;
   }
 
+  // --- the per-model regime
+  //
+  // The composite answers "what is the risk". It cannot answer "from
+  // what", because a union probability has no additive decomposition.
+  // So each hazard is also run through the whole chain on its own, at
+  // the composite's calibration, and the four single-peril distributions
+  // are reported beside it. They do not sum to the composite - a day
+  // that brings two perils only breaks the section once - and that gap
+  // is itself reported rather than hidden.
+  function simulateOne(panels, median, seed) {
+    const lam = new Float64Array(nSeg);
+    for (let a = 0; a < nSeg; a++) {
+      let acc = 0;
+      for (let t = 0; t < T; t++) {
+        let survive = 1;
+        for (const p of panels) {
+          const x = p[t * nSeg + a];
+          if (x > 0) survive *= (1 - normCdf(Math.log(x / median) / beta));
+        }
+        acc += 1 - survive;
+      }
+      lam[a] = Math.min((acc / T) * 365, 52);
+    }
+    const nSims = Math.round(params.sims);
+    const rand = rng(seed);
+    const port = new Float64Array(nSims);
+    for (let sI = 0; sI < nSims; sI++) {
+      let tot = 0;
+      for (let a = 0; a < nSeg; a++) {
+        const k = poisson(lam[a], rand);
+        for (let e = 0; e < k; e++) {
+          const g = Math.sqrt(-2 * Math.log(rand() || 1e-12)) * Math.cos(2 * Math.PI * rand());
+          const hours = Math.min(params.restore_h * Math.exp(durBeta * g), 720);
+          const mult = Math.max(0.05, 1 + 0.7 * (rand() + rand() + rand() - 1.5) * 1.1);
+          tot += (mw[a] * hours * params.price + 5000) * mult;
+        }
+      }
+      port[sI] = tot;
+    }
+    let lamTotal = 0;
+    for (let a = 0; a < nSeg; a++) lamTotal += lam[a];
+    return {port, lam, lamTotal};
+  }
+
+  const LASTKM = km;
   const results = families.map(([tag, panels]) => runFamily(tag, panels));
   const bands = [];
   for (const r of results) bands.push(...r.bands);
@@ -259,8 +370,24 @@ function platCompute(ctx, params) {
   LAST = {results, nSeg, T, mw, km, kv, beta, price: params.price, bands,
           byBand: bands.map(b => results.find(r => r.tag === b.family))};
 
+  // Per-peril runs, at the first family's calibration so the four are
+  // on one footing and comparable with the composite above them.
+  const base = results[0];
+  const perModel = MODELS.map((mi, h) => {
+    const one = simulateOne([base.panels[h]], base.median, 101 + h);
+    const st = describe(one.port);
+    st.lamTotal = one.lamTotal;
+    return {name: ctx.models[mi], mi, stats: st, port: one.port};
+  });
+  const compositeStats = describe(base.port);
+  compositeStats.lamTotal = base.lam.reduce((a, b) => a + b, 0);
+  const tvarCI = bootstrapCI(base.port,
+    sm => { const s2 = Float64Array.from(sm).sort(); let a = 0, c = 0;
+            for (let i = Math.floor(0.99 * s2.length); i < s2.length; i++) { a += s2[i]; c++; }
+            return c ? a / c : 0; }, 160, 7);
+
   const money = x => '$' + (x >= 1e9 ? (x / 1e9).toFixed(2) + 'bn'
-    : (x / 1e6).toFixed(1) + 'M');
+    : x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : (x / 1e3).toFixed(0) + 'k');
   const summary = [['implied faults / yr', targetFaults.toFixed(0)]];
   for (const r of results) {
     summary.push([`${r.tag} · calibrated median`, r.median.toFixed(2)]);
@@ -277,10 +404,129 @@ function platCompute(ctx, params) {
       `${shared} of ${Math.max(a.size, b.length)} sections`]);
   }
 
+  // --- the report: the distribution behind the headline
+  const pct = x => (100 * x).toFixed(1) + '%';
+  const report = [{
+    title: 'composite · ' + base.tag + ' driver',
+    note: 'Compound Poisson: a random number of events a year, each of '
+      + 'random size. Its mean is not its typical year, and these say by '
+      + 'how much.',
+    rows: [
+      ['mean annual loss', money(compositeStats.mean),
+       'The actuarial premium: what this network costs per year on average.'],
+      ['median year', money(compositeStats.median),
+       'Half of simulated years cost less than this. It sits below the mean '
+       + 'because the distribution is right-skewed - most years are quiet and '
+       + 'a few are not.'],
+      ['years with no loss at all', pct(compositeStats.zeroShare),
+       'The atom at zero. ' + (compositeStats.zeroShare > 0.2
+         ? 'A clean year is a common outcome here, so a run of them says very '
+           + 'little about whether the model is right.'
+         : 'At this frequency a clean year is essentially impossible: the '
+           + 'network is large enough that something fails somewhere every '
+           + 'year, even though any individual section almost never does.')],
+      ['coefficient of variation', compositeStats.cv.toFixed(2),
+       'Standard deviation over mean. ' + (compositeStats.cv > 1
+         ? 'Above 1: the spread exceeds the average, the signature of '
+           + 'low-frequency high-severity risk where the mean year is not a '
+           + 'typical year.'
+         : 'Below 1, so the portfolio is in its diversified regime - enough '
+           + 'independent sections that the total is stable even though each '
+           + 'one is not. The single-peril figures below are where the '
+           + 'volatile profiles show up.')],
+      ['skewness', compositeStats.skew.toFixed(2),
+       'Third standardized moment; a symmetric distribution scores zero. '
+       + (compositeStats.skew > 2
+         ? 'This large means the mean is carried by the tail rather than the '
+           + 'body.'
+         : 'Mildly right-skewed: pooling 574 sections has pulled the total '
+           + 'most of the way back toward normal, which is the central limit '
+           + 'theorem doing its work on the aggregate and not on the parts.')],
+      ['VaR 99%', money(compositeStats.var99),
+       'The loss exceeded in one year in a hundred. A quantile, and not '
+       + 'coherent: splitting a portfolio can lower the sum of its VaRs.'],
+      ['TVaR 99%', money(compositeStats.tvar99),
+       'The mean of the losses beyond VaR 99 - "when it goes wrong, how '
+       + 'wrong". Subadditive, which is what lets the Euler allocation sum '
+       + 'exactly.'],
+      ['TVaR 99% · 95% interval', money(tvarCI[0]) + ' – ' + money(tvarCI[1]),
+       'Bootstrap over ' + compositeStats.n.toLocaleString() + ' simulated '
+       + 'years. The width is the price of the sample size, not of the risk.'],
+      ['standard error of the mean', money(compositeStats.seMean),
+       'sd/sqrt(n). The mean is pinned down far better than the tail: TVaR 99 '
+       + 'rests on just ' + compositeStats.nTail99.toLocaleString() + ' years.'],
+      ['return periods · 10 / 50 / 250 yr',
+       money(compositeStats.rp[10]) + ' / ' + money(compositeStats.rp[50])
+       + ' / ' + money(compositeStats.rp[250])],
+    ],
+  }];
+
+  let sumOfPerils = 0;
+  for (const m of perModel) sumOfPerils += m.stats.mean;
+  report.push({
+    title: 'each peril on its own',
+    note: 'Every hazard run through the whole chain alone, at the composite\'s '
+      + 'calibration, so the four are comparable with it and with each other.',
+    rows: perModel
+      .slice()
+      .sort((a, b) => b.stats.mean - a.stats.mean)
+      .map(m => [m.name,
+        money(m.stats.mean) + '  cv ' + m.stats.cv.toFixed(1),
+        'faults/yr ' + m.stats.lamTotal.toFixed(2)
+        + ' · TVaR99 ' + money(m.stats.tvar99)
+        + ' · ' + pct(m.stats.zeroShare) + ' of years clean'])
+      .concat([[
+        'single perils sum to',
+        money(sumOfPerils) + ' vs ' + money(compositeStats.mean),
+        'The sum exceeds the composite by '
+        + pct(sumOfPerils / Math.max(compositeStats.mean, 1e-9) - 1)
+        + '. A union is not a sum: a day that brings two perils still only '
+        + 'breaks the section once, so adding single-peril results double '
+        + 'counts the overlap.',
+      ]]),
+  });
+
+  // --- assets at risk, and what is standing on them
+  const flagged = base.bands[base.bands.length - 1].sections;
+  const flaggedSet = new Set(flagged);
+  const net2 = ctx.network;
+  const pointsAtRisk = [];
+  const perPointCapital = new Float64Array(net2.nPoints);
+  const containing = window.SECTION_OF_POINT;
+  if (containing) {
+    for (let i = 0; i < net2.nPoints; i++) {
+      const sec = containing[i];
+      if (sec === undefined || sec < 0) continue;
+      // A structure inherits its section's capital, shared along it: the
+      // section is what the allocation was computed for, and a tower
+      // carries its share of the line it holds up.
+      const km = LASTKM[sec] || 1;
+      perPointCapital[i] = base.capital[sec] / Math.max(km, 0.1);
+      if (flaggedSet.has(sec)) pointsAtRisk.push(i);
+    }
+  }
+
+  // Equipment: how much capital is riding on the sites holding each class.
+  const badgeRows = {};
+  if (net2.pointBadges && containing) {
+    const byBadge = {};
+    for (let i = 0; i < net2.pointBadges.length; i++) {
+      const keys = net2.pointBadges[i] || [];
+      if (!keys.length) continue;
+      const sec = containing[i];
+      if (sec === undefined || sec < 0) continue;
+      for (const k of keys) {
+        byBadge[k] = (byBadge[k] || 0) + base.capital[sec] / Math.max(LASTKM[sec] || 1, 0.1);
+      }
+    }
+    for (const k of Object.keys(byBadge)) badgeRows[k] = money(byBadge[k]);
+  }
+
   return {
     bands,
-    assets: {segments: results[0].bands[results[0].bands.length - 1].sections},
+    assets: {segments: flagged, points: pointsAtRisk, badgeRows},
     summary,
+    report,
   };
 }
 

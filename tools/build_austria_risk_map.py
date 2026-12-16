@@ -48,6 +48,32 @@ def build(mode: str = "light"):
     # The section geometry the model needs and the cube does not carry:
     # length, voltage and circuit count decide capacity, and capacity is
     # what turns an outage into money.
+    # Which line a structure belongs to, so the allocation computed per
+    # section can be read back onto the towers holding that section up.
+    # Points are the towers followed by the substations, which is the
+    # order the network frame was built in; a substation belongs to no
+    # single line and is marked -1 rather than attached to an arbitrary
+    # one.
+    index_of = {sec["id"]: i for i, sec in enumerate(net.sections)}
+    section_of_point = [
+        next((index_of[sid] for sid in t.get("sections", []) if sid in index_of), -1)
+        for t in net.towers
+    ]
+    # A substation belongs to no single line, but it is not exposed to
+    # nothing either: it is exposed to the circuits that land on it. It
+    # takes the nearest section endpoint within 5 km, which is how a
+    # switchyard and the line reaching it are related on the ground.
+    # Without this the whole equipment inventory - which lives in
+    # switchyards - reports no exposure at all.
+    for sub in net.substations:
+        best, best_d = -1, 5000.0
+        for j, sec in enumerate(net.sections):
+            for end in (sec["route"][0], sec["route"][-1]):
+                d = an_haversine((sub["lon"], sub["lat"]), end)
+                if d < best_d:
+                    best, best_d = j, d
+        section_of_point.append(best)
+
     # Which of these accumulate. Measured rather than asserted: a model is
     # an accumulator if its field never falls, and whether a window-end
     # total or a spot value is the meaningful summary follows from that.
@@ -59,6 +85,7 @@ def build(mode: str = "light"):
         f"window.SECTION_KV = {json.dumps(kv)};\n"
         f"window.SECTION_CIRCUITS = {json.dumps(circuits)};\n"
         f"window.MODEL_CUMULATIVE = {json.dumps(cumulative)};\n"
+        f"window.SECTION_OF_POINT = {json.dumps(section_of_point)};\n"
     )
     m.title = "Austria · transmission risk"
     m.subtitle = (
@@ -144,6 +171,13 @@ def build(mode: str = "light"):
         source=preamble + MODEL_JS.read_text(),
     )
     return m
+
+
+def an_haversine(a, b) -> float:
+    """Metres between two lon/lat pairs, borrowed from the network module."""
+    import austria_network
+
+    return austria_network._haversine(a, b)
 
 
 def _cumulative_flags(ba, m) -> dict:
