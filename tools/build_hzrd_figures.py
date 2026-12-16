@@ -760,24 +760,15 @@ def fig_drought_shrink_swell(mode):
     legend(right, t, loc="upper left")
     save(fig, "drought-shrink-swell", mode)
 
+# Only the two that plot a measurement rather than an illustration. The
+# other fifteen were idealized curves standing in for behaviour the
+# platform had not yet been run at scale; the Austrian window now shows
+# that behaviour in the data itself, so they were retired rather than
+# left on the page beside it. Their functions above still work - the
+# curves are the physics - and re-adding a name here regenerates one.
 FIGURES = {
-    "galloping-nonmonotone": fig_galloping,
-    "wind-fatigue-band": fig_wind_fatigue,
-    "thermal-sag-cooling": fig_thermal_sag,
-    "salt-spray-decay": fig_salt_spray,
-    "ice-deposit-shape": fig_ice_shape,
     "hazard-validation": fig_validation,
-    "flood-lag-decay": fig_flood_lag,
     "thermal-asymmetry": fig_thermal_asymmetry,
-    "wind-loading": fig_wind_loading,
-    "wet-snow-band": fig_wet_snow,
-    "cyclone-damage": fig_cyclone_damage,
-    "corrosion-wetness": fig_corrosion_wetness,
-    "frost-heave-optimum": fig_frost_heave,
-    "wet-dry-damage": fig_wet_dry,
-    "shedding-slap": fig_shedding_slap,
-    "soil-memory": fig_soil_memory,
-    "drought-shrink-swell": fig_drought_shrink_swell,
 }
 
 

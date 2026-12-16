@@ -31,6 +31,28 @@ GH = "https://github.com/joe-hagerty-dsml"
 # ----------------------------------------------------------------------
 # content helpers
 # ----------------------------------------------------------------------
+def cube(
+    model: int,
+    *,
+    level: int = 2,
+    geometry: str = "hex",
+    t: int = 0,
+    stack: str = "build",
+    floor: int = 250,
+    view: str = "cube",
+    snap: int = 0,
+) -> str:
+    """A deep link into the Austrian time cube, at one exact state.
+
+    The viewer encodes its whole state in the fragment, so a sentence about
+    a model on a day can hand the reader that model on that day rather than
+    the front page of a map and an instruction. The argument order is the
+    fragment's own order, and ``model`` is the index in the chooser.
+    """
+    parts = [model, level, geometry, "blue", t, stack, floor, view, snap]
+    return "../maps/austria-hazard-cube-light.html#" + ",".join(str(p) for p in parts)
+
+
 def fig(ref: str, caption: str) -> str:
     """A library figure, light/dark, with its alt text taken from the repo.
 
@@ -40,13 +62,13 @@ def fig(ref: str, caption: str) -> str:
     lib, name = ref.split("/")
     alt = ALT[ref]
     return (
-        '<figure>\n  <picture>\n'
+        "<figure>\n  <picture>\n"
         f'    <source media="(prefers-color-scheme: dark)" '
         f'srcset="../assets/fig/{lib}/{name}-dark.svg">\n'
         f'    <img alt="{html.escape(alt, quote=True)}" '
         f'src="../assets/fig/{lib}/{name}-light.svg" loading="lazy" decoding="async">\n'
-        '  </picture>\n'
-        f'  <figcaption>{caption}</figcaption>\n</figure>'
+        "  </picture>\n"
+        f"  <figcaption>{caption}</figcaption>\n</figure>"
     )
 
 
@@ -59,7 +81,7 @@ def eq(name: str, alt: str, size: str = "md", note: str = "") -> str:
         f'srcset="../assets/math/{name}-dark.svg">\n'
         f'    <img alt="{html.escape(alt, quote=True)}" '
         f'src="../assets/math/{name}-light.svg" loading="lazy" decoding="async">\n'
-        f'  </picture>{tail}\n</div>'
+        f"  </picture>{tail}\n</div>"
     )
 
 
@@ -70,7 +92,8 @@ def table(head: list[str], rows: list[list[str]], win: int | None = None) -> str
     for i, r in enumerate(rows):
         cls = ' class="win"' if i == win else ""
         tds = "".join(
-            f"<td>{c}</td>" if j == 0 else f'<td class="num">{c}</td>' for j, c in enumerate(r)
+            f"<td>{c}</td>" if j == 0 else f'<td class="num">{c}</td>'
+            for j, c in enumerate(r)
         )
         body.append(f"<tr{cls}>{tds}</tr>")
     return (
@@ -273,7 +296,9 @@ def pagenav(libs: list[Library], i: int) -> str:
 def links_for(lib: Library) -> str:
     rows = [f'  <a class="btn primary" href="{GH}/{lib.slug}">Repository</a>']
     for label, rel in lib.docs:
-        rows.append(f'  <a class="btn" href="{GH}/{lib.slug}/blob/main/{rel}">{label}</a>')
+        rows.append(
+            f'  <a class="btn" href="{GH}/{lib.slug}/blob/main/{rel}">{label}</a>'
+        )
     chips = (
         '\n  <div class="chips">'
         + "".join(f'<span class="chip">{c}</span>' for c in lib.chips)

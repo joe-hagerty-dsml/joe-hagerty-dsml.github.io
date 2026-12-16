@@ -1,7 +1,8 @@
 """Every hazard model the platform carries that can reach Austria.
 
-Fifteen of the seventeen. The two that are left out are left out for a
-reason that is geographic rather than technical:
+Fifteen indices from fourteen of the seventeen models - the ice model
+supplies two, an opportunity and an accumulated load. Three models are
+absent. Two of them for a reason that is geographic rather than technical:
 
 * **Salt spray** needs a coastline to generate the aerosol. Austria has
   none, and the nearest sea is 150 km beyond its southern border.
@@ -9,6 +10,12 @@ reason that is geographic rather than technical:
 
 Running either would produce a field of zeros and a legend, which is worse
 than an absence because it looks like a result.
+
+The third, **thermal stress**, is left out for a reason that is about the
+window: its indices are degree-day sums and freeze-thaw counts measured
+against a climatological baseline, and thirteen days cannot establish one.
+The conductor-temperature pathway it shares a name with is covered - that
+is ``thermal_sag``, and it is here as *Conductor heating*.
 
 **What a thirteen-day window can and cannot support.** Several of the
 platform's hazard indices are composites that take a *chronic* term and an

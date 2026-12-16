@@ -8,6 +8,7 @@ account comes from the commit that fixed it.
 
 from __future__ import annotations
 
+import hzrd_austria
 from build_pages import GH, Library, Section, eq, fig, note, table
 
 # ======================================================================
@@ -21,7 +22,10 @@ FILT = Library(
     blurb="The numerical core the rest of the suite is built on: scoring rules, "
     "Kalman and regime filters, and generalized-Pareto tail estimation.",
     chips=["NumPy core", "CUDA · XLA · Dask · numba extras"],
-    docs=[("Mathematical reference", "docs/theory.md"), ("Backends", "docs/backends.md")],
+    docs=[
+        ("Mathematical reference", "docs/theory.md"),
+        ("Backends", "docs/backends.md"),
+    ],
     sections=[
         Section(
             "Why one library",
@@ -296,9 +300,33 @@ against a seasonal-naive reference.</p>
             + table(
                 ["model", "CRPS", "skill", "p10", "p90", "MAE", "cov80"],
                 [
-                    ["regime switching", "6.073", "+39.8%", "1.431", "3.339", "9.305", "70.4%"],
-                    ["jump diffusion", "6.869", "+31.9%", "2.113", "3.444", "8.986", "79.8%"],
-                    ["seasonal naive", "10.088", "ref", "4.298", "4.446", "12.943", "43.2%"],
+                    [
+                        "regime switching",
+                        "6.073",
+                        "+39.8%",
+                        "1.431",
+                        "3.339",
+                        "9.305",
+                        "70.4%",
+                    ],
+                    [
+                        "jump diffusion",
+                        "6.869",
+                        "+31.9%",
+                        "2.113",
+                        "3.444",
+                        "8.986",
+                        "79.8%",
+                    ],
+                    [
+                        "seasonal naive",
+                        "10.088",
+                        "ref",
+                        "4.298",
+                        "4.446",
+                        "12.943",
+                        "43.2%",
+                    ],
                 ],
             )
             + """
@@ -405,11 +433,35 @@ level so you can see where each method wins and loses.</p>
                 ["method", "RMSE", "skill", "L3", "L2", "L1", "leaf"],
                 [
                     ["base", "47.19", "—", "72.47", "67.39", "54.82", "31.74"],
-                    ["bottom_up", "63.13", "−33.8%", "159.49", "92.34", "63.98", "31.74"],
+                    [
+                        "bottom_up",
+                        "63.13",
+                        "−33.8%",
+                        "159.49",
+                        "92.34",
+                        "63.98",
+                        "31.74",
+                    ],
                     ["ols", "40.14", "+14.9%", "70.89", "58.10", "44.58", "26.40"],
-                    ["wls_struct", "44.15", "+6.4%", "93.27", "65.10", "46.80", "26.35"],
+                    [
+                        "wls_struct",
+                        "44.15",
+                        "+6.4%",
+                        "93.27",
+                        "65.10",
+                        "46.80",
+                        "26.35",
+                    ],
                     ["wls_var", "42.20", "+10.6%", "87.06", "64.57", "44.54", "24.47"],
-                    ["mint_shrink", "34.91", "+26.0%", "57.56", "54.22", "37.54", "22.79"],
+                    [
+                        "mint_shrink",
+                        "34.91",
+                        "+26.0%",
+                        "57.56",
+                        "54.22",
+                        "37.54",
+                        "22.79",
+                    ],
                 ],
             )
             + fig(
@@ -529,8 +581,11 @@ ARB = Library(
     "argues about it: percent of perfect-foresight revenue captured.",
     blurb="Degradation-aware battery dispatch, risk-aware optimization and capture-rate "
     "backtests against a perfect-foresight upper bound.",
-    chips=["Perfect-foresight upper bound", "CAISO OASIS loaders",
-           "Mean–CVaR frontier"],
+    chips=[
+        "Perfect-foresight upper bound",
+        "CAISO OASIS loaders",
+        "Mean–CVaR frontier",
+    ],
     docs=[("Mathematical reference", "docs/theory.md")],
     sections=[
         Section(
@@ -588,7 +643,10 @@ gives the optimizer nothing to hedge against. The gap between it and an ensemble
 comparable central accuracy is the entire argument for everything upstream in this
 suite.</p>
 """
-            + fig("arb/forecast-value", "Capture rate against forecast CRPS, falling monotonically."),
+            + fig(
+                "arb/forecast-value",
+                "Capture rate against forecast CRPS, falling monotonically.",
+            ),
         ),
         Section(
             "A real year",
@@ -747,7 +805,13 @@ tax credit then caps how much it may charge from the grid, and that cap interact
 the clipping in a way that is not obvious until you run it.</p>
 """
             + table(
-                ["POI as % of nameplate", "spill, MWh", "grid charging free", "25% cap", "none"],
+                [
+                    "POI as % of nameplate",
+                    "spill, MWh",
+                    "grid charging free",
+                    "25% cap",
+                    "none",
+                ],
                 [
                     ["50%", "5,816", "+30.5%", "+28.8%", "+23.5%"],
                     ["70%", "1,766", "+22.8%", "+16.9%", "+11.6%"],
@@ -819,7 +883,12 @@ changed an unrelated modeling choice. It is a null result, and the sweep is the 
 reason I know that.</p>
 """
             + table(
-                ["forecast", "CRPS, MW", "uplift capture", "gained over the climatology"],
+                [
+                    "forecast",
+                    "CRPS, MW",
+                    "uplift capture",
+                    "gained over the climatology",
+                ],
                 [
                     ["rolling climatology", "14.62", "34.7%", "—"],
                     ["reconciled, MinT shrink", "18.69", "34.1%", "−1.9 pts, 6 of 12"],
@@ -869,7 +938,11 @@ one of these is usually the reason.</p>
       window.</li>
 </ol>
 """
-            + eq("one-inverter", "Charge plus discharge at time t is at most the power rating.", "sm")
+            + eq(
+                "one-inverter",
+                "Charge plus discharge at time t is at most the power rating.",
+                "sm",
+            )
             + """
 <h3>Three things the documentation states rather than hides</h3>
 
@@ -930,7 +1003,14 @@ the cell count by roughly seven, so refining twice is a fiftyfold increase in fe
                 "sm",
             )
             + table(
-                ["cells", "renderer", "generate", "page size", "bytes/cell", "DOM nodes"],
+                [
+                    "cells",
+                    "renderer",
+                    "generate",
+                    "page size",
+                    "bytes/cell",
+                    "DOM nodes",
+                ],
                 [
                     ["500", "folium", "0.31 s", "0.49 MB", "987", "500"],
                     ["500", "plat", "0.00 s", "0.02 MB", "40", "0"],
@@ -1229,7 +1309,10 @@ PACK = Library(
     blurb="BESS performance monitoring and predictive maintenance: electrochemistry, "
     "thermal and aging models, a fault-injecting site simulator, and dispatch coupling.",
     chips=["Sandia/CEC converter models", "Nine injectable fault modes"],
-    docs=[("Physical reference", "docs/theory.md"), ("User guide", "docs/user-guide.md")],
+    docs=[
+        ("Physical reference", "docs/theory.md"),
+        ("User guide", "docs/user-guide.md"),
+    ],
     sections=[
         Section(
             "Observability",
@@ -1461,26 +1544,29 @@ HZRD = Library(
     slug="hzrd",
     role="hazard indices",
     standfirst="Physics-first hazard modeling for overhead lines and poles: "
-    "sixteen models over one shared foundation, scored against what actually "
+    "seventeen models over one shared foundation, scored against what actually "
     "happened to the grid.",
-    blurb="Physics-first spatio-temporal hazard modeling: sixteen hazard models over a "
+    blurb="Physics-first spatio-temporal hazard modeling: seventeen hazard models over a "
     "shared foundation of terrain, climatology, hydrology and soil physics.",
-    chips=["H3 resolution 9, daily", "Sixteen hazard models",
-           "Nine scored against observed outcomes"],
+    chips=[
+        "H3 resolution 9, daily",
+        "Seventeen hazard models",
+        "Nine scored against observed outcomes",
+    ],
     sections=[
         Section(
             "Architecture",
             "Compute the physics once",
             """
-<p class="lede">Sixteen hazard models need the same things underneath. Rolling windows,
+<p class="lede">Seventeen hazard models need the same things underneath. Rolling windows,
 climatology, reference evapotranspiration, precipitation phase partitioning, a soil-water
-balance. Write those sixteen times and they drift, and a platform where the wind model
+balance. Write those seventeen times and they drift, and a platform where the wind model
 and the ice model disagree about yesterday's temperature is not one anybody can reason
 about.</p>
 
 <p>So it is three layers with one direction of dependency. Seven cross-cutting frameworks
 own H3 grids, neighbor graphs, rolling windows, ensemble propagation and multi-source
-fusion. Eight foundation engines compute canonical physics once and emit tables. Sixteen
+fusion. Eight foundation engines compute canonical physics once and emit tables. Seventeen
 hazard models consume those tables and add only what belongs to their own failure
 mode.</p>
 
@@ -1490,7 +1576,7 @@ mode.</p>
   contracts and QA.</p></div>
   <div class="card"><h4>engines</h4><p>Terrain, climatology, forecast, hydrology,
   energy balance, moisture, precipitation phase, soil state.</p></div>
-  <div class="card"><h4>hazards</h4><p>Sixteen pipelines of ten to thirteen steps, each
+  <div class="card"><h4>hazards</h4><p>Seventeen pipelines of ten to thirteen steps, each
   ending in a daily index per cell with a confidence score attached.</p></div>
 </div>
 
@@ -1508,181 +1594,24 @@ measured outcomes rather than computed physics say so.</p>
 """,
         ),
         Section(
+            "The window",
+            "Thirteen days over Austria, and what they did",
+            hzrd_austria.WINDOW,
+        ),
+        Section(
             "Loading",
             "Loading: something is physically on the conductor",
-            """
-<p><b>Wind</b> is the one everybody thinks is simple. It is not, because what damages a
-structure is not the speed somebody measured at an airport ten meters up. Roughness
-length converts that reading to the site, a gust factor converts the sustained speed to
-the peak, and only then does it become a pressure — which goes as the square, so a
-terrain correction of a few percent is not a few percent of the load.</p>
-"""
-            + fig(
-                "hzrd/wind-loading",
-                "Open water lifts the speed about 12% over the grassland reference and suburban "
-                "roughness drops it 18%, which sounds minor on the left panel and is a factor of "
-                "nearly two in pressure on the right. Getting the roughness class wrong is not a "
-                "small error, and it is the kind that never announces itself.",
-            )
-            + """
-<p><b>Ice</b> starts from freezing-rain opportunity, near-freezing precipitation and
-icing efficiency rather than precipitation totals, because the question is never how much
-fell. It is how much stuck, and in what shape.</p>
-"""
-            + fig(
-                "hzrd/ice-deposit-shape",
-                "Below about −10 °C you get rime: opaque, low density, close to circular. In a "
-                "window a few degrees wide just below freezing you get glaze, which is clear, "
-                "dense and distinctly not circular, and wind makes the asymmetry worse by driving "
-                "droplets onto one face. The galloping model consumes exactly this quantity, which "
-                "is why that model is about shape rather than mass.",
-            )
-            + """
-<p><b>Wet snow</b> has the same character and a different window. Snow only adheres in a
-narrow band near freezing: too cold and it is dry powder that blows off, too warm and it
-is rain. Humidity decides whether the band means anything at all.</p>
-"""
-            + fig(
-                "hzrd/wet-snow-band",
-                "At 55% relative humidity the sticking efficiency is flat zero across every "
-                "temperature, so the whole hazard switches off. Wind is the other non-monotone "
-                "term on this page: it helps adhesion up to about 4 m/s by driving flakes onto "
-                "the conductor, then strips the accumulated load back off above it.",
-            )
-            + """
-<p><b>Snow shedding</b> and <b>line slap</b> are the pair that follow an accumulation,
-and they are both gated products rather than scores. Shedding needs a load present and a
-release trigger — temperature, radiation, wind. Slap then needs something more specific:
-the neighboring span has to behave <em>differently</em>. A conductor that throws its
-load jumps, and if the span beside it is still carrying, the two can meet.</p>
-"""
-            + fig(
-                "hzrd/shedding-slap",
-                "No load means no shedding however warm the day gets, which is why the left panel "
-                "is pinned at zero below the gate. On the right, slap probability is driven by "
-                "asymmetry rather than by loading: two heavily and equally loaded spans are "
-                "comparatively safe, and the dangerous configuration is one span releasing while "
-                "its neighbor does not.",
-            ),
+            hzrd_austria.LOADING,
         ),
         Section(
             "Ground",
             "Ground: the footing moves underneath the structure",
-            """
-<p><b>Soil saturation</b> is a daily water balance — effective precipitation in,
-evapotranspiration and drainage out, with a storage capacity and Hortonian and
-saturation-excess runoff. The reason it is a state model rather than a function of
-today's rainfall is that soil remembers.</p>
-"""
-            + fig(
-                "hzrd/soil-memory",
-                "One rainfall series, two starting conditions. The same storm on day 62 lands on "
-                "a soil that is already near field capacity in one run and well below it in the "
-                "other, and the two take about sixty days to forget where they started. A hazard "
-                "model keyed to today's rainfall cannot distinguish those two days, and they are "
-                "not the same day.",
-            )
-            + """
-<p><b>Flood</b> builds on that: precipitation phase partition, snowpack melt, total water
-input, runoff generation, then terrain routing by wetness index and relief, plus
-multi-duration burst intensity and static inundation susceptibility. It is the only
-composite on this platform that clearly beats its own inputs.</p>
-"""
-            + fig(
-                "hzrd/flood-lag-decay",
-                "Measured, not computed: 346 USGS gauges. Flood beats raw precipitation "
-                "comfortably and loses at lag zero to a two-line seven-day antecedent baseline. "
-                "The argument that the routing is real is the shape rather than the level — skill "
-                "holds for a day and then decays, which is what water moving through a catchment "
-                "does and what a model that had merely rediscovered today's rainfall would not.",
-            )
-            + """
-<p><b>Drought</b> threatens a pole foundation by taking the soil away from it. Climatic
-water deficit and an SPEI-style z-score drive the dryness, and then it only matters if
-the ground is the kind that moves.</p>
-"""
-            + fig(
-                "hzrd/drought-shrink-swell",
-                "Below about 18% clay the susceptibility is zero and stays zero, so on sandy "
-                "ground a severe drought is a vegetation problem and not a structural one. The "
-                "right panel is the consequence: the same drought index produces three entirely "
-                "different exposures depending on what the pole is standing in.",
-            )
-            + """
-<p><b>Wet-dry cycling</b> is the fatigue counterpart. It extracts turning points from the
-saturation series through a deadband, converts each half-cycle into a swell strain, and
-accumulates damage superlinearly in amplitude.</p>
-"""
-            + fig(
-                "hzrd/wet-dry-damage",
-                "Two seasons with almost the same mean saturation and very different damage: 4.0 "
-                "against 0.5, an eightfold difference, because the exponent on strain is 2.5 and a "
-                "few deep swings outweigh many shallow ones. Averaging the moisture would rate "
-                "these two as near-identical sites. The damage curve rises in steps because it "
-                "only moves when a half-cycle closes.",
-            )
-            + """
-<p><b>Frost heave</b> is the longest chain in the platform at thirteen steps, and it
-contains a fourth non-monotone mechanism that is easy to miss. Ice lensing needs water
-drawn to the freezing front, and that takes time, so freezing too <em>quickly</em>
-produces less heave rather than more.</p>
-"""
-            + fig(
-                "hzrd/frost-heave-optimum",
-                "Segregation potential peaks at a penetration rate of 8 mm/day and is close to "
-                "nothing by 30. On the right, the other counterintuitive term: snow is insulation, "
-                "so a cold winter under deep snow drives the frost shallower than a milder one on "
-                "bare ground. Both of these invert the ranking you would get from degree-days "
-                "alone.",
-            ),
+            hzrd_austria.GROUND,
         ),
         Section(
             "Chemistry",
-            "Chemistry and temperature: damage that takes years",
-            """
-<p><b>Corrosion</b> does not run on rainfall. It runs on time of wetness — the fraction
-of the day a surface is actually wet, whether from rain, dew or humidity alone — modified
-by chloride and sulfur loading and an Arrhenius rate factor.</p>
-"""
-            + fig(
-                "hzrd/corrosion-wetness",
-                "Wetness switches on at a humidity threshold rather than accumulating smoothly, "
-                "and freezing caps it, because ice is not an electrolyte. The rate factor spans "
-                "about five-fold across the temperature range, which is why a humid subtropical "
-                "site and a humid cold one are not the same exposure despite the same wetness "
-                "hours.",
-            )
-            + """
-<p><b>Salt spray</b> produces the chloride field corrosion consumes: a whitecap aerosol
-source with a steep wind dependence, an onshore-alignment gate, inland transport
-stretched by wind and cut by terrain shelter, deposition, washoff, and finally equivalent
-salt deposit density and flashover risk.</p>
-"""
-            + eq(
-                "whitecap",
-                "Aerosol source strength is proportional to wind speed to the power 3.4.",
-                "sm",
-            )
-            + fig(
-                "hzrd/salt-spray-decay",
-                "The transport decay from the shipped kernel at 8 m/s, against the observed "
-                "profile. The calibrated curve lies almost on top of the NADP measurement and the "
-                "shipped one leaves the chart. This figure is the subject of a section below.",
-            )
-            + """
-<p><b>Thermal</b> covers heat and cold stress with diurnal cycling and degree-day fatigue,
-and is the subject of the first correction below. <b>Tropical cyclone</b> classifies
-intensity, accumulates loading across a storm's fixes, and adds coastal surge exposure
-from elevation and distance to the coast — and it is a good illustration of why a
-category is a poor proxy for a load.</p>
-"""
-            + fig(
-                "hzrd/cyclone-damage",
-                "The damage exponent is 4. A category 5 at the bottom of its range carries roughly "
-                "ten times the damage potential of a category 1 at the top of its, and the "
-                "category number has moved by four. Saffir-Simpson is a communication device and "
-                "an index that treats it as a load is throwing away most of the signal.",
-            ),
+            "Chemistry and temperature: the clocks that never stop",
+            hzrd_austria.CHEMISTRY,
         ),
         Section(
             "On a circuit",
@@ -1804,10 +1733,14 @@ it is <b>−14.4 °C</b>, and that is the difference between rain and glaze. The
 from Terrarium tiles at about 400 m, checked against known elevations — Innsbruck 579 m
 against an actual 574, Vienna 188 against 190, Neusiedl 119 against 115.</p>
 
-<p>Fifteen models, not seventeen. <b>Salt spray</b> needs a coastline to make the aerosol
+<p>Fifteen indices, from fourteen of the seventeen models. <b>Salt spray</b> needs a coastline to make the aerosol
 and Austria is landlocked; <b>tropical cyclone</b> needs a cyclone basin and central Europe
 is not one. Running either would produce a field of zeros and a legend, which is worse
-than an absence because it looks like a result. And what is computed is the
+than an absence because it looks like a result. A third is absent for a different reason:
+<b>thermal stress</b> is a degree-day and freeze-thaw climatology, and thirteen days cannot
+establish the baseline those count against. The ice model supplies two of the fifteen
+indices - an opportunity and an accumulated load - which is how fourteen models produce
+fifteen fields. And what is computed is the
 <em>event-driven</em> component of each model: several of the platform's indices also take
 a chronic and an anomaly term that need years of baseline, and this is a fortnight.</p>
 
@@ -2065,91 +1998,17 @@ structure or span opens its full thirteen-day dossier. Also the flat interactive
 <a href="../maps/circuit-risk-light.html">allocated capital</a>. These are the only pages
 on this site that fetch anything at view time, because plat's output loads deck.gl and
 maplibre from a CDN, which is why they are a link rather than an inline frame.</p>
-"""
+""",
+        ),
+        Section(
+            "On the system",
+            "What a quiet fortnight did to the Austrian BES",
+            hzrd_austria.SYSTEM,
         ),
         Section(
             "Non-monotone",
             "Three places where more of the driver means less of the hazard",
-            """
-<p>Nearly all hazard scoring assumes more wind, or more ice, means more danger. For three
-of these models that is not merely imprecise, it has the sign wrong, and an index built by
-ranking the obvious weather variable would point maintenance at the wrong days.</p>
-
-<h3>Galloping is an ice shape problem, not an ice mass problem</h3>
-
-<p>Galloping is an aerodynamic instability of an iced conductor, governed by the Den
-Hartog criterion: a deposit that makes the conductor into a crude aerofoil can extract
-energy from a steady crosswind and oscillate through meters of amplitude. What decides it
-is the shape of the deposit. A thin eccentric glaze is dangerous; a thick rime accretion
-tends back toward circular and is not.</p>
-"""
-            + eq(
-                "den-hartog",
-                "The stability margin M equals one minus six times the ice eccentricity, times the ice load W, times e to the minus W over two.",
-                "md",
-                "Negative margin means unstable. The shipped lift_slope_gain is 6.0 and thickness_symmetry_scale is 2.0.",
-            )
-            + fig(
-                "hzrd/galloping-nonmonotone",
-                "Because W·e^(−W/2) peaks at W = 2, the derivative of hazard with respect to ice "
-                "load changes sign there, and the rime curve stays flat at the top of the left "
-                "panel because an eccentricity near zero cannot destabilize anything however much "
-                "of it accumulates. The crosswind term is a band rather than a threshold, so the "
-                "wind derivative flips as well. No other model here has two sign changes in its "
-                "own partial derivatives.",
-            )
-            + """
-<h3>Wind fatigue: gales are harmless and rough terrain protects</h3>
-
-<p>Aeolian vibration is vortex shedding at the Strouhal frequency, and it damages
-conductors only inside a band of roughly one to seven meters per second.</p>
-"""
-            + eq(
-                "strouhal",
-                "The shedding frequency f sub s equals the Strouhal number times wind speed over conductor diameter.",
-                "sm",
-            )
-            + fig(
-                "hzrd/wind-fatigue-band",
-                "Above the band the flow goes turbulent and the organized shedding that drives the "
-                "resonance breaks down, which is why a storm contributes nothing and why rough "
-                "terrain is protective rather than hazardous. The right panel is the distinction "
-                "that matters: shedding frequency climbs without limit, and the cycles that "
-                "actually reach the conductor are a narrow hump. Damage accumulates by Miner's "
-                "rule against an endurance limit, so cycles below the limit contribute exactly "
-                "zero rather than a little.",
-            )
-            + eq(
-                "miner",
-                "Damage at time t equals damage at the previous step plus an increment, where the increment is the sum over stress blocks of cycles applied divided by cycles to failure.",
-                "md",
-            )
-            + """
-<p>The strain scale comes from Poffenberger-Swart rather than being set by hand. That
-changed after a sweep measured which hand-set constants were actually doing work, and
-this one was doing too much.</p>
-
-<h3>Thermal sag: the worst day is hot and still</h3>
-
-<p>Sag is a clearance problem rather than a temperature problem. An IEEE-738-shaped heat
-balance turns current and weather into a conductor temperature, which drives thermal
-elongation, then catenary sag, then a margin against design clearance.</p>
-"""
-            + eq(
-                "conductor-temperature",
-                "Conductor temperature equals air temperature plus heat input divided by diameter times the quantity 3.6 plus 2.1 times wind over diameter to the power 0.6.",
-                "lg",
-            )
-            + fig(
-                "hzrd/thermal-sag-cooling",
-                "The sub-unity exponent on wind is the whole story. At 800 A on a 35 °C day the "
-                "conductor runs about 135 °C in near-calm and about 60 °C at 12 m/s, and most of "
-                "that difference is bought in the first two meters per second. Wind is protective "
-                "here, which is the opposite of its role in every loading model on this page. "
-                "Whether a given span actually violates clearance is then decided by its geometry, "
-                "so the model takes span and attachment height instead of scoring the cell and "
-                "leaving you to guess.",
-            ),
+            hzrd_austria.NON_MONOTONE,
         ),
     ],
 )
@@ -2164,7 +2023,7 @@ HZRD.sections.extend(
 Three observational harnesses now sit against the platform: NOAA Storm Events county-days
 for wind, snow, heat, cold, frost heave, flood and soil; USGS NWIS gauge exceedance for
 flood routing; and NADP wet chloride for salt spray. That took it from two hazards
-compared against observed outcomes to nine of sixteen.</p>
+compared against observed outcomes to nine of seventeen.</p>
 """
             + fig(
                 "hzrd/hazard-validation",
@@ -2325,9 +2184,15 @@ RSK = Library(
     "act on: which assets, how much capital, and how wrong the answer might be.",
     blurb="Actuarial risk and capital allocation for energy assets: fragility, "
     "compound-Poisson loss, dependence, exceedance curves and Euler allocation.",
-    chips=["Consumes hzrd hazard tables", "Compound-Poisson loss simulation",
-           "Euler contributions that sum exactly"],
-    docs=[("Mathematical reference", "docs/theory.md"), ("User guide", "docs/user-guide.md")],
+    chips=[
+        "Consumes hzrd hazard tables",
+        "Compound-Poisson loss simulation",
+        "Euler contributions that sum exactly",
+    ],
+    docs=[
+        ("Mathematical reference", "docs/theory.md"),
+        ("User guide", "docs/user-guide.md"),
+    ],
     sections=[
         Section(
             "From hazard to loss",
@@ -2415,9 +2280,17 @@ points on it. Which point you quote should follow from what the number is for.</
                 [
                     ["AAL", "E[L]", "what to budget"],
                     ["EP curve", "Pr(L &gt; ℓ) against ℓ", "the whole shape"],
-                    ["Return-period loss", "ℓ with Pr(L &gt; ℓ) = 1/T", "the 1-in-T year event"],
+                    [
+                        "Return-period loss",
+                        "ℓ with Pr(L &gt; ℓ) = 1/T",
+                        "the 1-in-T year event",
+                    ],
                     ["VaR<sub>α</sub>", "a quantile of L", "a threshold"],
-                    ["TVaR<sub>α</sub>", "mean of the bad tail", "what a bad year costs"],
+                    [
+                        "TVaR<sub>α</sub>",
+                        "mean of the bad tail",
+                        "what a bad year costs",
+                    ],
                 ],
             )
             + """
