@@ -46,6 +46,7 @@
       <li><a class="lib on" href="rsk.html"><b>rsk</b><i>asset & portfolio risk</i></a>
         <div class="sub current">
           <a href="#from-hazard-to-loss">From hazard to loss</a>
+          <a href="#calibration">Calibration</a>
           <a href="#loss">Loss</a>
           <a href="#capital">Capital</a>
           <a href="#allocation">Allocation</a>
@@ -74,178 +75,266 @@
 <section id="from-hazard-to-loss">
 <h2 class="sec">From a hazard index to a work order</h2>
 
-<p class="lede">Knowing that conditions in a cell are damaging does not tell you what
-breaks there, what it costs, or how much capital you need to survive a bad year. That
-chain is what this library is, and each link in it is somewhere the answer can go wrong
-quietly.</p>
+<p>A hazard index is dimensionless. It ranks cells and assets and refuses, by construction,
+to claim a millimetre of ice or a newton of load. That is the right behaviour for a physics
+library and it is useless to anyone holding a budget, because the question is not which
+structure is worst but <em>how much to spend and where</em>.</p>
 
-<p>It depends on <a href="hzrd.html"><code>hzrd</code></a> in one direction only,
-importing the schema registry, the source cache, confidence scoring and the hazard
-producer. <code>hzrd</code> has no knowledge of it, which keeps the hazard physics
-honest: it cannot be tuned to make a risk number come out better.</p>
+<p>This page is the chain that closes that gap, run end to end on the same thirteen days and
+the same network as <a href="hzrd.html">the hazard page</a>: 574 line sections of the
+Austrian 220 and 380 kV system, 3,258 km, with the four hazards a conductor is
+most exposed to - <a href='../maps/austria-hazard-cube-light.html#0,2,network,blue,1,build,250,flat,0'>wind loading</a>,
+<a href='../maps/austria-hazard-cube-light.html#3,2,network,blue,12,build,250,flat,0'>ice load</a>,
+<a href='../maps/austria-hazard-cube-light.html#5,2,network,blue,7,build,250,flat,0'>wet snow</a> and
+<a href='../maps/austria-hazard-cube-light.html#4,2,network,blue,8,build,250,flat,0'>galloping</a>.</p>
 
-<p>The first link is a fragility curve, conventionally lognormal in hazard intensity. A
-median locates it and a dispersion sets how sharply it turns.</p>
-<div class="eq md">
+<p>Four steps, each a shipped pipeline rather than a notebook. <b>Fragility</b> maps the
+index to a daily outage probability. <b>Loss</b> turns that into a Poisson event rate and
+simulates twenty thousand years of compound-Poisson severity. <b>Capital</b> reads a
+solvency number off the tail of that distribution. <b>Allocation</b> splits the capital back
+to the assets by their Euler contributions, which is the only step whose output anybody can
+act on.</p>
+
+<p>The honest headline, before any of the detail: on this network and this calibration the
+chain returns an average annual loss of <b>$66M</b>, a 1-in-250-year loss of
+<b>$187M</b>, and <b>$365M</b> of allocated
+capital - of which <b>81% sits on a tenth of the sections</b>. That last
+number is the product. Everything before it is machinery.</p>
+
+</section>
+
+<section id="calibration">
+<h2 class="sec">The curve everything rests on, and the two ways it was wrong</h2>
+
+<p>Every number on this page rests on one curve, and the first run of it was wrong by a
+factor of about two hundred. That is worth walking through, because the failure is silent:
+the chain completes, the tables balance, the Euler contributions sum exactly, and the answer
+is nonsense.</p>
+
+<p><b>The model.</b> A lognormal fragility, <i>P</i> = Φ(ln(<i>index</i> / <i>median</i>) /
+<i>β</i>). The median is the index at which an asset has a 50% chance of an outage; β is the
+dispersion. The library ships <b>median 0.6, β 0.4</b>, which are reasonable defaults for an
+index scaled to a physical intensity.</p>
+
+<p><b>What went wrong.</b> A hazard index out of hzrd is not a physical intensity. It is
+normalized to its own 99.5th percentile, so its working range across a country is roughly
+0.2 to 0.5. Against a median of 0.6 that implies a <em>daily</em> outage probability of 15%
+or more for a typical section - which annualizes to 55 events a year, hits the library's
+52-per-year frequency cap, and pins every one of the 574 sections to the same number. The
+run returned <b>$64.00bn of capital</b> with essentially no spread between assets: the
+top three sections differed by under half a per cent. A ranking in which everything ties is
+not a ranking.</p>
+
+<p><b>The fix is a calibration, not a fudge.</b> The median is not taken from the config; it
+is solved for, by bisection, against the one quantity in the whole chain that can be checked
+against the outside world - how often these lines actually fail. Published fault rates for
+European 220–400 kV overhead line run at roughly <b>0.3 to 1.0 faults per 100 km per
+year</b>; the midpoint, 0.5, over 3,258 km gives a target of
+<b>16 faults a year</b> for the whole network. Bisecting for the median that reproduces
+that gives <b>3.74</b>.</p>
+<figure>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/fragility-dark.svg">
-    <img alt="The probability of failure given hazard intensity h equals the standard normal CDF of the log of h over theta, divided by beta." src="../assets/math/fragility-light.svg" loading="lazy" decoding="async">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/austria-fragility-calibration-dark.svg">
+    <img alt="Two panels. Left, the lognormal fragility curve at the library&#x27;s default median of 0.6 against the calibrated median of 3.74, the second far flatter over the index range. Right, implied network faults per year against the median on log axes, crossing the observed 16 faults per year only at the calibrated value." src="../assets/fig/rsk/austria-fragility-calibration-light.svg" loading="lazy" decoding="async">
   </picture>
-</div><figure>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/fragility-dark.svg">
-    <img alt="Two panels of lognormal fragility curves. On the left, three curves with medians at 0.35, 0.55 and 0.75 shift along the hazard axis. On the right, three curves with beta 0.25, 0.45 and 0.80 differ in steepness around a common median." src="../assets/fig/rsk/fragility-light.svg" loading="lazy" decoding="async">
-  </picture>
-  <figcaption>Median and dispersion answer different questions. The median says where an asset class begins to fail; the dispersion says how much the population varies around that point. A steep curve with the wrong median is worse than a flat one, because it is confidently wrong on both sides of the threshold.</figcaption>
+  <figcaption>Left: the shipped curve against the calibrated one. Right: the fault rate each median implies for the whole network, against the rate actually observed. The library default misses it by more than two orders of magnitude.</figcaption>
 </figure>
+<p><b>The second error, which the first one hid.</b> Calibrating each hazard separately to
+the network's whole fault rate gives the portfolio four times the faults anyone has observed,
+because a section can fail from wind <em>or</em> ice <em>or</em> snow <em>or</em> galloping
+and each curve had been told it was responsible for all of them. It survives every internal
+check, because each hazard looks correct on its own. The calibration is therefore done once,
+jointly, on the probability that a section fails from <em>any</em> of the four - and the
+difference is a factor of four in every dollar on this page.</p>
+
+<h3>What the calibrated median actually says</h3>
+
+<p>The solved median is <b>3.74</b>, which is well outside the index's own 0-to-1 range. That is not a bug and it
+is worth being plain about what it means: the fragility curve is operating entirely in its
+lower tail, and it is doing the work of converting a <em>relative</em> ranking into an
+<em>absolute</em> rate. The hazard index says which section is worse than which. The
+calibration says what "worse" is worth in events per year. Those are genuinely different
+jobs, and pretending the index already carries an absolute scale is what produced the
+hundred-billion-dollar answer.</p>
+
+<p>The practical consequence: <b>the ranking is robust and the euros are not</b>. Changing
+the assumed fault rate from 0.3 to 1.0 per 100 km moves every number on this page by a
+factor of three and reorders nothing. Anyone using this to prioritize work is on solid
+ground; anyone using it to set a budget needs their own fault statistics.</p>
+
 </section>
 
 <section id="loss">
 <h2 class="sec">Keep frequency and severity apart</h2>
 
-<p>Annual loss is a compound-Poisson sum: a random number of events, each with a random
-cost. Modeling the total directly is simpler and loses the ability to say whether a
-change in hazard made events more frequent or more expensive, which is usually the
-question being asked.</p>
-<div class="eq md">
+<p><b>Frequency and severity are kept apart</b>, because they answer to different physics and
+they fail in different ways. Frequency comes from the fragility curve: a mean daily outage
+probability per section, times 365, capped. Severity is simulated per event.</p>
+
+<p><b>The severity model.</b> Each event draws a restoration duration from a lognormal with a
+<b>median of 24 hours</b> and β 0.6, capped at 720; lost revenue is capacity × duration ×
+price; a repair cost of <b>$5,000 fixed</b> per event is added. On top of that sits a gamma
+multiplier with a <b>coefficient of variation of 0.7</b> - secondary uncertainty, the
+loss-given-event dispersion that real catastrophe models carry and that a bare
+frequency-severity product does not.</p>
+
+<p><b>Capacity and price are mine, not the library's.</b> Each section gets a thermal rating
+from its voltage class - 1,700 MVA per circuit at 380 kV, 550 at 220, times circuit count,
+at 0.9 power factor - rather than the library's 30 MW placeholder. Energy is valued at a
+flat <b>$90/MWh</b>. Austrian day-ahead prices in this fortnight were not flat, and a real
+study would couple to them; one number here means the absolute euros are indicative while
+the ranking between sections is not sensitive to it.</p>
+
+<p><b>The result.</b> Twenty thousand simulated years. Average annual loss <b>$66M</b>, which against 16 faults a year is about $4M an event - the right order for a
+multi-hundred-MW circuit out for a day at this price. The tail is where the money is: the
+99th percentile year is <b>$163M</b> and the 1-in-250 year is <b>$187M</b>, roughly three times the mean.</p>
+<figure>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/compound-poisson-dark.svg">
-    <img alt="Total loss L equals the sum over i from one to N of severity X i, where N is Poisson with rate lambda and the severities are drawn from a severity distribution." src="../assets/math/compound-poisson-light.svg" loading="lazy" decoding="async">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/austria-exceedance-dark.svg">
+    <img alt="Annual portfolio loss against return period on log axes, from twenty thousand simulated years of the Austrian network, with the 1-in-100 and 1-in-250 losses marked at roughly 163 and 187 million dollars." src="../assets/fig/rsk/austria-exceedance-light.svg" loading="lazy" decoding="async">
   </picture>
-</div><div class="eq md">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/collective-moments-dark.svg">
-    <img alt="The expectation of L equals lambda times the expectation of X, and the variance of L equals lambda times the expectation of X squared." src="../assets/math/collective-moments-light.svg" loading="lazy" decoding="async">
-  </picture>
-  <span class="eqnote">Variance depends on the second moment of severity, so a heavier severity tail widens the distribution without moving the mean at all.</span>
-</div>
-<p>Then there is dependence, which is the part most portfolios get wrong in the direction
-that flatters them. Assets a few kilometers apart fail in the same storm. Treating them
-as independent leaves expected loss exactly where it was and understates the tail badly,
-because independence is precisely the assumption that bad things do not coincide.</p>
-<div class="eq sm">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/spatial-correlation-dark.svg">
-    <img alt="The correlation between two assets at separation d equals the exponential of minus d over a correlation length." src="../assets/math/spatial-correlation-light.svg" loading="lazy" decoding="async">
-  </picture>
-</div><figure>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/exceedance-curve-dark.svg">
-    <img alt="Exceedance probability curves on a log scale for independent, Gaussian-copula and t-copula portfolios. All three begin together at low losses and separate in the tail, with the t copula furthest right." src="../assets/fig/rsk/exceedance-curve-light.svg" loading="lazy" decoding="async">
-  </picture>
-  <figcaption>All three curves start together and separate only in the tail. A portfolio can be calibrated correctly on average and still be badly wrong about the year that decides whether it survives. The t copula sits furthest right because it carries tail dependence the Gaussian does not.</figcaption>
+  <figcaption>The simulated loss distribution the capital number is read off. A 1-in-250 year costs about three times the average year, which is the shape that makes holding capital necessary in the first place.</figcaption>
 </figure>
 </section>
 
 <section id="capital">
 <h2 class="sec">Turning a distribution into a number</h2>
 
-<p>The exceedance-probability curve is the whole picture and the standard summaries are
-points on it. Which point you quote should follow from what the number is for.</p>
-<div class="eq md">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/ep-curve-dark.svg">
-    <img alt="The exceedance probability at loss level l is the probability that L exceeds l; the T-year loss is the level whose exceedance probability is one over T." src="../assets/math/ep-curve-light.svg" loading="lazy" decoding="async">
-  </picture>
-</div><div class="tw"><table>
-<thead><tr><th>measure</th><th>definition</th><th>what it answers</th></tr></thead>
-<tbody>
-<tr><td>AAL</td><td class="num">E[L]</td><td class="num">what to budget</td></tr>
-<tr><td>EP curve</td><td class="num">Pr(L &gt; ℓ) against ℓ</td><td class="num">the whole shape</td></tr>
-<tr><td>Return-period loss</td><td class="num">ℓ with Pr(L &gt; ℓ) = 1/T</td><td class="num">the 1-in-T year event</td></tr>
-<tr><td>VaR<sub>α</sub></td><td class="num">a quantile of L</td><td class="num">a threshold</td></tr>
-<tr><td>TVaR<sub>α</sub></td><td class="num">mean of the bad tail</td><td class="num">what a bad year costs</td></tr>
-</tbody>
-</table></div>
-<p>Tail value at risk gets used in preference to value at risk here for two reasons: it
-is coherent, so diversification can never be penalized by it, and it reads the whole tail
-rather than a single point that happens to sit on a quantile.</p>
-<div class="eq md">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/tvar-dark.svg">
-    <img alt="TVaR at level alpha equals the expectation of L conditional on L exceeding the value at risk at level alpha." src="../assets/math/tvar-light.svg" loading="lazy" decoding="async">
-  </picture>
-</div><div class="eq sm">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/economic-capital-dark.svg">
-    <img alt="Economic capital at level alpha equals TVaR at alpha minus the expected loss." src="../assets/math/economic-capital-light.svg" loading="lazy" decoding="async">
-  </picture>
-</div>
+<p>A distribution is not a decision. Capital turns it into one number, and the choice of
+<em>which</em> number is a policy question wearing a statistical costume.</p>
+
+<p><b>Value-at-risk versus tail value-at-risk.</b> VaR at 99% is the loss exceeded in one
+year in a hundred. TVaR is the <em>mean of the losses beyond</em> that point, so it answers
+"when it goes wrong, how wrong" rather than "where is the line". TVaR is coherent -
+subadditive, so splitting a portfolio can never create capital out of nothing - and VaR is
+not. This matters immediately below, because an allocation built on a non-coherent measure
+can hand an asset a negative contribution.</p>
+
+<p><b>On this network.</b> Economic capital at 99% TVaR, against an average annual loss of
+$66M, carries the portfolio to a solvency position at the Solvency-II 1-in-200 level,
+with a 1-in-250 stress loss of <b>$187M</b> and a cost of capital of 8% a year on whatever is held. The gap between the
+mean year and the stress year - a factor of about 2.8 - is the entire reason a transmission owner carries reserves rather than paying
+losses out of revenue.</p>
+
 </section>
 
 <section id="allocation">
 <h2 class="sec">The number that actually drives a work plan</h2>
 
-<p>A tail figure for a whole portfolio cannot be acted on. Nobody replaces a portfolio.
-Euler allocation gives each exposure its marginal contribution, and the contributions sum
-exactly to the portfolio measure rather than approximately.</p>
-<div class="eq lg">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/euler-allocation-dark.svg">
-    <img alt="TVaR at alpha equals the sum of allocated contributions, where each contribution is the expectation of that asset&#x27;s loss conditional on the portfolio exceeding its value at risk." src="../assets/math/euler-allocation-light.svg" loading="lazy" decoding="async">
-  </picture>
-</div><figure>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/allocation-dark.svg">
-    <img alt="Horizontal bars of the twelve largest contributions to 99 percent TVaR, each annotated with the asset&#x27;s capacity and hazard index. A minority of assets accounts for most of the tail." src="../assets/fig/rsk/allocation-light.svg" loading="lazy" decoding="async">
-  </picture>
-  <figcaption>A minority of assets carries most of the tail, and the annotations show why: contribution tracks capacity and hazard exposure together, not either one alone. The large asset in a quiet cell and the small asset in a violent one both come out lower than the combination. “Replace these 300 poles” follows from this chart and cannot be derived from a portfolio total.</figcaption>
-</figure>
-<h3>The same circuit, carried through the whole chain</h3>
+<p>This is the step that produces something a planner can act on, and it is the only step
+whose output is an asset list.</p>
 
-<p>The <a href="hzrd.html#on-a-circuit">hzrd page</a> runs a constructed storm over a real
-179-bus distribution network. Picking that up where it stops: each bus inherits the
-hazard of the H3 cell it sits in, which is exactly how <code>rsk</code> consumes
-<code>hzrd</code>, and then goes through the real pipelines. <code>FragilityPipeline</code>
-turns the inherited index into an outage probability, <code>LossPipeline</code> simulates
-twenty thousand years of compound-Poisson loss, and <code>AllocationPipeline</code>
-returns Euler contributions. Total allocated capital comes out at $71.3 M.</p>
+<p><b>Euler contributions.</b> Capital is allocated to each section by its marginal
+contribution to the portfolio tail: the expected loss of that section <em>conditional on the
+portfolio being in its bad tail</em>. The property that makes this the right method rather
+than a plausible one is that Euler contributions <b>sum exactly</b> to the portfolio capital
+- no residual, no rescaling - which holds because TVaR is positively homogeneous and
+Euler's theorem then applies to it. A section that is individually risky but only ever
+suffers on days the rest of the network is fine gets a small allocation, correctly.</p>
+
+<p><b>The answer.</b> <b>$365M</b> across 574 sections, and it is severely concentrated: the top tenth carry
+<b>81%</b> and the top quarter carry <b>94%</b>.</p>
 <figure>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/circuits/circuit-risk-allocation-dark.svg">
-    <img alt="Left, the circuit over worst-day hazard with each bus drawn as a dot sized by its allocated capital. Right, a concentration curve of cumulative share of the tail against buses ranked by contribution, bowing only modestly above the even-split diagonal: the top tenth of buses carries about sixteen percent and the top fifth about twenty-nine percent." src="../assets/fig/circuits/circuit-risk-allocation-light.svg" loading="lazy" decoding="async">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/austria-allocation-dark.svg">
+    <img alt="Left, cumulative share of allocated capital against ranked share of the 574 line sections, rising steeply: the top tenth carry 81 per cent. Right, allocated capital against section length, showing length alone does not determine it." src="../assets/fig/rsk/austria-allocation-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>The honest result is the shape of the right-hand curve, and it is not the textbook one. The top tenth of buses carries 16% of the tail and the top fifth carries 29%, which is barely above an even split. rsk's own example portfolio is far more concentrated than this. The difference is the footprint: a regional storm that covers the entire circuit exposes every asset at once, so there is no short list to work from. Concentration is a property of the hazard, not of the allocation method, and a work plan derived from a broad event is going to be a long one.</figcaption>
-</figure><div class="note"><span class="lbl">Why Euler rather than something simpler</span><p>Full allocation is the property that makes it defensible: the parts sum to the whole, so nobody can argue their share away by pointing at a residual. It is also the allocation consistent with optimizing return on risk-adjusted capital. A pro-rata split by capacity is far easier to explain and attributes the tail to the wrong assets.</p></div>
+  <figcaption>Left: concentration. A tenth of the sections carry four fifths of the capital. Right: allocated capital against section length - related, but length alone does not determine it, which is the point of running the chain.</figcaption>
+</figure>
+<p><b>What is at the top, and why.</b> The largest single allocation is <b>LN-0254</b>, 25 km of 380 kV, at <b>$21M</b>. Behind it sit the eastern 380 kV corridors - Bisamberg–Sarasdorf,
+Wien-Südost–Südburgenland - and the Bürs–Westtirol crossing in the west.</p>
+
+<p>The eastern concentration is not an accident of the simulation, and it is the hazard
+page's finding arriving in the money. Those corridors sit in the <b>Danube basin and the
+Burgenland lowlands at 150–400 m</b>, which is exactly where
+<a href='../maps/austria-hazard-cube-light.html#4,2,network,blue,8,build,250,flat,0'>galloping</a> and
+<a href='../maps/austria-hazard-cube-light.html#5,2,network,blue,7,build,250,flat,0'>wet snow</a> concentrate - and galloping alone carries <b>$148M</b> of the total, more than wind and ice combined. They are also the longest,
+highest-capacity circuits on the system, so when the physics and the exposure point at the
+same asset the allocation compounds.</p>
+
+<p><b>The qualitative reading.</b> An engineer looking at the Austrian system in winter
+would expect the Tauern and Westtirol alpine crossings to dominate a risk register: they are
+the hardest to reach, the most spectacular, and the ones that appear in photographs. One of
+them does appear, fifth. The four above it are valley circuits an hour from Vienna. If this
+chain is right, a maintenance budget spent on the obvious alpine spans is spent in the wrong
+place - and the reason is upstream in the physics, not here: wet snow and galloping need a
+temperature the high Alps do not have.</p>
+
+<p><b>What would change the answer.</b> Capacity enters severity linearly, so doubling an
+assumed rating doubles that section's loss and moves it up the list. The eastern corridors
+are 380 kV double-circuit and carry the largest ratings on the network, so part of their
+position is the capacity assumption rather than the hazard. Separating those two is the
+obvious next piece of work, and a real study would do it with metered flows rather than
+nameplate.</p>
+
 </section>
 
 <section id="error-bars">
 <h2 class="sec">The simulation is itself an estimate</h2>
 
-<p>Monte Carlo output has sampling error and reporting a tail metric without a bound on
-it is overconfident in a specific, measurable way.</p>
-<div class="eq sm">
+<p>Twenty thousand simulated years is itself an estimate, and the part of it that matters
+most is the part that converges slowest.</p>
+<figure>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/mc-standard-error-dark.svg">
-    <img alt="The standard error equals the sample standard deviation divided by the square root of the number of simulated years." src="../assets/math/mc-standard-error-light.svg" loading="lazy" decoding="async">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/austria-convergence-dark.svg">
+    <img alt="Relative standard error of the median, 99th and 99.5th percentile loss estimates against the number of simulated years, on log axes. The tail percentiles converge far more slowly than the median." src="../assets/fig/rsk/austria-convergence-light.svg" loading="lazy" decoding="async">
   </picture>
-</div><figure>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/convergence-dark.svg">
-    <img alt="Two panels showing the average annual loss and the 99 percent TVaR against the number of simulated years, each with a 95 percent bootstrap interval. The AAL interval narrows quickly; the TVaR interval remains substantially wider at every sample size." src="../assets/fig/rsk/convergence-light.svg" loading="lazy" decoding="async">
-  </picture>
-  <figcaption>The two intervals narrow at very different rates. Average annual loss settles quickly, because every simulated year informs it. The 99% TVaR is estimated from the worst one percent of years, so a run long enough to pin the mean is nowhere near long enough to pin the tail, and stopping when the mean looks stable is how people end up quoting a tail number with no support under it.</figcaption>
+  <figcaption>Relative standard error of three statistics against the number of simulated years. The median settles early; the 99.5th percentile is still moving when the median has been stable for an order of magnitude.</figcaption>
 </figure>
+<p>The median annual loss is pinned down with a few hundred years of simulation. The 99.5th
+percentile - the number the solvency capital is actually read off - needs orders of
+magnitude more to reach the same relative precision, because it is estimated from the
+handful of simulated years that landed in the tail. Reporting a capital figure to three
+significant figures off a short run is a precision claim the simulation cannot support, and
+the convergence curve is how you find out before someone else does.</p>
+
+<p>The library carries the machinery for saying so: Monte Carlo standard error, bootstrap
+confidence intervals on any statistic of the sample, and Sobol indices for which input the
+answer is actually sensitive to. The useful discipline is to report the capital number with
+its own error bar and let the reader see that the <em>ranking</em> of assets is stable long
+before the <em>magnitude</em> is.</p>
+
 </section>
 
 <section id="weak-links">
-<h2 class="sec">Where this chain is weakest</h2>
+<h2 class="sec">Where this chain is weakest, and what comes next</h2>
 
-<p>The fragility curves are the weakest link by a distance. Everything downstream of them
-is exact given them, and they come from sparse failure data, engineering judgment, or
-literature on an asset population that is not yours. The uncertainty in the curve
-routinely dominates the uncertainty the simulation reports, and the simulation has no way
-of knowing that.</p>
+<p>Four places this chain is weakest, in the order I would attack them.</p>
 
-<p>A correlation length is not a storm. Exponential decay with distance is a tractable
-stand-in for spatial dependence, and where the hazard itself is spatially explicit, which
-is the entire point of consuming <code>hzrd</code>, the simulated footprint already
-carries more structure than any copula imposed on top of it.</p>
+<p><b>The fault rate is one number and it carries everything.</b> Every euro on this page is
+proportional to the assumed 0.5 faults per 100 km per year. The published range is 0.3 to
+1.0, so the honest statement of the capital figure is not $365M but something closer to $219M to $731M, with the ranking unchanged throughout. A real deployment replaces this with the
+owner's own outage history, which they have and I do not.</p>
 
-<p>Economic capital here is a loss-distribution quantity rather than a regulatory
-calculation. It answers what a bad year costs. What buffer a particular entity is
-required to hold against that is a question for its own capital framework, and the number
-on this page is an input to that conversation rather than an answer to it.</p>
+<p><b>The hazards are treated as independent.</b> The joint calibration fixes the
+double-count, but the loss simulation still draws each section's events without a
+correlation structure between sections. Real weather does not work that way: the whole point
+of the <a href='../maps/austria-hazard-cube-light.html#5,2,hex,blue,7,build,250,cube,0'>1 December map</a> is that one system hit a whole band of the country at once.
+Independence understates the tail - the 1-in-250 number is too small, and by an amount this
+run cannot quantify. rsk carries a dependence module for exactly this; wiring it to the
+spatial field is the single largest correctness gap on the page.</p>
+
+<p><b>Consequence stops at lost energy.</b> Severity is revenue plus a flat repair cost. It
+contains no load-not-served model, no cascading, no contingency analysis - an N-1 secure
+system loses a circuit without losing customers, and this chain cannot tell the difference
+between a redundant circuit and a radial one. That is a power-flow question, and the
+network model to answer it is sitting right there in the section geometry.</p>
+
+<p><b>Only four hazards.</b> Fifteen were modelled; four enter the risk chain, because the
+others have no defensible fragility curve for a conductor. Frost heave acts on foundations
+over years, corrosion over decades, and mapping either to a daily outage probability would
+be inventing the part that matters.</p>
+
+<h3>Where this goes next</h3>
+
+<p>The chain ends with an asset list and a number against each. What it does not have is any
+observation of the assets themselves - whether the structure carrying $21M of allocated capital is in the condition the model assumes. Allocation says where
+the exposure is; it says nothing about which of those assets is already degrading.</p>
+
+<p>That is <b><a href="pack.html">pack</a></b>, which takes asset condition and monitoring
+data and asks the complementary question: not "where is the risk" but "what is this
+particular asset's remaining life, and how confident can anyone be about that". Risk points
+at the asset. Condition monitoring tells you whether the model was right about it.</p>
 
 </section>
 

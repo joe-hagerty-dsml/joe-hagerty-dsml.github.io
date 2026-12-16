@@ -62,5 +62,9 @@
  "hzrd/austria-galloping": "Two panels showing mean galloping onset against mean air temperature and against terrain-adjusted wind speed, each rising to a peak and falling away rather than increasing monotonically.",
  "hzrd/austria-wet-snow": "Mean wet snow accretion against air temperature, peaking in a narrow band just above freezing, with a dotted line showing that most of the country's cell-days fell outside that band.",
  "hzrd/austria-frost-heave": "Mean frost heave against daily minimum temperature, rising to a peak a few degrees below freezing and falling away as harder freezing stops water moving to the front.",
- "hzrd/austria-conductor-heating": "Mean conductor heating against the angle between a span and the prevailing westerly, highest where the span lies along the wind and lowest where it runs across it."
+ "hzrd/austria-conductor-heating": "Mean conductor heating against the angle between a span and the prevailing westerly, highest where the span lies along the wind and lowest where it runs across it.",
+ "rsk/austria-fragility-calibration": "Two panels. Left, the lognormal fragility curve at the library's default median of 0.6 against the calibrated median of 3.74, the second far flatter over the index range. Right, implied network faults per year against the median on log axes, crossing the observed 16 faults per year only at the calibrated value.",
+ "rsk/austria-exceedance": "Annual portfolio loss against return period on log axes, from twenty thousand simulated years of the Austrian network, with the 1-in-100 and 1-in-250 losses marked at roughly 163 and 187 million dollars.",
+ "rsk/austria-allocation": "Left, cumulative share of allocated capital against ranked share of the 574 line sections, rising steeply: the top tenth carry 81 per cent. Right, allocated capital against section length, showing length alone does not determine it.",
+ "rsk/austria-convergence": "Relative standard error of the median, 99th and 99.5th percentile loss estimates against the number of simulated years, on log axes. The tail percentiles converge far more slowly than the median."
 }

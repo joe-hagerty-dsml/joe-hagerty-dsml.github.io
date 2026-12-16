@@ -1,0 +1,59 @@
+{
+ "target_faults_per_year": 16.289715594366406,
+ "median": 3.740032918340654,
+ "shipped_median": 0.6,
+ "aal_usd": 66443772.72654812,
+ "var99_usd": 163009024.00387123,
+ "tvar995_usd": 180774338.6248334,
+ "rp250_usd": 187438892.59869206,
+ "capital_total_usd": 365399629.2413804,
+ "top10pct_share": 0.8131743924095123,
+ "top25pct_share": 0.9392172004137163,
+ "n_sections": 574,
+ "km_total": 3257.943118873281,
+ "by_hazard_capital": {
+  "wind": 69822194.11265448,
+  "ice": 62748391.99816401,
+  "snow": 84504633.60959037,
+  "galloping": 148324409.5209715
+ },
+ "top_sections": [
+  {
+   "id": "LN-0254",
+   "capital_usd": 21226945.2559805,
+   "kv": 380.0,
+   "km": 25.4,
+   "name": "443;444;435C;436B"
+  },
+  {
+   "id": "LN-0010",
+   "capital_usd": 16133908.568737734,
+   "kv": 380.0,
+   "km": 28.3,
+   "name": "Bisamberg - Sarasdorf;Bisamberg - Wien-S\u00fcdost;Sarasdorf - Neusiedl an der Zaya"
+  },
+  {
+   "id": "LN-0080",
+   "capital_usd": 15389200.208487399,
+   "kv": 380.0,
+   "km": 39.3,
+   "name": "Wien S\u00fcdost - S\u00fcdburgenland"
+  },
+  {
+   "id": "LN-0195",
+   "capital_usd": 13656629.089768702,
+   "kv": 380.0,
+   "km": 5.1,
+   "name": "Bisamberg - Sarasdorf;Bisamberg - Wien-S\u00fcdost"
+  },
+  {
+   "id": "LN-0094",
+   "capital_usd": 13640701.151792439,
+   "kv": 380.0,
+   "km": 19.7,
+   "name": "B\u00fcrs - Westtirol;Pradella - Westtirol"
+  }
+ ],
+ "price_usd_mwh": 90.0,
+ "faults_per_100km_yr": 0.5
+}

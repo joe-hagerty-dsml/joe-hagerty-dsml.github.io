@@ -9,6 +9,7 @@ account comes from the commit that fixed it.
 from __future__ import annotations
 
 import hzrd_austria
+import rsk_austria
 from build_pages import GH, Library, Section, eq, fig, note, table
 
 # ======================================================================
@@ -2197,211 +2198,37 @@ RSK = Library(
         Section(
             "From hazard to loss",
             "From a hazard index to a work order",
-            """
-<p class="lede">Knowing that conditions in a cell are damaging does not tell you what
-breaks there, what it costs, or how much capital you need to survive a bad year. That
-chain is what this library is, and each link in it is somewhere the answer can go wrong
-quietly.</p>
-
-<p>It depends on <a href="hzrd.html"><code>hzrd</code></a> in one direction only,
-importing the schema registry, the source cache, confidence scoring and the hazard
-producer. <code>hzrd</code> has no knowledge of it, which keeps the hazard physics
-honest: it cannot be tuned to make a risk number come out better.</p>
-
-<p>The first link is a fragility curve, conventionally lognormal in hazard intensity. A
-median locates it and a dispersion sets how sharply it turns.</p>
-"""
-            + eq(
-                "fragility",
-                "The probability of failure given hazard intensity h equals the standard normal CDF of the log of h over theta, divided by beta.",
-                "md",
-            )
-            + fig(
-                "rsk/fragility",
-                "Median and dispersion answer different questions. The median says where an asset "
-                "class begins to fail; the dispersion says how much the population varies around "
-                "that point. A steep curve with the wrong median is worse than a flat one, because "
-                "it is confidently wrong on both sides of the threshold.",
-            ),
+            rsk_austria.CHAIN,
+        ),
+        Section(
+            "Calibration",
+            "The curve everything rests on, and the two ways it was wrong",
+            rsk_austria.CALIBRATION,
         ),
         Section(
             "Loss",
             "Keep frequency and severity apart",
-            """
-<p>Annual loss is a compound-Poisson sum: a random number of events, each with a random
-cost. Modeling the total directly is simpler and loses the ability to say whether a
-change in hazard made events more frequent or more expensive, which is usually the
-question being asked.</p>
-"""
-            + eq(
-                "compound-poisson",
-                "Total loss L equals the sum over i from one to N of severity X i, where N is Poisson with rate lambda and the severities are drawn from a severity distribution.",
-                "md",
-            )
-            + eq(
-                "collective-moments",
-                "The expectation of L equals lambda times the expectation of X, and the variance of L equals lambda times the expectation of X squared.",
-                "md",
-                "Variance depends on the second moment of severity, so a heavier severity tail widens the distribution without moving the mean at all.",
-            )
-            + """
-<p>Then there is dependence, which is the part most portfolios get wrong in the direction
-that flatters them. Assets a few kilometers apart fail in the same storm. Treating them
-as independent leaves expected loss exactly where it was and understates the tail badly,
-because independence is precisely the assumption that bad things do not coincide.</p>
-"""
-            + eq(
-                "spatial-correlation",
-                "The correlation between two assets at separation d equals the exponential of minus d over a correlation length.",
-                "sm",
-            )
-            + fig(
-                "rsk/exceedance-curve",
-                "All three curves start together and separate only in the tail. A portfolio can be "
-                "calibrated correctly on average and still be badly wrong about the year that "
-                "decides whether it survives. The t copula sits furthest right because it carries "
-                "tail dependence the Gaussian does not.",
-            ),
+            rsk_austria.LOSS,
         ),
         Section(
             "Capital",
             "Turning a distribution into a number",
-            """
-<p>The exceedance-probability curve is the whole picture and the standard summaries are
-points on it. Which point you quote should follow from what the number is for.</p>
-"""
-            + eq(
-                "ep-curve",
-                "The exceedance probability at loss level l is the probability that L exceeds l; the T-year loss is the level whose exceedance probability is one over T.",
-                "md",
-            )
-            + table(
-                ["measure", "definition", "what it answers"],
-                [
-                    ["AAL", "E[L]", "what to budget"],
-                    ["EP curve", "Pr(L &gt; ℓ) against ℓ", "the whole shape"],
-                    [
-                        "Return-period loss",
-                        "ℓ with Pr(L &gt; ℓ) = 1/T",
-                        "the 1-in-T year event",
-                    ],
-                    ["VaR<sub>α</sub>", "a quantile of L", "a threshold"],
-                    [
-                        "TVaR<sub>α</sub>",
-                        "mean of the bad tail",
-                        "what a bad year costs",
-                    ],
-                ],
-            )
-            + """
-<p>Tail value at risk gets used in preference to value at risk here for two reasons: it
-is coherent, so diversification can never be penalized by it, and it reads the whole tail
-rather than a single point that happens to sit on a quantile.</p>
-"""
-            + eq(
-                "tvar",
-                "TVaR at level alpha equals the expectation of L conditional on L exceeding the value at risk at level alpha.",
-                "md",
-            )
-            + eq(
-                "economic-capital",
-                "Economic capital at level alpha equals TVaR at alpha minus the expected loss.",
-                "sm",
-            ),
+            rsk_austria.CAPITAL,
         ),
         Section(
             "Allocation",
             "The number that actually drives a work plan",
-            """
-<p>A tail figure for a whole portfolio cannot be acted on. Nobody replaces a portfolio.
-Euler allocation gives each exposure its marginal contribution, and the contributions sum
-exactly to the portfolio measure rather than approximately.</p>
-"""
-            + eq(
-                "euler-allocation",
-                "TVaR at alpha equals the sum of allocated contributions, where each contribution is the expectation of that asset's loss conditional on the portfolio exceeding its value at risk.",
-                "lg",
-            )
-            + fig(
-                "rsk/allocation",
-                "A minority of assets carries most of the tail, and the annotations show why: "
-                "contribution tracks capacity and hazard exposure together, not either one alone. "
-                "The large asset in a quiet cell and the small asset in a violent one both come out "
-                "lower than the combination. “Replace these 300 poles” follows from this chart and "
-                "cannot be derived from a portfolio total.",
-            )
-            + """
-<h3>The same circuit, carried through the whole chain</h3>
-
-<p>The <a href="hzrd.html#on-a-circuit">hzrd page</a> runs a constructed storm over a real
-179-bus distribution network. Picking that up where it stops: each bus inherits the
-hazard of the H3 cell it sits in, which is exactly how <code>rsk</code> consumes
-<code>hzrd</code>, and then goes through the real pipelines. <code>FragilityPipeline</code>
-turns the inherited index into an outage probability, <code>LossPipeline</code> simulates
-twenty thousand years of compound-Poisson loss, and <code>AllocationPipeline</code>
-returns Euler contributions. Total allocated capital comes out at $71.3 M.</p>
-"""
-            + fig(
-                "circuits/circuit-risk-allocation",
-                "The honest result is the shape of the right-hand curve, and it is not the "
-                "textbook one. The top tenth of buses carries 16% of the tail and the top fifth "
-                "carries 29%, which is barely above an even split. rsk's own example portfolio is "
-                "far more concentrated than this. The difference is the footprint: a regional "
-                "storm that covers the entire circuit exposes every asset at once, so there is no "
-                "short list to work from. Concentration is a property of the hazard, not of the "
-                "allocation method, and a work plan derived from a broad event is going to be a "
-                "long one.",
-            )
-            + note(
-                "Why Euler rather than something simpler",
-                "<p>Full allocation is the property that makes it defensible: the parts "
-                "sum to the whole, so nobody can argue their share away by pointing at a "
-                "residual. It is also the allocation consistent with optimizing return on "
-                "risk-adjusted capital. A pro-rata split by capacity is far easier to "
-                "explain and attributes the tail to the wrong assets.</p>",
-            ),
+            rsk_austria.ALLOCATION,
         ),
         Section(
             "Error bars",
             "The simulation is itself an estimate",
-            """
-<p>Monte Carlo output has sampling error and reporting a tail metric without a bound on
-it is overconfident in a specific, measurable way.</p>
-"""
-            + eq(
-                "mc-standard-error",
-                "The standard error equals the sample standard deviation divided by the square root of the number of simulated years.",
-                "sm",
-            )
-            + fig(
-                "rsk/convergence",
-                "The two intervals narrow at very different rates. Average annual loss settles "
-                "quickly, because every simulated year informs it. The 99% TVaR is estimated from "
-                "the worst one percent of years, so a run long enough to pin the mean is nowhere "
-                "near long enough to pin the tail, and stopping when the mean looks stable is how "
-                "people end up quoting a tail number with no support under it.",
-            ),
+            rsk_austria.UNCERTAINTY,
         ),
         Section(
             "Weak links",
-            "Where this chain is weakest",
-            """
-<p>The fragility curves are the weakest link by a distance. Everything downstream of them
-is exact given them, and they come from sparse failure data, engineering judgment, or
-literature on an asset population that is not yours. The uncertainty in the curve
-routinely dominates the uncertainty the simulation reports, and the simulation has no way
-of knowing that.</p>
-
-<p>A correlation length is not a storm. Exponential decay with distance is a tractable
-stand-in for spatial dependence, and where the hazard itself is spatially explicit, which
-is the entire point of consuming <code>hzrd</code>, the simulated footprint already
-carries more structure than any copula imposed on top of it.</p>
-
-<p>Economic capital here is a loss-distribution quantity rather than a regulatory
-calculation. It answers what a bad year costs. What buffer a particular entity is
-required to hold against that is a question for its own capital framework, and the number
-on this page is an input to that conversation rather than an answer to it.</p>
-""",
+            "Where this chain is weakest, and what comes next",
+            rsk_austria.LIMITS,
         ),
     ],
 )
@@ -2507,10 +2334,15 @@ constant-duty history no matter how much data you have.</p>
 browser's layout engine, or <a href="arb.html">arb</a> on the six behaviors that exist
 purely to stop a dispatch model overstating its own revenue.</p>
 
-<p>For the most uncomfortable reading, <a href="hzrd.html">hzrd</a>: a thermal index that
-ranked extreme cold as the safest weather on the board, a salt-spray model wrong by three
-orders of magnitude that every rank-based check had approved, and a terrain result that
-cleared every guard in place and was still an artifact.</p>
+<p>For the largest piece of work, <a href="hzrd.html">hzrd</a>: seventeen hazard models,
+fifteen of them run over the whole Austrian transmission system for thirteen days, where the
+physics puts the icing problem in the foothills rather than the Alps and inverts the
+maintenance intuition that goes with it. The same pages carry the three model errors that
+work turned up - a thermal index that ranked extreme cold as the safest weather on the
+board, a salt-spray model wrong by three orders of magnitude that every rank-based check had
+approved, and a terrain result that cleared every guard in place and was still an artifact.
+A hazard library that only publishes its wins is not one to trust with a maintenance
+budget.</p>
 """,
         ),
     ],
