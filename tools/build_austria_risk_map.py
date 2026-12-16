@@ -79,6 +79,21 @@ def build(mode: str = "light"):
         ),
         params=[
             plat.Param(
+                "driver",
+                "what drives the composite",
+                2,
+                0,
+                2,
+                choices=("spot", "cumulative", "both"),
+                hint=(
+                    "Spot asks each day's hazard. Cumulative asks what the window "
+                    "has put on the conductor by that day - the shipped field "
+                    "itself where a model already accumulates, its running integral "
+                    "where it does not. Both are calibrated against the same "
+                    "observed fault rate, so the corridors are comparable."
+                ),
+            ),
+            plat.Param(
                 "fault_rate",
                 "fault rate",
                 0.5,

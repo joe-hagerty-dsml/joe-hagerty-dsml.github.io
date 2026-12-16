@@ -130,6 +130,38 @@ wider one carrying 90%. Move the fault rate, the dispersion or the confidence le
 corridor changes shape, because its boundary is a level set of a risk model and not a
 property of the hexagons underneath it.</p>
 
+<h3>Cumulative history against the contemporaneous value</h3>
+
+<p>Every hazard has two forms, and which one drives the risk is a modelling choice that is
+usually made silently. Its <b>spot</b> form is what the conductor is carrying today - the
+field as the cube ships it. Its <b>cumulative</b> form is what the window has put on it by
+today. For an accumulator the shipped field already <em>is</em> the running total, and
+integrating it again would be double counting; for everything else the cumulative form is
+the running integral of the daily values, rescaled onto the same range. Which models
+accumulate is measured at build time rather than assumed - of the fifteen, exactly one, ice
+load, is strictly monotone.</p>
+
+<p>The map builds both composites, calibrates each against the same observed fault rate so
+they are comparable, and draws both sets of corridors - spot in red, cumulative in blue.
+The result is the most useful thing on the page.</p>
+
+<p><b>The two agree on the money and disagree on the assets.</b> Spot returns an average
+annual loss of $66.0M and $159.1M of capital; cumulative returns $66.3M and $160.9M. They
+have to agree there, because both are pinned to the same sixteen faults a year. But their
+tight corridors - the sections carrying half the capital - <b>agree on only 5 of 16</b>.</p>
+
+<p>The per-hazard split shows why. Under the spot driver, <b>galloping carries 71%</b> of
+the eastern corridor's hazard and ice load 5%: the risk is an event, and the event was
+2 December. Under the cumulative driver on its own corridor, <b>ice load carries 49%</b> and
+galloping 30%: the risk is a fortnight of accumulation, and what matters is the load that
+built up rather than the day it peaked. Same network, same thirteen days, same calibration -
+and a different work plan.</p>
+
+<p>Which is right depends on the failure mode, which is exactly the judgement a hazard index
+cannot make for you. A flashover from a galloping conductor is a spot question. A collapsed
+tower under accumulated ice is a cumulative one. The map lets you ask both and see how far
+apart the answers are, rather than shipping one of them and calling it the risk.</p>
+
 <p><b>It agrees with the Python, and says where it does not.</b> The browser engine
 reproduces the offline calibration to two decimal places - median <b>3.70</b> against
 3.74 - and the average annual loss to under a per cent: <b>$66.0M</b> against

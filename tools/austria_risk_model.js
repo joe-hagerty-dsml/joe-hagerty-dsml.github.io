@@ -62,7 +62,7 @@ function platCompute(ctx, params) {
   const targetFaults = params.fault_rate * totalKm / 100;
 
   // --- the hazard panel: one array per model, days x sections
-  const panels = MODELS.map(i => {
+  const spotPanels = MODELS.map(i => {
     const arr = ctx.codesFor(i, 'sp');
     const dom = ctx.domainOf(i);
     const out = new Float32Array(T * nSeg);
@@ -73,9 +73,89 @@ function platCompute(ctx, params) {
     return out;
   });
 
-  // --- calibrate one median against the union rate, by bisection
-  const unionRate = (median) => {
-    let total = 0;
+  // --- the two composites.
+  //
+  // Every hazard has both forms. Its *spot* form is what the conductor is
+  // carrying today - the field as shipped. Its *cumulative* form is what
+  // the window has put on it by today, which for an accumulator like ice
+  // load is the shipped field itself, and for everything else is the
+  // running integral of the daily values.
+  //
+  // Integrating an accumulator again would be double counting, which is
+  // why the monotone flag is measured at build time rather than assumed.
+  const CUM = window.MODEL_CUMULATIVE || {};
+  const cumPanels = MODELS.map((mi, h) => {
+    const src = spotPanels[h];
+    if (CUM[mi]) return src;
+    const out = new Float32Array(src.length);
+    let peak = 1e-9;
+    for (let a = 0; a < nSeg; a++) {
+      let run = 0;
+      for (let t = 0; t < T; t++) {
+        run += src[t * nSeg + a];
+        out[t * nSeg + a] = run;
+        if (run > peak) peak = run;
+      }
+    }
+    // Rescaled onto the same 0-to-1 range the spot fields use, so one
+    // fragility curve can be asked about either and the two answers are
+    // on the same footing.
+    for (let k = 0; k < out.length; k++) out[k] /= peak;
+    return out;
+  });
+
+  // 0 spot, 1 cumulative, 2 both.
+  const DRIVER = Math.round(params.driver);
+  const families = DRIVER === 0 ? [['spot', spotPanels]]
+    : DRIVER === 1 ? [['cumulative', cumPanels]]
+    : [['spot', spotPanels], ['cumulative', cumPanels]];
+
+  // Capacity, from voltage class and circuit count. The thing that turns
+  // an outage into money, and the one input here that is a nameplate
+  // assumption rather than a measurement.
+  const mw = new Float64Array(nSeg);
+  for (let a = 0; a < nSeg; a++) {
+    const rating = kv[a] >= 300 ? 1700 : 550;
+    mw[a] = rating * Math.min(Math.max(circuits[a] || 1, 1), 4) * 0.9;
+  }
+  const durBeta = 0.6;
+
+  // --- one family: calibrate, simulate, allocate, draw a corridor
+  const FAMILY_STYLE = {
+    spot: {line: [214, 69, 38], fill: [214, 69, 38, 46],
+           wide: [214, 69, 38, 20]},
+    cumulative: {line: [42, 120, 214], fill: [42, 120, 214, 46],
+                 wide: [42, 120, 214, 20]},
+  };
+
+  function runFamily(tag, panels) {
+    // Calibrated per family, against the same observed fault rate, so the
+    // two are answering the same question from different evidence rather
+    // than being two different-sized answers.
+    const unionRate = (median) => {
+      let total = 0;
+      for (let a = 0; a < nSeg; a++) {
+        let acc = 0;
+        for (let t = 0; t < T; t++) {
+          let survive = 1;
+          for (const p of panels) {
+            const x = p[t * nSeg + a];
+            if (x > 0) survive *= (1 - normCdf(Math.log(x / median) / beta));
+          }
+          acc += 1 - survive;
+        }
+        total += (acc / T) * 365;
+      }
+      return total;
+    };
+    let lo = 1e-3, hi = 1e3;
+    for (let i = 0; i < 60; i++) {
+      const mid = Math.sqrt(lo * hi);
+      if (unionRate(mid) > targetFaults) lo = mid; else hi = mid;
+    }
+    const median = Math.sqrt(lo * hi);
+
+    const lam = new Float64Array(nSeg);
     for (let a = 0; a < nSeg; a++) {
       let acc = 0;
       for (let t = 0; t < T; t++) {
@@ -86,170 +166,123 @@ function platCompute(ctx, params) {
         }
         acc += 1 - survive;
       }
-      total += (acc / T) * 365;
+      lam[a] = Math.min((acc / T) * 365, 52);
     }
-    return total;
-  };
-  let lo = 1e-3, hi = 1e3;
-  for (let i = 0; i < 60; i++) {
-    const mid = Math.sqrt(lo * hi);
-    if (unionRate(mid) > targetFaults) lo = mid; else hi = mid;
-  }
-  const median = Math.sqrt(lo * hi);
 
-  // --- frequency and expected severity per section
-  const lam = new Float64Array(nSeg);
-  for (let a = 0; a < nSeg; a++) {
-    let acc = 0;
-    for (let t = 0; t < T; t++) {
-      let survive = 1;
-      for (const p of panels) {
-        const x = p[t * nSeg + a];
-        if (x > 0) survive *= (1 - normCdf(Math.log(x / median) / beta));
+    const nSims = Math.round(params.sims);
+    const rand = rng(11);
+    const port = new Float64Array(nSims);
+    const simAsset = [];
+    for (let sI = 0; sI < nSims; sI++) {
+      let tot = 0;
+      const row = new Float64Array(nSeg);
+      for (let a = 0; a < nSeg; a++) {
+        const n = poisson(lam[a], rand);
+        if (!n) continue;
+        let loss = 0;
+        for (let e = 0; e < n; e++) {
+          const g = Math.sqrt(-2 * Math.log(rand() || 1e-12)) * Math.cos(2 * Math.PI * rand());
+          const hours = Math.min(params.restore_h * Math.exp(durBeta * g), 720);
+          const mult = Math.max(0.05, 1 + 0.7 * (rand() + rand() + rand() - 1.5) * 1.1);
+          loss += (mw[a] * hours * params.price + 5000) * mult;
+        }
+        row[a] = loss;
+        tot += loss;
       }
-      acc += 1 - survive;
+      port[sI] = tot;
+      simAsset.push(row);
     }
-    lam[a] = Math.min((acc / T) * 365, 52);
-  }
-  const mw = new Float64Array(nSeg);
-  for (let a = 0; a < nSeg; a++) {
-    const rating = kv[a] >= 300 ? 1700 : 550;
-    mw[a] = rating * Math.min(Math.max(circuits[a] || 1, 1), 4) * 0.9;
-  }
-  // Lognormal duration: mean = median * exp(beta^2/2).
-  const durBeta = 0.6;
-  const meanHours = params.restore_h * Math.exp(durBeta * durBeta / 2);
-  const sevMean = new Float64Array(nSeg);
-  for (let a = 0; a < nSeg; a++) {
-    sevMean[a] = mw[a] * meanHours * params.price + 5000;
-  }
+    const aal = port.reduce((x, y) => x + y, 0) / nSims;
+    const sorted = Array.from(port).sort((a, b) => a - b);
+    const q = pr => sorted[Math.min(sorted.length - 1, Math.floor(pr * sorted.length))];
 
-  // --- compound-Poisson years
-  const nSims = Math.round(params.sims);
-  const rand = rng(11);
-  const assetLoss = new Float64Array(nSeg);
-  const port = new Float64Array(nSims);
-  const perSim = new Float64Array(nSims * 0); // not stored; Euler needs a pass
-  const simAsset = [];
-  for (let s = 0; s < nSims; s++) {
-    let tot = 0;
-    const row = new Float64Array(nSeg);
-    for (let a = 0; a < nSeg; a++) {
-      const n = poisson(lam[a], rand);
-      if (!n) continue;
-      let loss = 0;
-      for (let e = 0; e < n; e++) {
-        // Lognormal duration and a gamma-ish severity multiplier, drawn
-        // the cheap way: the shape matters, the exact variate does not.
-        const g = Math.sqrt(-2 * Math.log(rand() || 1e-12)) * Math.cos(2 * Math.PI * rand());
-        const hours = Math.min(params.restore_h * Math.exp(durBeta * g), 720);
-        const mult = Math.max(0.05, 1 + 0.7 * (rand() + rand() + rand() - 1.5) * 1.1);
-        loss += (mw[a] * hours * params.price + 5000) * mult;
-      }
-      row[a] = loss;
-      tot += loss;
-      assetLoss[a] += loss;
+    const cut = q(params.alpha);
+    const tail = [];
+    for (let sI = 0; sI < nSims; sI++) if (port[sI] >= cut) tail.push(sI);
+    const capital = new Float64Array(nSeg);
+    for (const sI of tail) {
+      const row = simAsset[sI];
+      for (let a = 0; a < nSeg; a++) capital[a] += row[a];
     }
-    port[s] = tot;
-    simAsset.push(row);
-  }
-  const aal = port.reduce((x, y) => x + y, 0) / nSims;
-  const sorted = Array.from(port).sort((a, b) => a - b);
-  const q = p => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
+    const nTail = Math.max(tail.length, 1);
+    let capTotal = 0;
+    for (let a = 0; a < nSeg; a++) { capital[a] /= nTail; capTotal += capital[a]; }
 
-  // --- Euler/TVaR allocation: each asset's mean loss over the worst years
-  const alpha = params.alpha;
-  const cut = q(alpha);
-  const tailIdx = [];
-  for (let s = 0; s < nSims; s++) if (port[s] >= cut) tailIdx.push(s);
-  const capital = new Float64Array(nSeg);
-  for (const s of tailIdx) {
-    const row = simAsset[s];
-    for (let a = 0; a < nSeg; a++) capital[a] += row[a];
-  }
-  const nTail = Math.max(tailIdx.length, 1);
-  let capTotal = 0;
-  for (let a = 0; a < nSeg; a++) { capital[a] /= nTail; capTotal += capital[a]; }
-
-  // --- the corridors: the cells a flagged section actually runs through,
-  // banded by capital. Not the cell containing its midpoint: a 25 km
-  // section crosses eight or nine cells at this resolution, and reducing
-  // it to one turns a corridor into a blob sitting next to the line.
-  const bands = [];
-  let flagged = [];
-  if (window.h3 && net.segments) {
+    // --- corridors, from the cells each flagged section runs through
+    const style = FAMILY_STYLE[tag];
+    const out = {tag, median, lam, capital, capTotal, aal, q, panels, bands: []};
+    if (!window.h3 || !net.segments) return out;
     const res = h3.getResolution(ctx.cells[0]);
     const cellsOf = (a) => {
       const route = net.segments[a] || [];
-      const out = [];
+      const cells = [];
       for (let i = 0; i < route.length; i++) {
         const [lon, lat] = route[i];
-        out.push(h3.latLngToCell(lat, lon, res));
-        // Walk between consecutive structures too, so a long span does
-        // not leave a hole in the middle of its own corridor.
+        cells.push(h3.latLngToCell(lat, lon, res));
         if (i + 1 < route.length) {
           const [lon2, lat2] = route[i + 1];
           try {
-            const path = h3.gridPathCells(
-              h3.latLngToCell(lat, lon, res), h3.latLngToCell(lat2, lon2, res));
-            for (const c of path) out.push(c);
-          } catch (e) { /* non-adjacent cells across a pentagon: endpoints do */ }
+            for (const c of h3.gridPathCells(h3.latLngToCell(lat, lon, res),
+                                             h3.latLngToCell(lat2, lon2, res))) cells.push(c);
+          } catch (e) { /* across a pentagon the endpoints still land */ }
         }
       }
-      return out;
+      return cells;
     };
     const order = Array.from(capital.keys()).sort((a, b) => capital[b] - capital[a]);
     const cum = [];
     let run = 0;
     for (const a of order) { run += capital[a]; cum.push(run / (capTotal || 1)); }
     const SHARES = [
-      [params.band1 / 100, 'corridor carrying ' + params.band1 + '% of capital',
-       [214, 69, 38], [214, 69, 38, 46]],
-      [0.90, 'corridor carrying 90% of capital', [42, 120, 214], [42, 120, 214, 26]],
+      [params.band1 / 100, `${tag} · ${params.band1}% of capital`, style.line, style.fill],
+      [0.90, `${tag} · 90% of capital`, style.line, style.wide],
     ];
     for (const [share, label, line, fill] of SHARES) {
       let k = 0;
       while (k < cum.length && cum[k] < share) k++;
       const take = order.slice(0, Math.max(k + 1, 1));
-      if (share === SHARES[0][0]) flagged = take.slice();
       const cellSet = new Set();
       for (const a of take) {
-        for (const c of cellsOf(a)) {
-          // One ring of padding, so a corridor is a band with width
-          // rather than a single-cell thread.
-          for (const n of h3.gridDisk(c, 1)) cellSet.add(n);
-        }
+        for (const c of cellsOf(a)) for (const n of h3.gridDisk(c, 1)) cellSet.add(n);
       }
-      bands.push({label, cells: [...cellSet], line, fill, count: take.length,
-                  sections: take.slice()});
+      out.bands.push({label, cells: [...cellSet], line, fill, count: take.length,
+                      sections: take.slice(), family: tag});
     }
-    // Widest band first, so the tightest corridor draws on top of it.
-    bands.reverse();
+    out.bands.reverse();  // widest first, tightest on top
+    return out;
   }
 
-  // Kept so a click on a corridor can be answered without re-running
-  // anything: the selection asks about the model that is on screen, and
-  // re-deriving it would risk answering about a different one.
-  LAST = {panels, lam, capital, mw, km, kv, median, beta, nSeg, T,
-          price: params.price, bands};
+  const results = families.map(([tag, panels]) => runFamily(tag, panels));
+  const bands = [];
+  for (const r of results) bands.push(...r.bands);
+
+  LAST = {results, nSeg, T, mw, km, kv, beta, price: params.price, bands,
+          byBand: bands.map(b => results.find(r => r.tag === b.family))};
 
   const money = x => '$' + (x >= 1e9 ? (x / 1e9).toFixed(2) + 'bn'
     : (x / 1e6).toFixed(1) + 'M');
+  const summary = [['implied faults / yr', targetFaults.toFixed(0)]];
+  for (const r of results) {
+    summary.push([`${r.tag} · calibrated median`, r.median.toFixed(2)]);
+    summary.push([`${r.tag} · average annual loss`, money(r.aal)]);
+    summary.push([`${r.tag} · 1-in-250 year`, money(r.q(1 - 1 / 250))]);
+    summary.push([`${r.tag} · allocated capital`, money(r.capTotal)]);
+  }
+  if (results.length === 2) {
+    // The comparison is the reason both are on screen.
+    const a = new Set(results[0].bands[results[0].bands.length - 1].sections);
+    const b = results[1].bands[results[1].bands.length - 1].sections;
+    const shared = b.filter(x => a.has(x)).length;
+    summary.push(['tight corridors agree on',
+      `${shared} of ${Math.max(a.size, b.length)} sections`]);
+  }
+
   return {
     bands,
-    assets: {segments: flagged},
-    summary: [
-      ['calibrated median', median.toFixed(2)],
-      ['implied faults / yr', targetFaults.toFixed(0)],
-      ['average annual loss', money(aal)],
-      ['1-in-100 year', money(q(0.99))],
-      ['1-in-250 year', money(q(1 - 1 / 250))],
-      ['allocated capital', money(capTotal)],
-      ['sections in tight corridor', String(bands.length ? flagged.length : 0)],
-    ],
+    assets: {segments: results[0].bands[results[0].bands.length - 1].sections},
+    summary,
   };
 }
-
 
 // ---------------------------------------------------------------------
 // Selecting a corridor
@@ -267,23 +300,23 @@ function platCompute(ctx, params) {
 function platComputeSelect(bandIndex, ctx) {
   if (!LAST) return null;
   const band = LAST.bands[bandIndex];
-  if (!band) return null;
+  const fam = LAST.byBand[bandIndex];
+  if (!band || !fam) return null;
   const secs = band.sections || [];
   if (!secs.length) return null;
 
   const MODELS = window.RISK_MODELS;
   const CUM = window.MODEL_CUMULATIVE || {};
   const T = LAST.T, nSeg = LAST.nSeg, t = Math.min(ctx.t, T - 1);
+  const isCumFamily = fam.tag === 'cumulative';
   const money = x => '$' + (x >= 1e9 ? (x / 1e9).toFixed(2) + 'bn'
     : x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : (x / 1e3).toFixed(0) + 'k');
 
   let km = 0, mw = 0, cap = 0, lam = 0;
   for (const a of secs) {
     km += LAST.km[a]; mw += LAST.mw[a];
-    cap += LAST.capital[a]; lam += LAST.lam[a];
+    cap += fam.capital[a]; lam += fam.lam[a];
   }
-  let capAll = 0;
-  for (let a = 0; a < nSeg; a++) capAll += LAST.capital[a];
 
   const groups = [{
     title: 'what is inside it',
@@ -293,39 +326,43 @@ function platComputeSelect(bandIndex, ctx) {
       ['capacity at risk', mw.toLocaleString(undefined, {maximumFractionDigits: 0}) + ' MW'],
     ],
   }, {
-    title: 'aggregate risk',
+    title: 'aggregate risk, ' + fam.tag + ' driver',
     rows: [
       ['expected faults / yr', lam.toFixed(2)],
       ['allocated capital', money(cap)],
-      ['share of network capital', (100 * cap / (capAll || 1)).toFixed(1) + '%'],
+      ['share of network capital', (100 * cap / (fam.capTotal || 1)).toFixed(1) + '%'],
       ['capital per km', money(cap / Math.max(km, 1e-9))],
+      ['calibrated fragility median', fam.median.toFixed(2),
+        isCumFamily
+          ? 'Calibrated against the same observed fault rate as the spot '
+            + 'composite, so the two are comparable.'
+          : ''],
     ],
   }];
 
   // --- per hazard, on the sections in this corridor
-  const rows = [];
-  let marginalTotal = 0;
   const marg = [];
-  for (let h = 0; h < LAST.panels.length; h++) {
-    const p = LAST.panels[h];
+  let marginalTotal = 0;
+  for (let h = 0; h < fam.panels.length; h++) {
+    const p = fam.panels[h];
     let acc = 0;
     for (const a of secs) {
-      let s = 0;
+      let sAcc = 0;
       for (let d = 0; d < T; d++) {
         const x = p[d * nSeg + a];
-        if (x > 0) s += normCdf(Math.log(x / LAST.median) / LAST.beta);
+        if (x > 0) sAcc += normCdf(Math.log(x / fam.median) / LAST.beta);
       }
-      acc += (s / T) * 365;
+      acc += (sAcc / T) * 365;
     }
     marg.push(acc);
     marginalTotal += acc;
   }
 
-  for (let h = 0; h < LAST.panels.length; h++) {
-    const p = LAST.panels[h];
+  const rows = [];
+  for (let h = 0; h < fam.panels.length; h++) {
+    const p = fam.panels[h];
+    const spot = LAST.results[0].tag === 'spot' ? LAST.results[0].panels[h] : null;
     const mi = MODELS[h];
-    const name = ctx.models[mi];
-    const isCum = !!CUM[mi];
     let spotMax = 0, spotSum = 0, peak = 0, endMax = 0, dose = 0;
     for (const a of secs) {
       const now = p[t * nSeg + a];
@@ -338,31 +375,38 @@ function platComputeSelect(bandIndex, ctx) {
         dose += x;
       }
     }
-    const spotMean = spotSum / secs.length;
     rows.push({
-      name, isCum, mi,
-      spotMax, spotMean, peak, endMax,
+      name: ctx.models[mi], mi,
+      native: !!CUM[mi],
+      spotMax, spotMean: spotSum / secs.length, peak, endMax,
       dose: dose / secs.length,
-      marginal: marg[h],
-      share: 100 * marg[h] / (marginalTotal || 1),
+      marginal: marg[h], share: 100 * marg[h] / (marginalTotal || 1),
     });
   }
   rows.sort((a, b) => b.marginal - a.marginal);
 
   for (const r of rows) {
     const g = {title: r.name, rows: []};
-    if (r.isCum) {
+    if (isCumFamily) {
       g.rows.push(['accumulated to ' + ctx.times[T - 1], r.endMax.toFixed(3)]);
-      g.rows.push(['on ' + ctx.times[t], r.spotMean.toFixed(3),
-        'An accumulator, so this is the level reached by that day, not that '
-        + 'day\'s increment.']);
+      g.rows.push(['accumulated to ' + ctx.times[t], r.spotMean.toFixed(3),
+        r.native
+          ? 'The shipped field is already a running total, so it is used as it '
+            + 'stands rather than integrated twice.'
+          : 'The running integral of this model\'s daily values, rescaled onto '
+            + 'the same 0-to-1 range.']);
     } else {
       g.rows.push(['worst day in the window', r.peak.toFixed(3)]);
       g.rows.push(['on ' + ctx.times[t] + ', mean / worst',
         r.spotMean.toFixed(3) + ' / ' + r.spotMax.toFixed(3)]);
-      g.rows.push(['window dose, summed over ' + T + ' days', r.dose.toFixed(2),
-        'Resets each day, so the sum is exposure over the window rather '
-        + 'than a load standing on the conductor.']);
+      if (r.native) {
+        g.rows.push(['note', 'accumulator',
+          'This one only ever adds, so its "worst day" is its last day.']);
+      } else {
+        g.rows.push(['window dose, summed over ' + T + ' days', r.dose.toFixed(2),
+          'Resets each day, so the sum is exposure over the window rather than '
+          + 'a load standing on the conductor.']);
+      }
     }
     g.rows.push(['faults / yr from this hazard alone', r.marginal.toFixed(2)]);
     g.rows.push(['share of the corridor\'s hazard', r.share.toFixed(0) + '%']);
@@ -372,14 +416,14 @@ function platComputeSelect(bandIndex, ctx) {
   groups.push({
     title: 'reading these together',
     rows: [['marginals sum to', marginalTotal.toFixed(2) + ' vs ' + lam.toFixed(2)
-      + ' combined', 'More than the combined rate, because a day that brings '
-      + 'one of these often brings another and the section only fails once.']],
+      + ' combined', 'More than the combined rate, because a day that brings one '
+      + 'of these often brings another and the section only fails once.']],
   });
 
   return {
-    title: band.label.replace(/^corridor/, 'Corridor'),
-    sub: secs.length + ' sections · ' + km.toFixed(0) + ' km · '
-      + 'hazard shown for the step on the clock and for the whole window',
+    title: band.label.charAt(0).toUpperCase() + band.label.slice(1),
+    sub: secs.length + ' sections · ' + km.toFixed(0) + ' km · driven by the '
+      + fam.tag + (isCumFamily ? ' history of the window' : ' value on each day'),
     groups,
   };
 }
