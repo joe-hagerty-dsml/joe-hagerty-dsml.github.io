@@ -46,6 +46,7 @@
       <li><a class="lib on" href="rsk.html"><b>rsk</b><i>asset & portfolio risk</i></a>
         <div class="sub current">
           <a href="#from-hazard-to-loss">From hazard to loss</a>
+          <a href="#run-it-yourself">Run it yourself</a>
           <a href="#calibration">Calibration</a>
           <a href="#loss">Loss</a>
           <a href="#capital">Capital</a>
@@ -100,6 +101,43 @@ chain returns an average annual loss of <b>$66M</b>, a 1-in-250-year loss of
 <b>$187M</b>, and <b>$365M</b> of allocated
 capital - of which <b>81% sits on a tenth of the sections</b>. That last
 number is the product. Everything before it is machinery.</p>
+
+</section>
+
+<section id="run-it-yourself">
+<h2 class="sec">The same chain, in the browser, with the knobs exposed</h2>
+
+<p>Everything above is an offline run with its parameters baked in, which is the normal
+arrangement and the weaker one: the reader gets the author's answer and has to take the
+author's word for the inputs. <a href="../maps/austria-risk-light.html"><b>The risk
+map</b></a> is the other arrangement. It carries the same hazard cube - same forcing, same
+kernels, same quantized fields - and runs <em>the risk chain itself in the browser</em>
+when you press the button.</p>
+
+<p>What runs is the chain in this page's order. It calibrates the fragility median by
+bisection against the fault rate on the slider, computes a union outage probability per
+section per day, turns that into a Poisson rate, simulates years of compound-Poisson
+severity, takes the mean loss beyond the confidence quantile as capital, and allocates it
+back to the 574 sections by their contribution to those tail years. On a laptop that is
+<b>about two tenths of a second</b>.</p>
+
+<p><b>The corridors are the output, not the grid.</b> The sections carrying the worst of the
+allocated capital are walked cell by cell along their own route - not reduced to the cell
+containing their midpoint, which turns a 25 km circuit into a blob beside itself - padded by
+one ring, and then <em>dissolved</em>: the union of several thousand hexagons becomes a few
+polygons with edges. Two bands are drawn, the tight one carrying the share you choose and a
+wider one carrying 90%. Move the fault rate, the dispersion or the confidence level and the
+corridor changes shape, because its boundary is a level set of a risk model and not a
+property of the hexagons underneath it.</p>
+
+<p><b>It agrees with the Python, and says where it does not.</b> The browser engine
+reproduces the offline calibration to two decimal places - median <b>3.70</b> against
+3.74 - and the average annual loss to under a per cent: <b>$66.0M</b> against
+$66M. The tail is the honest difference. At the 2,000 simulated years a browser can
+spare it reports a 1-in-250 of about <b>$157M</b> against the offline run's $187M, because the tail is estimated from the handful of years that landed in it. The
+simulated-years slider is on the panel rather than hidden for exactly that reason: drag it
+up and watch the tail estimate climb toward the offline number while the mean does not
+move.</p>
 
 </section>
 

@@ -436,7 +436,7 @@ BADGE_ORDER = (
 )
 
 
-def build(mode: str = "light", grid_res: int = GRID_RES):
+def build(mode: str = "light", grid_res: int = GRID_RES, *, save: bool = True):
     """The national page: fifteen models, on a grid and on the network."""
     import json
 
@@ -739,10 +739,7 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
         )
     )
 
-    MAPS.mkdir(parents=True, exist_ok=True)
-    path = MAPS / f"austria-hazard-cube-{mode}.html"
-    m.save(str(path))
-    return path, {
+    stats = {
         "cells": len(cells),
         "days": len(days),
         "models": len(grid_models),
@@ -752,6 +749,16 @@ def build(mode: str = "light", grid_res: int = GRID_RES):
         "corridor_cells": {r: len(c) for r, (c, _) in corridors.items()},
         "circuit_km": round(net.circuit_km()),
     }
+    # The composed map is returned as well as written, so another builder
+    # can take the same cube and add to it rather than rebuild it. The
+    # risk map is the hazard map plus a model, and recomputing fifteen
+    # hazard fields to say so would be four minutes of nothing.
+    if not save:
+        return m, stats
+    MAPS.mkdir(parents=True, exist_ok=True)
+    path = MAPS / f"austria-hazard-cube-{mode}.html"
+    m.save(str(path))
+    return path, stats
 
 
 if __name__ == "__main__":

@@ -2201,6 +2201,11 @@ RSK = Library(
             rsk_austria.CHAIN,
         ),
         Section(
+            "Run it yourself",
+            "The same chain, in the browser, with the knobs exposed",
+            rsk_austria.INTERACTIVE,
+        ),
+        Section(
             "Calibration",
             "The curve everything rests on, and the two ways it was wrong",
             rsk_austria.CALIBRATION,

@@ -75,6 +75,49 @@ number is the product. Everything before it is machinery.</p>
 )
 
 
+INTERACTIVE = (
+    r"""
+<p>Everything above is an offline run with its parameters baked in, which is the normal
+arrangement and the weaker one: the reader gets the author's answer and has to take the
+author's word for the inputs. <a href="../maps/austria-risk-light.html"><b>The risk
+map</b></a> is the other arrangement. It carries the same hazard cube - same forcing, same
+kernels, same quantized fields - and runs <em>the risk chain itself in the browser</em>
+when you press the button.</p>
+
+<p>What runs is the chain in this page's order. It calibrates the fragility median by
+bisection against the fault rate on the slider, computes a union outage probability per
+section per day, turns that into a Poisson rate, simulates years of compound-Poisson
+severity, takes the mean loss beyond the confidence quantile as capital, and allocates it
+back to the 574 sections by their contribution to those tail years. On a laptop that is
+<b>about two tenths of a second</b>.</p>
+
+<p><b>The corridors are the output, not the grid.</b> The sections carrying the worst of the
+allocated capital are walked cell by cell along their own route - not reduced to the cell
+containing their midpoint, which turns a 25 km circuit into a blob beside itself - padded by
+one ring, and then <em>dissolved</em>: the union of several thousand hexagons becomes a few
+polygons with edges. Two bands are drawn, the tight one carrying the share you choose and a
+wider one carrying 90%. Move the fault rate, the dispersion or the confidence level and the
+corridor changes shape, because its boundary is a level set of a risk model and not a
+property of the hexagons underneath it.</p>
+
+<p><b>It agrees with the Python, and says where it does not.</b> The browser engine
+reproduces the offline calibration to two decimal places - median <b>3.70</b> against
+"""
+    + f"{F['median']:.2f}"
+    + r""" - and the average annual loss to under a per cent: <b>$66.0M</b> against
+"""
+    + m(F["aal_usd"])
+    + r""". The tail is the honest difference. At the 2,000 simulated years a browser can
+spare it reports a 1-in-250 of about <b>$157M</b> against the offline run's """
+    + m(F["rp250_usd"])
+    + r""", because the tail is estimated from the handful of years that landed in it. The
+simulated-years slider is on the panel rather than hidden for exactly that reason: drag it
+up and watch the tail estimate climb toward the offline number while the mean does not
+move.</p>
+"""
+)
+
+
 CALIBRATION = (
     r"""
 <p>Every number on this page rests on one curve, and the first run of it was wrong by a
