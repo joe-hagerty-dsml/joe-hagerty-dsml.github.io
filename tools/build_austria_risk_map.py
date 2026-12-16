@@ -20,6 +20,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
+
 OUT = Path(__file__).resolve().parent.parent / "maps"
 MODEL_JS = Path(__file__).resolve().parent / "austria_risk_model.js"
 
@@ -46,11 +48,17 @@ def build(mode: str = "light"):
     # The section geometry the model needs and the cube does not carry:
     # length, voltage and circuit count decide capacity, and capacity is
     # what turns an outage into money.
+    # Which of these accumulate. Measured rather than asserted: a model is
+    # an accumulator if its field never falls, and whether a window-end
+    # total or a spot value is the meaningful summary follows from that.
+    cumulative = _cumulative_flags(ba, m)
+
     preamble = (
         f"window.RISK_MODELS = {list(RISK_MODELS)};\n"
         f"window.SECTION_KM = {json.dumps([round(x, 3) for x in km])};\n"
         f"window.SECTION_KV = {json.dumps(kv)};\n"
         f"window.SECTION_CIRCUITS = {json.dumps(circuits)};\n"
+        f"window.MODEL_CUMULATIVE = {json.dumps(cumulative)};\n"
     )
     m.title = "Austria · transmission risk"
     m.subtitle = (
@@ -121,6 +129,33 @@ def build(mode: str = "light"):
         source=preamble + MODEL_JS.read_text(),
     )
     return m
+
+
+def _cumulative_flags(ba, m) -> dict:
+    """``{model index: is it monotone in time}``, from the shipped codes.
+
+    A hazard that only ever adds - ice on a conductor, water in a soil -
+    is summarized by where it ended up. One that resets each day is
+    summarized by its worst day. Reading that off the data means a model
+    added later is classified correctly without anyone remembering to.
+    """
+    import plat
+
+    flags = {}
+    cubes = [lay for lay in m.layers if isinstance(lay, plat.CubeLayer)]
+    for i, layer in enumerate(cubes):
+        if i not in RISK_MODELS:
+            continue
+        net = layer.network
+        if net is None:
+            continue
+        v = np.asarray(net.segment_values, dtype=float)
+        v = np.where(np.isfinite(v), v, 0.0)
+        rises = np.diff(v, axis=0)
+        # "Never falls" with a tolerance, because the values arrive
+        # quantized and a flat accumulator can wobble by one step.
+        flags[int(i)] = bool((rises >= -1e-6).mean() > 0.995)
+    return flags
 
 
 def _network(ba):

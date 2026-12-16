@@ -47,6 +47,8 @@ function poisson(lam, rand) {
   return k - 1;
 }
 
+let LAST = null;
+
 function platCompute(ctx, params) {
   const MODELS = ctx.riskModels || window.RISK_MODELS;
   const net = ctx.network;
@@ -218,11 +220,18 @@ function platCompute(ctx, params) {
           for (const n of h3.gridDisk(c, 1)) cellSet.add(n);
         }
       }
-      bands.push({label, cells: [...cellSet], line, fill, count: take.length});
+      bands.push({label, cells: [...cellSet], line, fill, count: take.length,
+                  sections: take.slice()});
     }
     // Widest band first, so the tightest corridor draws on top of it.
     bands.reverse();
   }
+
+  // Kept so a click on a corridor can be answered without re-running
+  // anything: the selection asks about the model that is on screen, and
+  // re-deriving it would risk answering about a different one.
+  LAST = {panels, lam, capital, mw, km, kv, median, beta, nSeg, T,
+          price: params.price, bands};
 
   const money = x => '$' + (x >= 1e9 ? (x / 1e9).toFixed(2) + 'bn'
     : (x / 1e6).toFixed(1) + 'M');
@@ -238,5 +247,139 @@ function platCompute(ctx, params) {
       ['allocated capital', money(capTotal)],
       ['sections in tight corridor', String(bands.length ? flagged.length : 0)],
     ],
+  };
+}
+
+
+// ---------------------------------------------------------------------
+// Selecting a corridor
+// ---------------------------------------------------------------------
+// A corridor is a set of sections, so the question "what is the risk of
+// this polygon" has an exact answer rather than an interpolated one: add
+// up the assets inside it.
+//
+// Per hazard the summary differs by what the hazard does. One that only
+// accumulates - ice building on a conductor - is described by where it
+// ended up, and its worst *day* is just its last day. One that resets is
+// described by its worst day and by what it was doing at the step on the
+// clock. Reporting a window total for the second kind is still useful but
+// it is a dose rather than a load, and it is labelled as one.
+function platComputeSelect(bandIndex, ctx) {
+  if (!LAST) return null;
+  const band = LAST.bands[bandIndex];
+  if (!band) return null;
+  const secs = band.sections || [];
+  if (!secs.length) return null;
+
+  const MODELS = window.RISK_MODELS;
+  const CUM = window.MODEL_CUMULATIVE || {};
+  const T = LAST.T, nSeg = LAST.nSeg, t = Math.min(ctx.t, T - 1);
+  const money = x => '$' + (x >= 1e9 ? (x / 1e9).toFixed(2) + 'bn'
+    : x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : (x / 1e3).toFixed(0) + 'k');
+
+  let km = 0, mw = 0, cap = 0, lam = 0;
+  for (const a of secs) {
+    km += LAST.km[a]; mw += LAST.mw[a];
+    cap += LAST.capital[a]; lam += LAST.lam[a];
+  }
+  let capAll = 0;
+  for (let a = 0; a < nSeg; a++) capAll += LAST.capital[a];
+
+  const groups = [{
+    title: 'what is inside it',
+    rows: [
+      ['line sections', secs.length.toLocaleString()],
+      ['circuit length', km.toFixed(0) + ' km'],
+      ['capacity at risk', mw.toLocaleString(undefined, {maximumFractionDigits: 0}) + ' MW'],
+    ],
+  }, {
+    title: 'aggregate risk',
+    rows: [
+      ['expected faults / yr', lam.toFixed(2)],
+      ['allocated capital', money(cap)],
+      ['share of network capital', (100 * cap / (capAll || 1)).toFixed(1) + '%'],
+      ['capital per km', money(cap / Math.max(km, 1e-9))],
+    ],
+  }];
+
+  // --- per hazard, on the sections in this corridor
+  const rows = [];
+  let marginalTotal = 0;
+  const marg = [];
+  for (let h = 0; h < LAST.panels.length; h++) {
+    const p = LAST.panels[h];
+    let acc = 0;
+    for (const a of secs) {
+      let s = 0;
+      for (let d = 0; d < T; d++) {
+        const x = p[d * nSeg + a];
+        if (x > 0) s += normCdf(Math.log(x / LAST.median) / LAST.beta);
+      }
+      acc += (s / T) * 365;
+    }
+    marg.push(acc);
+    marginalTotal += acc;
+  }
+
+  for (let h = 0; h < LAST.panels.length; h++) {
+    const p = LAST.panels[h];
+    const mi = MODELS[h];
+    const name = ctx.models[mi];
+    const isCum = !!CUM[mi];
+    let spotMax = 0, spotSum = 0, peak = 0, endMax = 0, dose = 0;
+    for (const a of secs) {
+      const now = p[t * nSeg + a];
+      spotMax = Math.max(spotMax, now);
+      spotSum += now;
+      endMax = Math.max(endMax, p[(T - 1) * nSeg + a]);
+      for (let d = 0; d < T; d++) {
+        const x = p[d * nSeg + a];
+        peak = Math.max(peak, x);
+        dose += x;
+      }
+    }
+    const spotMean = spotSum / secs.length;
+    rows.push({
+      name, isCum, mi,
+      spotMax, spotMean, peak, endMax,
+      dose: dose / secs.length,
+      marginal: marg[h],
+      share: 100 * marg[h] / (marginalTotal || 1),
+    });
+  }
+  rows.sort((a, b) => b.marginal - a.marginal);
+
+  for (const r of rows) {
+    const g = {title: r.name, rows: []};
+    if (r.isCum) {
+      g.rows.push(['accumulated to ' + ctx.times[T - 1], r.endMax.toFixed(3)]);
+      g.rows.push(['on ' + ctx.times[t], r.spotMean.toFixed(3),
+        'An accumulator, so this is the level reached by that day, not that '
+        + 'day\'s increment.']);
+    } else {
+      g.rows.push(['worst day in the window', r.peak.toFixed(3)]);
+      g.rows.push(['on ' + ctx.times[t] + ', mean / worst',
+        r.spotMean.toFixed(3) + ' / ' + r.spotMax.toFixed(3)]);
+      g.rows.push(['window dose, summed over ' + T + ' days', r.dose.toFixed(2),
+        'Resets each day, so the sum is exposure over the window rather '
+        + 'than a load standing on the conductor.']);
+    }
+    g.rows.push(['faults / yr from this hazard alone', r.marginal.toFixed(2)]);
+    g.rows.push(['share of the corridor\'s hazard', r.share.toFixed(0) + '%']);
+    groups.push(g);
+  }
+
+  groups.push({
+    title: 'reading these together',
+    rows: [['marginals sum to', marginalTotal.toFixed(2) + ' vs ' + lam.toFixed(2)
+      + ' combined', 'More than the combined rate, because a day that brings '
+      + 'one of these often brings another and the section only fails once.']],
+  });
+
+  return {
+    title: band.label.replace(/^corridor/, 'Corridor'),
+    sub: secs.length + ' sections · ' + km.toFixed(0) + ' km · '
+      + 'hazard shown for the step on the clock and for the whole window',
+    groups,
   };
 }
