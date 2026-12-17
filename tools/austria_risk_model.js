@@ -664,31 +664,35 @@ function platCompute(ctx, params) {
   const names = perModel.map(m => m.name);
 
   const depRows = [];
+  // The strongest pair, as a density surface. Height is the copula
+  // density, so one is independence and the volume under any patch is
+  // the probability of a year landing in it - which is what makes the
+  // shaded corner a number rather than a decoration.
+  const strongest = pairs[0];
+  depRows.push(['', '', {
+    fig: 'surface', height: 230,
+    title: strongest.a.split(' ')[0] + ' · ' + strongest.b.split(' ')[0]
+      + ' — copula density',
+    data: {
+      pts: sub(Array.from(strongest.ra, (u, k) => [u, strongest.rb[k]]), 20000),
+      labels: [strongest.a.split(' ')[0], strongest.b.split(' ')[0]],
+      tau: strongest.tau, q: 0.1, nb: 14,
+    },
+  }]);
   if (K >= 3) {
-    // Three at once. The corner is where all three are in their worst
-    // decile, and under independence it holds a thousandth of the years.
     const three = perModel.map((m, i) => [i, m.stats.mean])
       .sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
-    const pts = [];
     const n = rankOf[0].length;
-    const stride = Math.max(1, Math.floor(n / 1600));
     let inCorner = 0;
-    for (let i = 0; i < n; i += stride) {
-      pts.push(three.map(t => rankOf[t][i]));
-    }
     for (let i = 0; i < n; i++) {
       if (three.every(t => rankOf[t][i] > 0.9)) inCorner++;
     }
-    depRows.push(['', '', {
-      fig: 'scatter3d', title: three.map(t => names[t].split(' ')[0]).join(' · '),
-      height: 210,
-      data: {pts, labels: three.map(t => names[t].split(' ')[0]), q: 0.1},
-    }]);
     depRows.push(['all three in their worst decile together',
       pct(inCorner / n),
       'Independence would put ' + pct(0.001) + ' of years in that corner. '
-      + 'This is the quantity that decides whether holding capital against '
-      + 'three perils is cheaper than holding it against each.']);
+      + 'Two perils can be read off the surface above; the third is a '
+      + 'number, because a trivariate density has no picture that is not '
+      + 'a fog.']);
   }
 
   const pairData = {};
