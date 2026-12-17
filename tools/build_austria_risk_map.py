@@ -106,6 +106,21 @@ def build(mode: str = "light"):
         ),
         params=[
             plat.Param(
+                "perils",
+                "perils in the composite",
+                15,
+                0,
+                15,
+                choices=("wind", "ice", "wet snow", "galloping"),
+                multi=True,
+                hint=(
+                    "Every combination re-runs the whole chain: the calibration "
+                    "is re-solved against the same fault rate, so dropping a "
+                    "peril does not lower the risk, it redistributes it onto "
+                    "the ones left. Watch the corridor move rather than shrink."
+                ),
+            ),
+            plat.Param(
                 "driver",
                 "what drives the composite",
                 2,

@@ -115,7 +115,15 @@ function bootstrapCI(samples, stat, draws, seed) {
 }
 
 function platCompute(ctx, params) {
-  const MODELS = ctx.riskModels || window.RISK_MODELS;
+  const ALL = ctx.riskModels || window.RISK_MODELS;
+  // The perils the reader has selected. A bitmask rather than a list,
+  // because every other parameter is a number and the view hash is a row
+  // of them.
+  const mask = params.perils === undefined ? (1 << ALL.length) - 1
+    : Math.round(params.perils);
+  const PICK = ALL.map((mi, i) => [mi, i]).filter(([, i]) => mask >> i & 1);
+  const MODELS = PICK.map(([mi]) => mi);
+  if (!MODELS.length) throw new Error('select at least one peril');
   const net = ctx.network;
   if (!net) throw new Error('this page has no network to put a model on');
 
@@ -454,10 +462,16 @@ function platCompute(ctx, params) {
   }
 
   const pairs = [];
-  for (let i = 0; i < perModel.length; i++) {
-    for (let j = i + 1; j < perModel.length; j++) {
+  const K = perModel.length;
+  const tauM = Array.from({length: K}, () => new Float64Array(K));
+  const lamM = Array.from({length: K}, () => new Float64Array(K));
+  for (let i = 0; i < K; i++) {
+    tauM[i][i] = 1; lamM[i][i] = 1;
+    for (let j = i + 1; j < K; j++) {
       const d = dependence(perModel[i].port, perModel[j].port);
-      pairs.push({a: perModel[i].name, b: perModel[j].name,
+      tauM[i][j] = tauM[j][i] = d.tau;
+      lamM[i][j] = lamM[j][i] = d.lambdaU;
+      pairs.push({a: perModel[i].name, b: perModel[j].name, i, j,
                   tau: d.tau, lambdaU: d.lambdaU, joint: d.jointExceed,
                   bothClean: d.bothClean, ra: d.ra, rb: d.rb});
     }
@@ -599,6 +613,44 @@ function platCompute(ctx, params) {
     `<g fill="currentColor" fill-opacity=".45">${dots.join('')}</g>` +
     '</svg>';
 
+  // --- the pairwise matrix, as a heat map with the numbers in it
+  function matrixSvg(M, labels, title) {
+    const cell = 34, pad = 86, top = 14;
+    const w = pad + cell * K, h = top + cell * K + 12;
+    const parts = [];
+    for (let i = 0; i < K; i++) {
+      const short = labels[i].split(' ')[0];
+      parts.push(
+        `<text x="${pad - 5}" y="${top + cell * i + cell / 2 + 3}" ` +
+        `text-anchor="end" font-size="8.5" fill="currentColor" ` +
+        `fill-opacity=".75">${short}</text>`);
+      parts.push(
+        `<text x="${pad + cell * i + cell / 2}" y="${top - 4}" ` +
+        `text-anchor="middle" font-size="8.5" fill="currentColor" ` +
+        `fill-opacity=".75">${short}</text>`);
+      for (let j = 0; j < K; j++) {
+        const v = M[i][j];
+        // Diverging about zero: blue for positive dependence, orange for
+        // negative, so a sign is visible before a magnitude is read.
+        const mag = Math.min(1, Math.abs(v));
+        const col = i === j ? 'rgba(130,130,130,.22)'
+          : v >= 0 ? `rgba(42,120,214,${(0.10 + 0.80 * mag).toFixed(2)})`
+                   : `rgba(214,69,38,${(0.10 + 0.80 * mag).toFixed(2)})`;
+        parts.push(
+          `<rect x="${pad + cell * j}" y="${top + cell * i}" width="${cell - 1}" ` +
+          `height="${cell - 1}" fill="${col}"/>`);
+        if (i !== j) {
+          parts.push(
+            `<text x="${pad + cell * j + cell / 2}" y="${top + cell * i + cell / 2 + 3}" ` +
+            `text-anchor="middle" font-size="8" fill="currentColor" ` +
+            `fill-opacity=".85">${v.toFixed(2)}</text>`);
+        }
+      }
+    }
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" ` +
+      `aria-label="${title}">${parts.join('')}</svg>`;
+  }
+
   report.push({
     title: 'dependence between perils',
     note: 'Each peril\'s simulated annual losses, rank-transformed and plotted '
@@ -606,13 +658,19 @@ function platCompute(ctx, params) {
       + 'distribution with the marginals divided out. Uniform scatter means '
       + 'independence; mass in the top-right corner means they go wrong '
       + 'together.',
-    rows: [[top.a + ' vs ' + top.b, '', copulaSvg]].concat(
-      pairs.slice(0, 4).map(pr => [
-        pr.a + ' · ' + pr.b,
-        'τ ' + pr.tau.toFixed(2) + '  λᵤ ' + pr.lambdaU.toFixed(2),
-        null,
-      ])
-    ).concat([[
+    rows: (K > 1 ? [
+      ["Kendall's τ, every pair", '', matrixSvg(tauM, perModel.map(m => m.name),
+        'pairwise Kendall tau matrix')],
+      ['upper tail dependence λᵤ', '', matrixSvg(lamM, perModel.map(m => m.name),
+        'pairwise upper tail dependence matrix')],
+      ['reading the matrices', '',
+       '<p class="gnote">τ measures whether the two move together across all '
+       + 'years; λᵤ measures only the corner - whether a bad year for one is a '
+       + 'bad year for the other. They are different questions, and a pair can '
+       + 'score near zero on the first while mattering on the second. '
+       + 'Independence puts λᵤ at 0 and leaves the diagonal, which is each '
+       + 'peril with itself, uninformative.</p>'],
+    ] : []).concat([[top.a + ' vs ' + top.b, '', copulaSvg]]).concat([[
       'joint exceedance, worst pair',
       pct(top.joint),
       'P(both perils in their worst 10% in the same year). Independence '

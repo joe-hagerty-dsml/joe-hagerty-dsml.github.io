@@ -72,6 +72,15 @@
   #compute .prow .choice button:last-child { border-radius: 0 7px 7px 0; }
   #compute .prow .choice button[aria-pressed="true"] { background: #2a78d6;
                                   color: #fff; border-color: #2a78d6; }
+  /* A set of independent toggles wraps rather than sharing one row: with
+     four or more of them a single row squeezes every label to nothing. */
+  #compute .prow .multi { grid-column: 1 / -1; display: flex; flex-wrap: wrap;
+                          gap: 3px; margin: 2px 0 1px; }
+  #compute .prow .multi button { padding: 3px 7px; font-size: 10.5px;
+                          border: 1px solid #e1e0d9; border-radius: 999px;
+                          background: none; color: #52514e; cursor: pointer; }
+  #compute .prow .multi button[aria-pressed="true"] { background: #2a78d6;
+                          color: #fff; border-color: #2a78d6; }
   #compute .prow .ph { grid-column: 1 / -1; font-size: 10.5px; color: #52514e; }
   #compute button { padding: 6px 13px; border: 1px solid #2a78d6; border-radius: 8px;
                     background: #2a78d6; color: #fff; font: inherit; font-size: 12px;
@@ -310,7 +319,7 @@
 <div class="plat-panel" id="equipment" data-fold="closed"><h2>equipment</h2><div class="rows"><button data-badge="transformer" aria-pressed="false" title="Two magnetically coupled windings. The count is of transformer units, not of banks: a three-phase bank mapped as three units counts three."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.2 8.4A4.2 4.2 0 1 1 7.8 8.4A4.2 4.2 0 1 1 16.2 8.4M16.2 15.6A4.2 4.2 0 1 1 7.8 15.6A4.2 4.2 0 1 1 16.2 15.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>power transformer</span><span class="n" data-count="transformer"></span></button><button data-badge="par" aria-pressed="false" title="A transformer that shifts phase rather than voltage, used to push flow onto one path instead of another."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.2 8.4A4.2 4.2 0 1 1 7.8 8.4A4.2 4.2 0 1 1 16.2 8.4M16.2 15.6A4.2 4.2 0 1 1 7.8 15.6A4.2 4.2 0 1 1 16.2 15.6M4.2 20.4L19.8 4.6M19.8 4.6L15.2 5.4M19.8 4.6L19 9.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>phase angle regulator</span><span class="n" data-count="par"></span></button><button data-badge="reactor" aria-pressed="false" title="An inductor across the bus. A lightly loaded 380 kV line generates reactive power and pushes voltage up; the reactor absorbs it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2V6.6M12 6.6a2.9 2.9 0 0 1 0 5.8M12 12.4a2.9 2.9 0 0 1 0 5.8M12 18.2V21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>shunt reactor</span><span class="n" data-count="reactor"></span></button><button data-badge="gis" aria-pressed="false" title="A switchyard sealed in SF6 instead of open air. It fits where an air-insulated yard will not, and it is weather-independent in a way an open yard is not."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 6.6H19.4V17.4H4.6Z M12 2.4V6.6M12 17.4V21.6M14.8 12A2.8 2.8 0 1 1 9.2 12A2.8 2.8 0 1 1 14.8 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>gas-insulated switchgear</span><span class="n" data-count="gis"></span></button><button data-badge="breaker" aria-pressed="false" title="The only device here that interrupts fault current. Where the breakers are is where the protection zones end."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6V8.6M12 15.4V21.4M8.2 8.2L15.8 15.8M15.8 8.2L8.2 15.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>circuit breaker</span><span class="n" data-count="breaker"></span></button><button data-badge="switchgear" aria-pressed="false" title="An enclosed bay whose insulating medium is not recorded."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 6.6H19.4V17.4H4.6Z M12 2.4V6.6M12 17.4V21.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>switchgear bay</span><span class="n" data-count="switchgear"></span></button><button data-badge="disconnector" aria-pressed="false" title="An isolator. It makes a visible break for safe working and must not be opened on load, which is why it is drawn as a hinged blade and not a cross."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6V8.4M12 21.4V15.8M12 15.8L18.2 7.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>disconnector</span><span class="n" data-count="disconnector"></span></button><button data-badge="ct" aria-pressed="false" title="Instrument transformer: it feeds protection and metering, and the relay settings downstream depend on its ratio."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 2.5V21.5M18.3 12A4.2 4.2 0 1 1 9.9 12A4.2 4.2 0 1 1 18.3 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>current transformer</span><span class="n" data-count="ct"></span></button><button data-badge="generator" aria-pressed="false" title="A machine behind the busbar rather than a load in front of it."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12M8 13.6q2-4.2 4 0t4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>generating unit</span><span class="n" data-count="generator"></span></button><button data-badge="earth" aria-pressed="false" title="Bonds an isolated circuit to ground so it cannot be made live while it is being worked on."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6V8.4M12 15.8L18.2 7.4M12 15.8V17.6M7.6 18.4H16.4M9.6 20.3H14.4M11.2 22H12.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>earthing switch</span><span class="n" data-count="earth"></span></button><button data-badge="switch" aria-pressed="false" title="Mapped as a switch without saying which kind. Drawn as a plain gap rather than guessed into a breaker, because the difference is whether it can interrupt a fault."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6V9.4M12 21.4V14.6M9.6 9.4H14.4M9.6 14.6H14.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>switch, type not recorded</span><span class="n" data-count="switch"></span></button><button data-badge="terminal" aria-pressed="false" title="Where a conductor ends on equipment."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V9.4M12 14.6V21M14.6 12A2.6 2.6 0 1 1 9.4 12A2.6 2.6 0 1 1 14.6 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>termination</span><span class="n" data-count="terminal"></span></button><button data-badge="insulator" aria-pressed="false" title="The disc string that holds the conductor off the steel."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4V6M7.8 6H16.2M7.8 9.6H16.2M7.8 13.2H16.2M12 13.2V21.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>insulator</span><span class="n" data-count="insulator"></span></button><button data-badge="portal" aria-pressed="false" title="The dead-end gantry at the yard boundary, where the line lands."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21.4V7.2H20V21.4M4 10.6H20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>portal</span><span class="n" data-count="portal"></span></button></div><p class="foot" id="equip-note">Click a row to pull the assets holding it forward. <button type="button" id="equip-clear">clear</button></p></div>
 <div class="plat-panel" id="legend"><div id="legend-rows"></div></div></div>
 <div id="right-stack"><div class="plat-panel" id="controls"><h2>space-time cube</h2><div class="grp"><label for="model">model</label><select id="model"><option value="0">Wind loading</option><option value="1">Wind fatigue cycles</option><option value="2">Icing opportunity</option><option value="3">Ice load</option><option value="4">Galloping onset</option><option value="5">Wet snow accretion</option><option value="6">Snow shedding</option><option value="7">Line slap</option><option value="8">Conductor heating</option><option value="9">Rain on snow</option><option value="10">Time of wetness</option><option value="11">Water deficit</option><option value="12">Wet-dry cycling</option><option value="13">Frost heave</option><option value="14">Soil saturation surplus</option></select></div><p class="what" id="model-what"></p><div class="grp"><label>view</label><div class="seg" id="view" role="group" aria-label="view"><button data-view="cube" aria-pressed="true">cube</button><button data-view="flat" aria-pressed="false">flat map</button></div><p class="hint">A volume answers when something happened. A flat map answers where it is now.</p></div><div class="grp"><label for="level">resolution</label><select id="level"></select><div class="seg" id="snap" role="group" aria-label="cell extent"><button data-snap="0" aria-pressed="true">whole area</button><button data-snap="1" aria-pressed="false">snap to line</button></div><p class="hint" id="coarse-note"></p></div><div class="grp"><label>geometry</label><div class="seg" id="geometry" role="group" aria-label="geometry"><button data-geometry="hex" aria-pressed="true">hexes</button><button data-geometry="network" aria-pressed="false">network</button><button data-geometry="both" aria-pressed="false">both</button></div><p class="hint">The same model, run at the structures and along the spans instead of on the grid. At the resolution the model ran at the two agree closely. They come apart as you coarsen, and that gap is what the aggregation costs.</p></div><div class="grp"><label>time</label><div id="timeline" title="share of cells above the floor, by step"></div><div class="transport"><button id="play" aria-label="play">&#9654;</button><span class="step" id="step"></span></div><div class="seg" id="stack" role="group" aria-label="how much of the stack"><button data-stack="build" aria-pressed="true">build up</button><button data-stack="one" aria-pressed="false">one step</button><button data-stack="all" aria-pressed="false">all</button></div><p class="hint">Building up puts the step in focus on top of the stack, where nothing is drawn above it. A slice in the middle of a finished volume is behind every later one.</p><div id="cumulative" title="accumulated to this step"></div><p class="hint" id="cum-val"></p><input type="range" id="time" min="0" value="0" step="1" aria-label="time step"><input type="range" id="speed" min="1" max="16" value="4" step="1" aria-label="playback speed"><p class="hint"><span id="speed-val">4 steps/s</span> · space plays, arrows step, <kbd>r</kbd> refits the view</p></div><div class="grp"><label for="threshold">floor</label><input type="range" id="threshold" min="0" max="1000" value="0" step="1" aria-label="value floor"><p class="hint" id="thr-val"></p><p class="hint">A cube is mostly empty, and the floor is what makes it render at all. It is a control rather than a constant because it decides what the map claims exists.</p></div><div class="grp"><label for="ramp">color</label><select id="ramp"><option value="sequential">sequential</option><option value="viridis">viridis</option><option value="heat">heat</option><option value="diverging">diverging</option></select></div><div class="grp"><label for="basemap">basemap</label><select id="basemap"><option value="muted">muted</option><option value="detailed">detailed</option><option value="none">none</option></select></div></div>
-<div class="plat-panel" id="compute"><h2>risk model</h2><h3 id="compute-params-head" role="button" tabindex="0" aria-expanded="true">parameters</h3><div class="params"><div class="prow"><label>what drives the composite</label><input type="hidden" data-param="driver" value="2"><div class="seg choice"><button type="button" data-choice="driver" data-value="0" aria-pressed="false">spot</button><button type="button" data-choice="driver" data-value="1" aria-pressed="false">cumulative</button><button type="button" data-choice="driver" data-value="2" aria-pressed="true">both</button></div><span class="ph">Spot asks each day's hazard. Cumulative asks what the window has put on the conductor by that day - the shipped field itself where a model already accumulates, its running integral where it does not. Both are calibrated against the same observed fault rate, so the corridors are comparable.</span></div><div class="prow"><label for="cp-fault_rate">fault rate</label><input type="range" id="cp-fault_rate" data-param="fault_rate" min="0.2" max="1.2" step="0.05" value="0.5"><output id="cpv-fault_rate">0.5 /100 km/yr</output><span class="ph">Published European EHV range is roughly 0.3 to 1.0. Every euro scales with it; no ranking changes.</span></div><div class="prow"><label for="cp-price">energy price</label><input type="range" id="cp-price" data-param="price" min="20" max="300" step="10" value="90"><output id="cpv-price">90 $/MWh</output></div><div class="prow"><label for="cp-restore_h">restoration median</label><input type="range" id="cp-restore_h" data-param="restore_h" min="4" max="96" step="2" value="24"><output id="cpv-restore_h">24 h</output></div><div class="prow"><label for="cp-beta">fragility dispersion</label><input type="range" id="cp-beta" data-param="beta" min="0.2" max="1.0" step="0.05" value="0.4"><output id="cpv-beta">0.4</output><span class="ph">Lognormal log-std. Wider means the curve reaches further into the ordinary days.</span></div><div class="prow"><label for="cp-alpha">capital confidence</label><input type="range" id="cp-alpha" data-param="alpha" min="0.9" max="0.995" step="0.005" value="0.99"><output id="cpv-alpha">0.99</output><span class="ph">Capital is the mean loss beyond this quantile, so the allocation is a TVaR contribution and sums exactly.</span></div><div class="prow"><label for="cp-sims">simulated years</label><input type="range" id="cp-sims" data-param="sims" min="500" max="8000" step="500" value="2000"><output id="cpv-sims">2000</output><span class="ph">A browser gets a smaller sample than the offline run's 20,000. The tail moves with it; watch it.</span></div><div class="prow"><label for="cp-band1">tight corridor</label><input type="range" id="cp-band1" data-param="band1" min="20" max="80" step="5" value="50"><output id="cpv-band1">50% of capital</output></div></div><button type="button" id="compute-run">run risk model</button><span id="compute-state"></span><p class="hint">Fragility is calibrated to the fault rate below, not assumed: the median is solved for every time you press run. Corridors are the cells carrying the worst sections, dissolved - their shape is an output of the model, not of the grid.</p><div id="compute-out"></div><div id="compute-report"></div><div id="compute-select"></div></div></div>
+<div class="plat-panel" id="compute"><h2>risk model</h2><h3 id="compute-params-head" role="button" tabindex="0" aria-expanded="true">parameters</h3><div class="params"><div class="prow"><label>perils in the composite</label><input type="hidden" data-param="perils" value="15"><div class="seg multi"><button type="button" data-bit="perils" data-value="0" aria-pressed="true">wind</button><button type="button" data-bit="perils" data-value="1" aria-pressed="true">ice</button><button type="button" data-bit="perils" data-value="2" aria-pressed="true">wet snow</button><button type="button" data-bit="perils" data-value="3" aria-pressed="true">galloping</button></div><span class="ph">Every combination re-runs the whole chain: the calibration is re-solved against the same fault rate, so dropping a peril does not lower the risk, it redistributes it onto the ones left. Watch the corridor move rather than shrink.</span></div><div class="prow"><label>what drives the composite</label><input type="hidden" data-param="driver" value="2"><div class="seg choice"><button type="button" data-choice="driver" data-value="0" aria-pressed="false">spot</button><button type="button" data-choice="driver" data-value="1" aria-pressed="false">cumulative</button><button type="button" data-choice="driver" data-value="2" aria-pressed="true">both</button></div><span class="ph">Spot asks each day's hazard. Cumulative asks what the window has put on the conductor by that day - the shipped field itself where a model already accumulates, its running integral where it does not. Both are calibrated against the same observed fault rate, so the corridors are comparable.</span></div><div class="prow"><label for="cp-fault_rate">fault rate</label><input type="range" id="cp-fault_rate" data-param="fault_rate" min="0.2" max="1.2" step="0.05" value="0.5"><output id="cpv-fault_rate">0.5 /100 km/yr</output><span class="ph">Published European EHV range is roughly 0.3 to 1.0. Every euro scales with it; no ranking changes.</span></div><div class="prow"><label for="cp-price">energy price</label><input type="range" id="cp-price" data-param="price" min="20" max="300" step="10" value="90"><output id="cpv-price">90 $/MWh</output></div><div class="prow"><label for="cp-restore_h">restoration median</label><input type="range" id="cp-restore_h" data-param="restore_h" min="4" max="96" step="2" value="24"><output id="cpv-restore_h">24 h</output></div><div class="prow"><label for="cp-beta">fragility dispersion</label><input type="range" id="cp-beta" data-param="beta" min="0.2" max="1.0" step="0.05" value="0.4"><output id="cpv-beta">0.4</output><span class="ph">Lognormal log-std. Wider means the curve reaches further into the ordinary days.</span></div><div class="prow"><label for="cp-alpha">capital confidence</label><input type="range" id="cp-alpha" data-param="alpha" min="0.9" max="0.995" step="0.005" value="0.99"><output id="cpv-alpha">0.99</output><span class="ph">Capital is the mean loss beyond this quantile, so the allocation is a TVaR contribution and sums exactly.</span></div><div class="prow"><label for="cp-sims">simulated years</label><input type="range" id="cp-sims" data-param="sims" min="500" max="8000" step="500" value="2000"><output id="cpv-sims">2000</output><span class="ph">A browser gets a smaller sample than the offline run's 20,000. The tail moves with it; watch it.</span></div><div class="prow"><label for="cp-band1">tight corridor</label><input type="range" id="cp-band1" data-param="band1" min="20" max="80" step="5" value="50"><output id="cpv-band1">50% of capital</output></div></div><button type="button" id="compute-run">run risk model</button><span id="compute-state"></span><p class="hint">Fragility is calibrated to the fault rate below, not assumed: the median is solved for every time you press run. Corridors are the cells carrying the worst sections, dissolved - their shape is an output of the model, not of the grid.</p><div id="compute-out"></div><div id="compute-report"></div><div id="compute-select"></div></div></div>
 <script>
 // The caller's model, in its own tag and ahead of the viewer's. Ahead,
 // because the viewer only shows the run button if platCompute is already
@@ -440,7 +449,15 @@ function bootstrapCI(samples, stat, draws, seed) {
 }
 
 function platCompute(ctx, params) {
-  const MODELS = ctx.riskModels || window.RISK_MODELS;
+  const ALL = ctx.riskModels || window.RISK_MODELS;
+  // The perils the reader has selected. A bitmask rather than a list,
+  // because every other parameter is a number and the view hash is a row
+  // of them.
+  const mask = params.perils === undefined ? (1 << ALL.length) - 1
+    : Math.round(params.perils);
+  const PICK = ALL.map((mi, i) => [mi, i]).filter(([, i]) => mask >> i & 1);
+  const MODELS = PICK.map(([mi]) => mi);
+  if (!MODELS.length) throw new Error('select at least one peril');
   const net = ctx.network;
   if (!net) throw new Error('this page has no network to put a model on');
 
@@ -779,10 +796,16 @@ function platCompute(ctx, params) {
   }
 
   const pairs = [];
-  for (let i = 0; i < perModel.length; i++) {
-    for (let j = i + 1; j < perModel.length; j++) {
+  const K = perModel.length;
+  const tauM = Array.from({length: K}, () => new Float64Array(K));
+  const lamM = Array.from({length: K}, () => new Float64Array(K));
+  for (let i = 0; i < K; i++) {
+    tauM[i][i] = 1; lamM[i][i] = 1;
+    for (let j = i + 1; j < K; j++) {
       const d = dependence(perModel[i].port, perModel[j].port);
-      pairs.push({a: perModel[i].name, b: perModel[j].name,
+      tauM[i][j] = tauM[j][i] = d.tau;
+      lamM[i][j] = lamM[j][i] = d.lambdaU;
+      pairs.push({a: perModel[i].name, b: perModel[j].name, i, j,
                   tau: d.tau, lambdaU: d.lambdaU, joint: d.jointExceed,
                   bothClean: d.bothClean, ra: d.ra, rb: d.rb});
     }
@@ -924,6 +947,44 @@ function platCompute(ctx, params) {
     `<g fill="currentColor" fill-opacity=".45">${dots.join('')}</g>` +
     '</svg>';
 
+  // --- the pairwise matrix, as a heat map with the numbers in it
+  function matrixSvg(M, labels, title) {
+    const cell = 34, pad = 86, top = 14;
+    const w = pad + cell * K, h = top + cell * K + 12;
+    const parts = [];
+    for (let i = 0; i < K; i++) {
+      const short = labels[i].split(' ')[0];
+      parts.push(
+        `<text x="${pad - 5}" y="${top + cell * i + cell / 2 + 3}" ` +
+        `text-anchor="end" font-size="8.5" fill="currentColor" ` +
+        `fill-opacity=".75">${short}</text>`);
+      parts.push(
+        `<text x="${pad + cell * i + cell / 2}" y="${top - 4}" ` +
+        `text-anchor="middle" font-size="8.5" fill="currentColor" ` +
+        `fill-opacity=".75">${short}</text>`);
+      for (let j = 0; j < K; j++) {
+        const v = M[i][j];
+        // Diverging about zero: blue for positive dependence, orange for
+        // negative, so a sign is visible before a magnitude is read.
+        const mag = Math.min(1, Math.abs(v));
+        const col = i === j ? 'rgba(130,130,130,.22)'
+          : v >= 0 ? `rgba(42,120,214,${(0.10 + 0.80 * mag).toFixed(2)})`
+                   : `rgba(214,69,38,${(0.10 + 0.80 * mag).toFixed(2)})`;
+        parts.push(
+          `<rect x="${pad + cell * j}" y="${top + cell * i}" width="${cell - 1}" ` +
+          `height="${cell - 1}" fill="${col}"/>`);
+        if (i !== j) {
+          parts.push(
+            `<text x="${pad + cell * j + cell / 2}" y="${top + cell * i + cell / 2 + 3}" ` +
+            `text-anchor="middle" font-size="8" fill="currentColor" ` +
+            `fill-opacity=".85">${v.toFixed(2)}</text>`);
+        }
+      }
+    }
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" ` +
+      `aria-label="${title}">${parts.join('')}</svg>`;
+  }
+
   report.push({
     title: 'dependence between perils',
     note: 'Each peril\'s simulated annual losses, rank-transformed and plotted '
@@ -931,13 +992,19 @@ function platCompute(ctx, params) {
       + 'distribution with the marginals divided out. Uniform scatter means '
       + 'independence; mass in the top-right corner means they go wrong '
       + 'together.',
-    rows: [[top.a + ' vs ' + top.b, '', copulaSvg]].concat(
-      pairs.slice(0, 4).map(pr => [
-        pr.a + ' · ' + pr.b,
-        'τ ' + pr.tau.toFixed(2) + '  λᵤ ' + pr.lambdaU.toFixed(2),
-        null,
-      ])
-    ).concat([[
+    rows: (K > 1 ? [
+      ["Kendall's τ, every pair", '', matrixSvg(tauM, perModel.map(m => m.name),
+        'pairwise Kendall tau matrix')],
+      ['upper tail dependence λᵤ', '', matrixSvg(lamM, perModel.map(m => m.name),
+        'pairwise upper tail dependence matrix')],
+      ['reading the matrices', '',
+       '<p class="gnote">τ measures whether the two move together across all '
+       + 'years; λᵤ measures only the corner - whether a bad year for one is a '
+       + 'bad year for the other. They are different questions, and a pair can '
+       + 'score near zero on the first while mattering on the second. '
+       + 'Independence puts λᵤ at 0 and leaves the diagonal, which is each '
+       + 'peril with itself, uninformative.</p>'],
+    ] : []).concat([[top.a + ' vs ' + top.b, '', copulaSvg]]).concat([[
       'joint exceedance, worst pair',
       pct(top.joint),
       'P(both perils in their worst 10% in the same year). Independence '
@@ -2965,6 +3032,24 @@ function resetView() {
     };
     document.querySelectorAll('#compute [data-param]').forEach(el => {
       el.addEventListener('input', () => { readParams(); markStale(); });
+    });
+    document.querySelectorAll('#compute [data-bit]').forEach(b => {
+      b.addEventListener('click', () => {
+        const key = b.dataset.bit;
+        const hidden = document.querySelector(`#compute input[data-param="${key}"]`);
+        if (!hidden) return;
+        const bit = 1 << Number(b.dataset.value);
+        let mask = Number(hidden.value) ^ bit;
+        // Never empty. A model asked to run on nothing has no answer, and
+        // silently re-running the previous set would be worse than
+        // refusing the click.
+        if (!mask) return;
+        hidden.value = mask;
+        b.setAttribute('aria-pressed', String(!!(mask & bit)));
+        readParams();
+        markStale();
+        run();
+      });
     });
     document.querySelectorAll('#compute [data-choice]').forEach(b => {
       b.addEventListener('click', () => {
