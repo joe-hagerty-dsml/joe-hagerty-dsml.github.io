@@ -114,6 +114,12 @@ function bootstrapCI(samples, stat, draws, seed) {
   return [sorted[Math.floor(0.025 * draws)], sorted[Math.floor(0.975 * draws)]];
 }
 
+function capTotalOf(r) {
+  let t = 0;
+  for (let i = 0; i < r.capital.length; i++) t += r.capital[i];
+  return t;
+}
+
 function platCompute(ctx, params) {
   const ALL = ctx.riskModels || window.RISK_MODELS;
   // The perils the reader has selected. A bitmask rather than a list,
@@ -589,102 +595,164 @@ function platCompute(ctx, params) {
       ]]),
   });
 
-  // --- dependence, drawn
-  const top = pairs[0];
-  const SZ = 150;
-  const dots = [];
-  const stride = Math.max(1, Math.floor(top.ra.length / 1200));
-  for (let i = 0; i < top.ra.length; i += stride) {
-    const x = (6 + top.ra[i] * (SZ - 12)).toFixed(1);
-    const y = (SZ - 6 - top.rb[i] * (SZ - 12)).toFixed(1);
-    dots.push(`<circle cx="${x}" cy="${y}" r="1.1"/>`);
-  }
-  const corner = (SZ - 12) * 0.1;
-  const copulaSvg =
-    `<svg viewBox="0 0 ${SZ} ${SZ}" width="100%" style="max-width:260px" ` +
-    'role="img" aria-label="empirical copula of the two most dependent perils">' +
-    `<rect x="6" y="6" width="${SZ - 12}" height="${SZ - 12}" fill="none" ` +
-    'stroke="currentColor" stroke-opacity=".35"/>' +
-    // The upper-right corner: both perils in their worst decile. Its
-    // area is the joint exceedance probability.
-    `<rect x="${SZ - 6 - corner}" y="6" width="${corner}" height="${corner}" ` +
-    'fill="rgb(214,69,38)" fill-opacity=".14" stroke="rgb(214,69,38)" ' +
-    'stroke-opacity=".55"/>' +
-    `<g fill="currentColor" fill-opacity=".45">${dots.join('')}</g>` +
-    '</svg>';
+  // --- dependence, as figures the reader can turn and pull out
+  const sub = (v, k) => {
+    const stride = Math.max(1, Math.floor(v.length / (k || 1400)));
+    const out = [];
+    for (let i = 0; i < v.length; i += stride) out.push(v[i]);
+    return out;
+  };
+  const rankOf = perModel.map((m, i) => ranks(m.port, 17 + i * 7));
+  const names = perModel.map(m => m.name);
 
-  // --- the pairwise matrix, as a heat map with the numbers in it
-  function matrixSvg(M, labels, title) {
-    const cell = 34, pad = 86, top = 14;
-    const w = pad + cell * K, h = top + cell * K + 12;
-    const parts = [];
-    for (let i = 0; i < K; i++) {
-      const short = labels[i].split(' ')[0];
-      parts.push(
-        `<text x="${pad - 5}" y="${top + cell * i + cell / 2 + 3}" ` +
-        `text-anchor="end" font-size="8.5" fill="currentColor" ` +
-        `fill-opacity=".75">${short}</text>`);
-      parts.push(
-        `<text x="${pad + cell * i + cell / 2}" y="${top - 4}" ` +
-        `text-anchor="middle" font-size="8.5" fill="currentColor" ` +
-        `fill-opacity=".75">${short}</text>`);
-      for (let j = 0; j < K; j++) {
-        const v = M[i][j];
-        // Diverging about zero: blue for positive dependence, orange for
-        // negative, so a sign is visible before a magnitude is read.
-        const mag = Math.min(1, Math.abs(v));
-        const col = i === j ? 'rgba(130,130,130,.22)'
-          : v >= 0 ? `rgba(42,120,214,${(0.10 + 0.80 * mag).toFixed(2)})`
-                   : `rgba(214,69,38,${(0.10 + 0.80 * mag).toFixed(2)})`;
-        parts.push(
-          `<rect x="${pad + cell * j}" y="${top + cell * i}" width="${cell - 1}" ` +
-          `height="${cell - 1}" fill="${col}"/>`);
-        if (i !== j) {
-          parts.push(
-            `<text x="${pad + cell * j + cell / 2}" y="${top + cell * i + cell / 2 + 3}" ` +
-            `text-anchor="middle" font-size="8" fill="currentColor" ` +
-            `fill-opacity=".85">${v.toFixed(2)}</text>`);
-        }
-      }
+  const depRows = [];
+  if (K >= 3) {
+    // Three at once. The corner is where all three are in their worst
+    // decile, and under independence it holds a thousandth of the years.
+    const three = perModel.map((m, i) => [i, m.stats.mean])
+      .sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+    const pts = [];
+    const n = rankOf[0].length;
+    const stride = Math.max(1, Math.floor(n / 1600));
+    let inCorner = 0;
+    for (let i = 0; i < n; i += stride) {
+      pts.push(three.map(t => rankOf[t][i]));
     }
-    return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" ` +
-      `aria-label="${title}">${parts.join('')}</svg>`;
+    for (let i = 0; i < n; i++) {
+      if (three.every(t => rankOf[t][i] > 0.9)) inCorner++;
+    }
+    depRows.push(['', '', {
+      fig: 'scatter3d', title: three.map(t => names[t].split(' ')[0]).join(' · '),
+      height: 210,
+      data: {pts, labels: three.map(t => names[t].split(' ')[0]), q: 0.1},
+    }]);
+    depRows.push(['all three in their worst decile together',
+      pct(inCorner / n),
+      'Independence would put ' + pct(0.001) + ' of years in that corner. '
+      + 'This is the quantity that decides whether holding capital against '
+      + 'three perils is cheaper than holding it against each.']);
   }
+
+  const pairData = {};
+  for (const pr of pairs) {
+    pairData[pr.i + ',' + pr.j] = {
+      tau: pr.tau,
+      pts: sub(Array.from(pr.ra, (u, k) => [u, pr.rb[k]]), 1100),
+    };
+  }
+  depRows.push(['', '', {
+    fig: 'matrix', title: "Kendall's τ — click a cell", height: 200,
+    data: {m: tauM.map(r => Array.from(r)), labels: names, pairs: pairData,
+           scale: 0.35},
+  }]);
+  depRows.push(['', '', {
+    fig: 'matrix', title: 'upper tail dependence λᵤ', height: 200,
+    data: {m: lamM.map(r => Array.from(r)), labels: names, scale: 0.4},
+  }]);
+  depRows.push(['reading them', '',
+    'τ asks whether two perils move together across all years; λᵤ asks only '
+    + 'about the corner, where both are at their worst. A pair can score near '
+    + 'zero on the first and still matter on the second, which is why both '
+    + 'are here. Colour carries sign, so a negative cell is visible before '
+    + 'its number is read.']);
 
   report.push({
     title: 'dependence between perils',
-    note: 'Each peril\'s simulated annual losses, rank-transformed and plotted '
-      + 'against each other: the empirical copula, which is the joint '
-      + 'distribution with the marginals divided out. Uniform scatter means '
-      + 'independence; mass in the top-right corner means they go wrong '
-      + 'together.',
-    rows: (K > 1 ? [
-      ["Kendall's τ, every pair", '', matrixSvg(tauM, perModel.map(m => m.name),
-        'pairwise Kendall tau matrix')],
-      ['upper tail dependence λᵤ', '', matrixSvg(lamM, perModel.map(m => m.name),
-        'pairwise upper tail dependence matrix')],
-      ['reading the matrices', '',
-       '<p class="gnote">τ measures whether the two move together across all '
-       + 'years; λᵤ measures only the corner - whether a bad year for one is a '
-       + 'bad year for the other. They are different questions, and a pair can '
-       + 'score near zero on the first while mattering on the second. '
-       + 'Independence puts λᵤ at 0 and leaves the diagonal, which is each '
-       + 'peril with itself, uninformative.</p>'],
-    ] : []).concat([[top.a + ' vs ' + top.b, '', copulaSvg]]).concat([[
-      'joint exceedance, worst pair',
-      pct(top.joint),
-      'P(both perils in their worst 10% in the same year). Independence '
-      + 'would give 1.0%; the shaded corner is that probability as an area. '
-      + 'λᵤ above 1 means the corner is heavier than independence allows, '
-      + 'which is the tail dependence a correlation coefficient cannot see.',
-    ], [
-      'both perils quiet in the same year',
-      pct(top.bothClean),
-      'The mass in the bottom-left corner. Ties are broken at random here: '
-      + 'breaking them in array order draws a diagonal that reads as perfect '
-      + 'dependence and is an artifact of the sort, not a property of the '
-      + 'risk.',
-    ]]),
+    note: 'Simulated annual losses, rank-transformed: the empirical copula, '
+      + 'which is the joint distribution with the marginals divided out. '
+      + 'Uniform scatter is independence; mass in the far corner means they '
+      + 'go wrong together.',
+    rows: depRows,
+  });
+
+  // --- the loss curve, the tail diagnostic, and the concentration
+  const srt = Float64Array.from(base.port).sort();
+  const nS = srt.length;
+  const epPts = [];
+  for (let k = 1; k < 200; k++) {
+    const p = k / 200;
+    const rp = 1 / (1 - p);
+    if (rp < 1.2) continue;
+    epPts.push([rp, srt[Math.min(nS - 1, Math.floor(p * nS))]]);
+  }
+  // Mean excess: e(u) = E[L - u | L > u]. Rising with u is the signature
+  // of a heavy tail; flat is exponential; falling is thin.
+  const mePts = [];
+  for (let k = 5; k < 92; k += 3) {
+    const u = srt[Math.floor((k / 100) * nS)];
+    let acc = 0, cnt = 0;
+    for (let i = Math.floor((k / 100) * nS); i < nS; i++) { acc += srt[i] - u; cnt++; }
+    if (cnt > 25) mePts.push([u, acc / cnt]);
+  }
+  const meSlope = mePts.length > 4
+    ? (mePts[mePts.length - 1][1] - mePts[0][1])
+      / Math.max(mePts[mePts.length - 1][0] - mePts[0][0], 1e-9)
+    : 0;
+
+  const capSorted = Array.from(base.capital).sort((a, b) => b - a);
+  let run = 0;
+  const lor = [[0, 0]];
+  for (let i = 0; i < capSorted.length; i++) {
+    run += capSorted[i];
+    lor.push([(i + 1) / capSorted.length, run / Math.max(capTotalOf(base), 1e-9)]);
+  }
+  let gini = 0;
+  for (let i = 1; i < lor.length; i++) {
+    gini += (lor[i][0] - lor[i - 1][0]) * (lor[i][1] + lor[i - 1][1]) / 2;
+  }
+  gini = 2 * gini - 1;
+
+  report.push({
+    title: 'the loss distribution, drawn',
+    rows: [
+      ['', '', {
+        fig: 'curve', title: 'exceedance probability curve', height: 175,
+        data: {
+          series: [{name: 'annual loss', pts: epPts}],
+          logx: true, logy: true, xlab: 'return period, years',
+          ylab: 'loss',
+          marks: [{x: 100, label: '1-in-100'}, {x: 250, label: '1-in-250'}],
+          foot: 'Log-log. A straight line here is a power-law tail.',
+        },
+      }],
+      ['', '', {
+        fig: 'curve', title: 'mean excess over a threshold', height: 165,
+        data: {
+          series: [{name: 'e(u)', pts: mePts}],
+          xlab: 'threshold u', ylab: 'E[L−u | L>u]',
+          foot: 'Rising means a heavy tail, flat means exponential.',
+        },
+      }],
+      ['mean excess slope', meSlope.toFixed(2),
+       meSlope > 0.05
+         ? 'Rising: losses beyond a high threshold are getting larger, not '
+           + 'just rarer. Capital set from a quantile will be too low.'
+         : 'Flat to falling over the simulated range, which is what a '
+           + 'compound Poisson with lognormal severity gives once the '
+           + 'frequency is high enough for the total to concentrate.'],
+      ['', '', {
+        fig: 'lorenz', title: 'concentration of allocated capital', height: 170,
+        data: {pts: lor, xlab: 'share of sections, worst first',
+               ylab: 'share of capital',
+               foot: 'The diagonal is an evenly exposed network.'},
+      }],
+      ['Gini of the allocation', gini.toFixed(3),
+       'Zero would mean every section carries the same capital; one would '
+       + 'mean a single section carries all of it. This is the number behind '
+       + 'the corridor: a work plan exists because the allocation is '
+       + 'concentrated.'],
+      ['', '', {
+        fig: 'waterfall', title: 'contribution to TVaR 99 by peril', height: 120,
+        data: {
+          bars: perModel.slice().sort((a, b) => b.stats.tvar99 - a.stats.tvar99)
+            .map(m => ({name: m.name, value: m.stats.tvar99,
+                        label: money(m.stats.tvar99)})),
+          total: compositeStats.tvar99,
+          foot: 'Each peril alone. They exceed the composite, because a '
+            + 'section that fails from two still only fails once.',
+        },
+      }],
+    ],
   });
 
   report.push({

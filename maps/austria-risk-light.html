@@ -106,6 +106,30 @@
   #compute-report .gnote { margin: 1px 0 4px; font-size: 10.5px; color: #52514e; }
   #compute-report .gnote.lead { margin: 0 0 5px; }
   #compute-report .gfig { margin: 4px 0 8px; color: #52514e; }
+  .plat-fig { margin: 5px 0 9px; }
+  .plat-fig canvas { display: block; width: 100%; touch-action: none; }
+  .fig-head { display: flex; align-items: center; gap: 6px; font-size: 10.5px;
+              color: #52514e; margin-bottom: 2px; }
+  .fig-head span { flex: 1; }
+  .fig-pop { border: 1px solid #e1e0d9; background: none; color: #52514e;
+             border-radius: 5px; font-size: 11px; line-height: 1;
+             padding: 2px 5px; cursor: pointer; }
+  .fig-pop:hover { border-color: #2a78d6; color: #2a78d6; }
+  .fig-foot { margin: 1px 0 0; font-size: 10px; color: #52514e; }
+  /* Undocked: a real window, over the map, that the reader sizes. */
+  .fig-window { position: fixed; left: 20vw; top: 16vh; z-index: 9;
+                width: 520px; height: 420px; resize: both; overflow: hidden;
+                display: flex; flex-direction: column; padding: 8px 10px 10px; }
+  .fig-window .plat-fig { flex: 1; display: flex; flex-direction: column;
+                          margin: 0; min-height: 0; }
+  .fig-window .plat-fig canvas { flex: 1; min-height: 0; }
+  .fig-bar { display: flex; align-items: center; gap: 8px; cursor: move;
+             font-size: 10px; color: #52514e; margin-bottom: 4px;
+             user-select: none; }
+  .fig-bar span { flex: 1; }
+  .fig-close { border: 0; background: none; color: #52514e; cursor: pointer;
+               font-size: 15px; line-height: 1; padding: 0 2px; }
+  .fig-close:hover { color: #2a78d6; }
   #compute-select { display: none; margin-top: 10px; padding-top: 9px;
                     border-top: 2px solid #2a78d6; }
   #compute-select.on { display: block; }
@@ -446,6 +470,12 @@ function bootstrapCI(samples, stat, draws, seed) {
   }
   const sorted = Float64Array.from(out).sort();
   return [sorted[Math.floor(0.025 * draws)], sorted[Math.floor(0.975 * draws)]];
+}
+
+function capTotalOf(r) {
+  let t = 0;
+  for (let i = 0; i < r.capital.length; i++) t += r.capital[i];
+  return t;
 }
 
 function platCompute(ctx, params) {
@@ -923,102 +953,164 @@ function platCompute(ctx, params) {
       ]]),
   });
 
-  // --- dependence, drawn
-  const top = pairs[0];
-  const SZ = 150;
-  const dots = [];
-  const stride = Math.max(1, Math.floor(top.ra.length / 1200));
-  for (let i = 0; i < top.ra.length; i += stride) {
-    const x = (6 + top.ra[i] * (SZ - 12)).toFixed(1);
-    const y = (SZ - 6 - top.rb[i] * (SZ - 12)).toFixed(1);
-    dots.push(`<circle cx="${x}" cy="${y}" r="1.1"/>`);
-  }
-  const corner = (SZ - 12) * 0.1;
-  const copulaSvg =
-    `<svg viewBox="0 0 ${SZ} ${SZ}" width="100%" style="max-width:260px" ` +
-    'role="img" aria-label="empirical copula of the two most dependent perils">' +
-    `<rect x="6" y="6" width="${SZ - 12}" height="${SZ - 12}" fill="none" ` +
-    'stroke="currentColor" stroke-opacity=".35"/>' +
-    // The upper-right corner: both perils in their worst decile. Its
-    // area is the joint exceedance probability.
-    `<rect x="${SZ - 6 - corner}" y="6" width="${corner}" height="${corner}" ` +
-    'fill="rgb(214,69,38)" fill-opacity=".14" stroke="rgb(214,69,38)" ' +
-    'stroke-opacity=".55"/>' +
-    `<g fill="currentColor" fill-opacity=".45">${dots.join('')}</g>` +
-    '</svg>';
+  // --- dependence, as figures the reader can turn and pull out
+  const sub = (v, k) => {
+    const stride = Math.max(1, Math.floor(v.length / (k || 1400)));
+    const out = [];
+    for (let i = 0; i < v.length; i += stride) out.push(v[i]);
+    return out;
+  };
+  const rankOf = perModel.map((m, i) => ranks(m.port, 17 + i * 7));
+  const names = perModel.map(m => m.name);
 
-  // --- the pairwise matrix, as a heat map with the numbers in it
-  function matrixSvg(M, labels, title) {
-    const cell = 34, pad = 86, top = 14;
-    const w = pad + cell * K, h = top + cell * K + 12;
-    const parts = [];
-    for (let i = 0; i < K; i++) {
-      const short = labels[i].split(' ')[0];
-      parts.push(
-        `<text x="${pad - 5}" y="${top + cell * i + cell / 2 + 3}" ` +
-        `text-anchor="end" font-size="8.5" fill="currentColor" ` +
-        `fill-opacity=".75">${short}</text>`);
-      parts.push(
-        `<text x="${pad + cell * i + cell / 2}" y="${top - 4}" ` +
-        `text-anchor="middle" font-size="8.5" fill="currentColor" ` +
-        `fill-opacity=".75">${short}</text>`);
-      for (let j = 0; j < K; j++) {
-        const v = M[i][j];
-        // Diverging about zero: blue for positive dependence, orange for
-        // negative, so a sign is visible before a magnitude is read.
-        const mag = Math.min(1, Math.abs(v));
-        const col = i === j ? 'rgba(130,130,130,.22)'
-          : v >= 0 ? `rgba(42,120,214,${(0.10 + 0.80 * mag).toFixed(2)})`
-                   : `rgba(214,69,38,${(0.10 + 0.80 * mag).toFixed(2)})`;
-        parts.push(
-          `<rect x="${pad + cell * j}" y="${top + cell * i}" width="${cell - 1}" ` +
-          `height="${cell - 1}" fill="${col}"/>`);
-        if (i !== j) {
-          parts.push(
-            `<text x="${pad + cell * j + cell / 2}" y="${top + cell * i + cell / 2 + 3}" ` +
-            `text-anchor="middle" font-size="8" fill="currentColor" ` +
-            `fill-opacity=".85">${v.toFixed(2)}</text>`);
-        }
-      }
+  const depRows = [];
+  if (K >= 3) {
+    // Three at once. The corner is where all three are in their worst
+    // decile, and under independence it holds a thousandth of the years.
+    const three = perModel.map((m, i) => [i, m.stats.mean])
+      .sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+    const pts = [];
+    const n = rankOf[0].length;
+    const stride = Math.max(1, Math.floor(n / 1600));
+    let inCorner = 0;
+    for (let i = 0; i < n; i += stride) {
+      pts.push(three.map(t => rankOf[t][i]));
     }
-    return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" ` +
-      `aria-label="${title}">${parts.join('')}</svg>`;
+    for (let i = 0; i < n; i++) {
+      if (three.every(t => rankOf[t][i] > 0.9)) inCorner++;
+    }
+    depRows.push(['', '', {
+      fig: 'scatter3d', title: three.map(t => names[t].split(' ')[0]).join(' · '),
+      height: 210,
+      data: {pts, labels: three.map(t => names[t].split(' ')[0]), q: 0.1},
+    }]);
+    depRows.push(['all three in their worst decile together',
+      pct(inCorner / n),
+      'Independence would put ' + pct(0.001) + ' of years in that corner. '
+      + 'This is the quantity that decides whether holding capital against '
+      + 'three perils is cheaper than holding it against each.']);
   }
+
+  const pairData = {};
+  for (const pr of pairs) {
+    pairData[pr.i + ',' + pr.j] = {
+      tau: pr.tau,
+      pts: sub(Array.from(pr.ra, (u, k) => [u, pr.rb[k]]), 1100),
+    };
+  }
+  depRows.push(['', '', {
+    fig: 'matrix', title: "Kendall's τ — click a cell", height: 200,
+    data: {m: tauM.map(r => Array.from(r)), labels: names, pairs: pairData,
+           scale: 0.35},
+  }]);
+  depRows.push(['', '', {
+    fig: 'matrix', title: 'upper tail dependence λᵤ', height: 200,
+    data: {m: lamM.map(r => Array.from(r)), labels: names, scale: 0.4},
+  }]);
+  depRows.push(['reading them', '',
+    'τ asks whether two perils move together across all years; λᵤ asks only '
+    + 'about the corner, where both are at their worst. A pair can score near '
+    + 'zero on the first and still matter on the second, which is why both '
+    + 'are here. Colour carries sign, so a negative cell is visible before '
+    + 'its number is read.']);
 
   report.push({
     title: 'dependence between perils',
-    note: 'Each peril\'s simulated annual losses, rank-transformed and plotted '
-      + 'against each other: the empirical copula, which is the joint '
-      + 'distribution with the marginals divided out. Uniform scatter means '
-      + 'independence; mass in the top-right corner means they go wrong '
-      + 'together.',
-    rows: (K > 1 ? [
-      ["Kendall's τ, every pair", '', matrixSvg(tauM, perModel.map(m => m.name),
-        'pairwise Kendall tau matrix')],
-      ['upper tail dependence λᵤ', '', matrixSvg(lamM, perModel.map(m => m.name),
-        'pairwise upper tail dependence matrix')],
-      ['reading the matrices', '',
-       '<p class="gnote">τ measures whether the two move together across all '
-       + 'years; λᵤ measures only the corner - whether a bad year for one is a '
-       + 'bad year for the other. They are different questions, and a pair can '
-       + 'score near zero on the first while mattering on the second. '
-       + 'Independence puts λᵤ at 0 and leaves the diagonal, which is each '
-       + 'peril with itself, uninformative.</p>'],
-    ] : []).concat([[top.a + ' vs ' + top.b, '', copulaSvg]]).concat([[
-      'joint exceedance, worst pair',
-      pct(top.joint),
-      'P(both perils in their worst 10% in the same year). Independence '
-      + 'would give 1.0%; the shaded corner is that probability as an area. '
-      + 'λᵤ above 1 means the corner is heavier than independence allows, '
-      + 'which is the tail dependence a correlation coefficient cannot see.',
-    ], [
-      'both perils quiet in the same year',
-      pct(top.bothClean),
-      'The mass in the bottom-left corner. Ties are broken at random here: '
-      + 'breaking them in array order draws a diagonal that reads as perfect '
-      + 'dependence and is an artifact of the sort, not a property of the '
-      + 'risk.',
-    ]]),
+    note: 'Simulated annual losses, rank-transformed: the empirical copula, '
+      + 'which is the joint distribution with the marginals divided out. '
+      + 'Uniform scatter is independence; mass in the far corner means they '
+      + 'go wrong together.',
+    rows: depRows,
+  });
+
+  // --- the loss curve, the tail diagnostic, and the concentration
+  const srt = Float64Array.from(base.port).sort();
+  const nS = srt.length;
+  const epPts = [];
+  for (let k = 1; k < 200; k++) {
+    const p = k / 200;
+    const rp = 1 / (1 - p);
+    if (rp < 1.2) continue;
+    epPts.push([rp, srt[Math.min(nS - 1, Math.floor(p * nS))]]);
+  }
+  // Mean excess: e(u) = E[L - u | L > u]. Rising with u is the signature
+  // of a heavy tail; flat is exponential; falling is thin.
+  const mePts = [];
+  for (let k = 5; k < 92; k += 3) {
+    const u = srt[Math.floor((k / 100) * nS)];
+    let acc = 0, cnt = 0;
+    for (let i = Math.floor((k / 100) * nS); i < nS; i++) { acc += srt[i] - u; cnt++; }
+    if (cnt > 25) mePts.push([u, acc / cnt]);
+  }
+  const meSlope = mePts.length > 4
+    ? (mePts[mePts.length - 1][1] - mePts[0][1])
+      / Math.max(mePts[mePts.length - 1][0] - mePts[0][0], 1e-9)
+    : 0;
+
+  const capSorted = Array.from(base.capital).sort((a, b) => b - a);
+  let run = 0;
+  const lor = [[0, 0]];
+  for (let i = 0; i < capSorted.length; i++) {
+    run += capSorted[i];
+    lor.push([(i + 1) / capSorted.length, run / Math.max(capTotalOf(base), 1e-9)]);
+  }
+  let gini = 0;
+  for (let i = 1; i < lor.length; i++) {
+    gini += (lor[i][0] - lor[i - 1][0]) * (lor[i][1] + lor[i - 1][1]) / 2;
+  }
+  gini = 2 * gini - 1;
+
+  report.push({
+    title: 'the loss distribution, drawn',
+    rows: [
+      ['', '', {
+        fig: 'curve', title: 'exceedance probability curve', height: 175,
+        data: {
+          series: [{name: 'annual loss', pts: epPts}],
+          logx: true, logy: true, xlab: 'return period, years',
+          ylab: 'loss',
+          marks: [{x: 100, label: '1-in-100'}, {x: 250, label: '1-in-250'}],
+          foot: 'Log-log. A straight line here is a power-law tail.',
+        },
+      }],
+      ['', '', {
+        fig: 'curve', title: 'mean excess over a threshold', height: 165,
+        data: {
+          series: [{name: 'e(u)', pts: mePts}],
+          xlab: 'threshold u', ylab: 'E[L−u | L>u]',
+          foot: 'Rising means a heavy tail, flat means exponential.',
+        },
+      }],
+      ['mean excess slope', meSlope.toFixed(2),
+       meSlope > 0.05
+         ? 'Rising: losses beyond a high threshold are getting larger, not '
+           + 'just rarer. Capital set from a quantile will be too low.'
+         : 'Flat to falling over the simulated range, which is what a '
+           + 'compound Poisson with lognormal severity gives once the '
+           + 'frequency is high enough for the total to concentrate.'],
+      ['', '', {
+        fig: 'lorenz', title: 'concentration of allocated capital', height: 170,
+        data: {pts: lor, xlab: 'share of sections, worst first',
+               ylab: 'share of capital',
+               foot: 'The diagonal is an evenly exposed network.'},
+      }],
+      ['Gini of the allocation', gini.toFixed(3),
+       'Zero would mean every section carries the same capital; one would '
+       + 'mean a single section carries all of it. This is the number behind '
+       + 'the corridor: a work plan exists because the allocation is '
+       + 'concentrated.'],
+      ['', '', {
+        fig: 'waterfall', title: 'contribution to TVaR 99 by peril', height: 120,
+        data: {
+          bars: perModel.slice().sort((a, b) => b.stats.tvar99 - a.stats.tvar99)
+            .map(m => ({name: m.name, value: m.stats.tvar99,
+                        label: money(m.stats.tvar99)})),
+          total: compositeStats.tvar99,
+          foot: 'Each peril alone. They exceed the composite, because a '
+            + 'section that fails from two still only fails once.',
+        },
+      }],
+    ],
   });
 
   report.push({
@@ -1600,18 +1692,27 @@ function renderSelection(r) {
 function renderReport(res) {
   const el = document.getElementById('compute-report');
   if (!el) return;
+  // Undocked windows belong to figures that are about to be destroyed.
+  document.querySelectorAll('.fig-window .fig-close').forEach(b => b.click());
+  for (const k of Object.keys(FIGS)) delete FIGS[k];
   if (!res || !res.report || !res.report.length) { el.innerHTML = ''; return; }
   el.innerHTML = res.report.map(g => {
     // A note that opens with a tag is a figure rather than a sentence,
     // so it is placed as markup instead of being read as prose.
-    const rows = (g.rows || []).map(([k, v, note]) =>
-      `<div class="srow"><span>${k}</span><span>${v}</span></div>` +
-      (note ? (String(note).trimStart().startsWith('<')
+    const rows = (g.rows || []).map(([k, v, note]) => {
+      const head = (k || v)
+        ? `<div class="srow"><span>${k}</span><span>${v}</span></div>` : '';
+      if (!note) return head;
+      // Three kinds of note: a figure spec, raw markup, or prose.
+      if (typeof note === 'object' && note.fig) return head + figureHTML(note);
+      return head + (String(note).trimStart().startsWith('<')
         ? `<div class="gfig">${note}</div>`
-        : `<p class="gnote">${note}</p>`) : '')).join('');
+        : `<p class="gnote">${note}</p>`);
+    }).join('');
     return (g.title ? `<h3>${g.title}</h3>` : '') +
       (g.note ? `<p class="gnote lead">${g.note}</p>` : '') + rows;
   }).join('');
+  wireFigures(el);
 }
 
 function renderComputeOut(res, ms) {
@@ -1696,6 +1797,427 @@ function syncEquipment() {
       : `${sites.toLocaleString()} structure${sites === 1 ? '' : 's'} ringed. `;
     clear.hidden = n === 0;
   }
+}
+
+// ------------------------------------------------------------- figures
+// A chart in a side panel is a thumbnail of an argument. These undock
+// into a window the reader can size and move, and the three-dimensional
+// ones can be turned, because a point cloud seen from one angle is a
+// scatter plot with a third of its information hidden behind itself.
+const FIGS = {};
+let FIG_N = 0;
+
+function figureHTML(spec) {
+  const id = 'fig' + (++FIG_N);
+  FIGS[id] = {spec, rx: -0.38, ry: 0.72, sel: null};
+  const h = spec.height || 180;
+  return '<div class="plat-fig" data-fig="' + id + '">' +
+    '<div class="fig-head"><span>' + (spec.title || '') + '</span>' +
+    '<button type="button" class="fig-pop" data-pop="' + id + '" ' +
+    'title="open in a window">&#10530;</button></div>' +
+    '<canvas data-canvas="' + id + '" style="height:' + h + 'px"></canvas>' +
+    '<p class="fig-foot" data-foot="' + id + '"></p></div>';
+}
+
+function figColors() {
+  return {
+    ink: SPEC.badgeInk, muted: SPEC.muted, accent: SPEC.accent,
+    face: SPEC.badgeFace,
+    grid: 'rgba(' + SPEC.mutedRGB.slice(0, 3).join(',') + ',.22)',
+    warm: 'rgb(214,69,38)', cool: 'rgb(42,120,214)',
+  };
+}
+
+function drawFigure(id) {
+  const st = FIGS[id];
+  if (!st) return;
+  const cv = document.querySelector('[data-canvas="' + id + '"]');
+  if (!cv || !cv.clientWidth) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  g.font = '9px -apple-system, system-ui, sans-serif';
+  const kind = st.sel ? 'pairCopula' : st.spec.fig;
+  const fn = DRAW[kind];
+  if (fn) fn(g, w, h, st);
+  const foot = document.querySelector('[data-foot="' + id + '"]');
+  if (foot) foot.textContent = st.note || st.spec.foot || '';
+}
+
+// A unit cube, rotated and projected. Mild perspective rather than none,
+// because an orthographic cube reads as a flat hexagon until it moves.
+function project3(p, st, w, h) {
+  const s = Math.min(w, h) * 0.62;
+  const cx = Math.cos(st.rx), sx = Math.sin(st.rx);
+  const cy = Math.cos(st.ry), sy = Math.sin(st.ry);
+  const x = p[0] - 0.5, y = p[1] - 0.5, z = p[2] - 0.5;
+  const X = x * cy + z * sy;
+  let Z = -x * sy + z * cy;
+  const Y = y * cx - Z * sx;
+  Z = y * sx + Z * cx;
+  const k = 1 / (1 + Z * 0.5);
+  return [w / 2 + X * s * k, h / 2 - Y * s * k, Z];
+}
+
+const CUBE_EDGES = [
+  [0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4],
+  [0, 4], [1, 5], [2, 6], [3, 7],
+];
+const CUBE_PTS = [
+  [0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0],
+  [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1],
+];
+
+const DRAW = {};
+
+// Three perils at once. The corner box is the region where all three sit
+// in their worst decile - the joint exceedance a two-way plot cannot
+// show, and the one that decides whether capital is diversified.
+DRAW.scatter3d = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const q = d.q || 0.1;
+  g.strokeStyle = c.grid;
+  g.lineWidth = 1;
+  for (const [a, b] of CUBE_EDGES) {
+    const p = project3(CUBE_PTS[a], st, w, h);
+    const r = project3(CUBE_PTS[b], st, w, h);
+    g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(r[0], r[1]); g.stroke();
+  }
+  const lo = 1 - q;
+  const corner = [
+    [lo, lo, lo], [1, lo, lo], [lo, 1, lo], [1, 1, lo],
+    [lo, lo, 1], [1, lo, 1], [lo, 1, 1], [1, 1, 1],
+  ];
+  g.strokeStyle = c.warm;
+  g.globalAlpha = 0.75;
+  for (const [a, b] of CUBE_EDGES) {
+    const p = project3(corner[a], st, w, h);
+    const r = project3(corner[b], st, w, h);
+    g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(r[0], r[1]); g.stroke();
+  }
+  g.globalAlpha = 1;
+  const pts = d.pts.map(p => {
+    const q3 = project3(p, st, w, h);
+    const hot = p[0] > lo && p[1] > lo && p[2] > lo;
+    return [q3[0], q3[1], q3[2], hot];
+  });
+  pts.sort((a, b) => b[2] - a[2]);
+  for (const p of pts) {
+    g.fillStyle = p[3] ? c.warm : c.muted;
+    g.globalAlpha = p[3] ? 0.95 : 0.3;
+    g.beginPath();
+    g.arc(p[0], p[1], p[3] ? 2.1 : 1.2, 0, 6.2832);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = c.muted;
+  (d.labels || []).forEach((lab, i) => {
+    const axis = [[1, 0, 0], [0, 1, 0], [0, 0, 1]][i].map(v => v ? 1.12 : -0.08);
+    const p = project3(axis, st, w, h);
+    g.fillText(lab, p[0] - 8, p[1]);
+  });
+  st.note = 'drag to turn · ' + d.pts.length.toLocaleString() + ' simulated years';
+};
+
+// Rank against rank, with the joint-exceedance corner shaded. Its area
+// is the probability, which is the point of drawing it rather than
+// quoting a coefficient.
+function copulaPanel(g, w, h, pts, labels, q, c, tau) {
+  const m = 20, X = w - m - 6, Y = h - m - 6;
+  g.strokeStyle = c.grid;
+  g.strokeRect(m, 6, X - m, Y - 6);
+  const cw = (X - m) * q, ch = (Y - 6) * q;
+  g.fillStyle = 'rgba(214,69,38,.13)';
+  g.fillRect(X - cw, 6, cw, ch);
+  g.strokeStyle = c.warm;
+  g.strokeRect(X - cw, 6, cw, ch);
+  g.fillStyle = c.muted;
+  g.globalAlpha = 0.5;
+  for (const p of pts) {
+    const x = m + p[0] * (X - m), y = Y - p[1] * (Y - 6);
+    g.beginPath(); g.arc(x, y, 1.05, 0, 6.2832); g.fill();
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = c.muted;
+  g.fillText(labels[0], m, h - 6);
+  g.save();
+  g.translate(10, Y);
+  g.rotate(-Math.PI / 2);
+  g.fillText(labels[1], 0, 0);
+  g.restore();
+  if (tau !== undefined) {
+    g.fillStyle = c.ink;
+    g.fillText('tau ' + tau.toFixed(2), m + 4, 18);
+  }
+}
+
+DRAW.copula = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  copulaPanel(g, w, h, d.pts, d.labels, d.q || 0.1, c, d.tau);
+  st.note = d.foot || '';
+};
+
+DRAW.pairCopula = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const key = st.sel.join(',');
+  const pr = d.pairs[key];
+  if (!pr) { st.sel = null; drawFigure(st.id); return; }
+  copulaPanel(g, w, h, pr.pts, [d.labels[st.sel[0]], d.labels[st.sel[1]]],
+              d.q || 0.1, c, pr.tau);
+  st.note = 'click anywhere to go back to the matrix';
+};
+
+// The matrix. Labels in a gutter rather than over the cells, which is
+// what the first version got wrong.
+DRAW.matrix = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const n = d.labels.length;
+  const gut = 52, top = 13;
+  const cell = Math.min((w - gut - 4) / n, (h - top - 6) / n);
+  st.geom = {gut, top, cell, n};
+  for (let i = 0; i < n; i++) {
+    const short = d.labels[i].split(' ')[0];
+    g.fillStyle = c.muted;
+    g.textAlign = 'right';
+    g.fillText(short, gut - 5, top + cell * i + cell / 2 + 3);
+    g.textAlign = 'center';
+    g.fillText(short, gut + cell * i + cell / 2, top - 3);
+    g.textAlign = 'left';
+    for (let j = 0; j < n; j++) {
+      const v = d.m[i][j];
+      const mag = Math.min(1, Math.abs(v) / (d.scale || 1));
+      g.fillStyle = i === j ? 'rgba(130,130,130,.18)'
+        : (v >= 0 ? 'rgba(42,120,214,' : 'rgba(214,69,38,')
+          + (0.10 + 0.78 * mag).toFixed(2) + ')';
+      g.fillRect(gut + cell * j, top + cell * i, cell - 1.5, cell - 1.5);
+      if (i !== j) {
+        g.fillStyle = c.ink;
+        g.textAlign = 'center';
+        g.fillText(v.toFixed(2), gut + cell * j + cell / 2,
+                   top + cell * i + cell / 2 + 3);
+        g.textAlign = 'left';
+      }
+    }
+  }
+  st.note = d.pairs ? 'click a cell for that pair’s copula' : '';
+};
+
+// Axes for the ordinary charts. Log where the data spans decades,
+// because a loss curve on linear axes is a vertical line and a floor.
+function axes(g, w, h, c, opts) {
+  const m = {l: 42, r: 8, t: 10, b: 20};
+  g.strokeStyle = c.grid;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(m.l, m.t); g.lineTo(m.l, h - m.b); g.lineTo(w - m.r, h - m.b);
+  g.stroke();
+  g.fillStyle = c.muted;
+  g.textAlign = 'right';
+  g.fillText(opts.ylab || '', m.l - 4, m.t + 6);
+  g.textAlign = 'center';
+  g.fillText(opts.xlab || '', (m.l + w - m.r) / 2, h - 4);
+  g.textAlign = 'left';
+  return m;
+}
+
+DRAW.curve = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const m = axes(g, w, h, c, d);
+  const tx = v => d.logx ? Math.log10(Math.max(v, 1e-9)) : v;
+  const ty = v => d.logy ? Math.log10(Math.max(v, 1e-9)) : v;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const s of d.series) {
+    for (const p of s.pts) {
+      x0 = Math.min(x0, tx(p[0])); x1 = Math.max(x1, tx(p[0]));
+      y0 = Math.min(y0, ty(p[1])); y1 = Math.max(y1, ty(p[1]));
+    }
+  }
+  if (d.y0 !== undefined) y0 = ty(d.y0);
+  const sx = v => m.l + (tx(v) - x0) / Math.max(x1 - x0, 1e-9) * (w - m.l - m.r);
+  const sy = v => h - m.b - (ty(v) - y0) / Math.max(y1 - y0, 1e-9) * (h - m.t - m.b);
+  (d.marks || []).forEach(mk => {
+    g.strokeStyle = c.warm;
+    g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(sx(mk.x), m.t); g.lineTo(sx(mk.x), h - m.b); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = c.warm;
+    g.fillText(mk.label, sx(mk.x) + 3, m.t + 8);
+  });
+  d.series.forEach((s, i) => {
+    g.strokeStyle = s.color || (i ? c.warm : c.cool);
+    g.lineWidth = 1.8;
+    g.beginPath();
+    s.pts.forEach((p, k) => {
+      const X = sx(p[0]), Y = sy(p[1]);
+      if (k) g.lineTo(X, Y); else g.moveTo(X, Y);
+    });
+    g.stroke();
+    if (s.name) {
+      g.fillStyle = g.strokeStyle;
+      g.fillText(s.name, m.l + 4, m.t + 8 + i * 11);
+    }
+  });
+  g.fillStyle = c.muted;
+  g.textAlign = 'right';
+  g.fillText(d.fmt ? d.fmt(d.logy ? Math.pow(10, y1) : y1) : '', m.l - 4, m.t + 6);
+  g.fillText(d.fmt ? d.fmt(d.logy ? Math.pow(10, y0) : y0) : '', m.l - 4, h - m.b);
+  g.textAlign = 'left';
+  st.note = d.foot || '';
+};
+
+DRAW.lorenz = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const m = axes(g, w, h, c, {xlab: d.xlab, ylab: d.ylab});
+  const sx = v => m.l + v * (w - m.l - m.r);
+  const sy = v => h - m.b - v * (h - m.t - m.b);
+  g.strokeStyle = c.grid;
+  g.setLineDash([3, 3]);
+  g.beginPath(); g.moveTo(sx(0), sy(0)); g.lineTo(sx(1), sy(1)); g.stroke();
+  g.setLineDash([]);
+  g.strokeStyle = c.cool;
+  g.lineWidth = 1.9;
+  g.beginPath();
+  d.pts.forEach((p, k) => {
+    if (k) g.lineTo(sx(p[0]), sy(p[1])); else g.moveTo(sx(p[0]), sy(p[1]));
+  });
+  g.stroke();
+  g.fillStyle = 'rgba(42,120,214,.10)';
+  g.beginPath();
+  g.moveTo(sx(0), sy(0));
+  d.pts.forEach(p => g.lineTo(sx(p[0]), sy(p[1])));
+  g.lineTo(sx(1), sy(0));
+  g.fill();
+  st.note = d.foot || '';
+};
+
+DRAW.waterfall = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const m = {l: 64, r: 8, t: 8, b: 16};
+  const bars = d.bars;
+  const max = Math.max(...bars.map(b => b.value), d.total || 0);
+  const bh = Math.min(16, (h - m.t - m.b) / bars.length - 3);
+  bars.forEach((b, i) => {
+    const y = m.t + i * (bh + 3);
+    const len = (b.value / Math.max(max, 1e-9)) * (w - m.l - m.r);
+    g.fillStyle = b.color || c.cool;
+    g.globalAlpha = 0.85;
+    g.fillRect(m.l, y, Math.max(len, 1), bh);
+    g.globalAlpha = 1;
+    g.fillStyle = c.muted;
+    g.textAlign = 'right';
+    g.fillText(b.name.split(' ')[0], m.l - 5, y + bh - 3);
+    g.textAlign = 'left';
+    g.fillStyle = c.ink;
+    g.fillText(b.label || '', m.l + len + 4, y + bh - 3);
+  });
+  st.note = d.foot || '';
+};
+
+// Undocking. A figure in a 19-rem column is a thumbnail; the same figure
+// in a window the reader has dragged wide is a chart.
+function popFigure(id) {
+  const node = document.querySelector('[data-fig="' + id + '"]');
+  if (!node || node.closest('.fig-window')) return;
+  const home = document.createElement('span');
+  home.className = 'fig-home';
+  home.dataset.home = id;
+  node.parentNode.insertBefore(home, node);
+  const win = document.createElement('div');
+  win.className = 'plat-panel fig-window';
+  win.dataset.win = id;
+  const bar = document.createElement('div');
+  bar.className = 'fig-bar';
+  bar.innerHTML = '<span>drag to move, corner to size</span>' +
+    '<button type="button" class="fig-close">&times;</button>';
+  win.appendChild(bar);
+  win.appendChild(node);
+  document.body.appendChild(win);
+  const cv = node.querySelector('canvas');
+  if (cv) cv.style.height = '';
+  let dx = 0, dy = 0, moving = false;
+  bar.addEventListener('pointerdown', ev => {
+    if (ev.target.closest('.fig-close')) return;
+    moving = true;
+    dx = ev.clientX - win.offsetLeft;
+    dy = ev.clientY - win.offsetTop;
+    bar.setPointerCapture(ev.pointerId);
+  });
+  bar.addEventListener('pointermove', ev => {
+    if (!moving) return;
+    win.style.left = Math.max(0, ev.clientX - dx) + 'px';
+    win.style.top = Math.max(0, ev.clientY - dy) + 'px';
+  });
+  bar.addEventListener('pointerup', () => { moving = false; });
+  bar.querySelector('.fig-close').addEventListener('click', () => {
+    home.parentNode.insertBefore(node, home);
+    home.remove();
+    win.remove();
+    if (cv) cv.style.height = (FIGS[id].spec.height || 180) + 'px';
+    drawFigure(id);
+  });
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => drawFigure(id)).observe(win);
+  }
+  drawFigure(id);
+}
+
+function wireFigures(root) {
+  (root || document).querySelectorAll('.plat-fig').forEach(node => {
+    const id = node.dataset.fig;
+    const st = FIGS[id];
+    if (!st || st.wired) return;
+    st.wired = true;
+    st.id = id;
+    const cv = node.querySelector('canvas');
+    const pop = node.querySelector('.fig-pop');
+    if (pop) pop.addEventListener('click', () => popFigure(id));
+    if (cv && st.spec.fig === 'scatter3d') {
+      let last = null;
+      cv.style.cursor = 'grab';
+      cv.addEventListener('pointerdown', ev => {
+        last = [ev.clientX, ev.clientY];
+        cv.setPointerCapture(ev.pointerId);
+        cv.style.cursor = 'grabbing';
+      });
+      cv.addEventListener('pointermove', ev => {
+        if (!last) return;
+        st.ry += (ev.clientX - last[0]) * 0.011;
+        st.rx += (ev.clientY - last[1]) * 0.011;
+        st.rx = Math.max(-1.4, Math.min(1.4, st.rx));
+        last = [ev.clientX, ev.clientY];
+        drawFigure(id);
+      });
+      const stop = () => { last = null; cv.style.cursor = 'grab'; };
+      cv.addEventListener('pointerup', stop);
+      cv.addEventListener('pointerleave', stop);
+    }
+    if (cv && st.spec.fig === 'matrix' && st.spec.data.pairs) {
+      cv.style.cursor = 'pointer';
+      cv.addEventListener('click', ev => {
+        if (st.sel) { st.sel = null; drawFigure(id); return; }
+        const r = cv.getBoundingClientRect();
+        const gm = st.geom;
+        if (!gm) return;
+        const j = Math.floor((ev.clientX - r.left - gm.gut) / gm.cell);
+        const i = Math.floor((ev.clientY - r.top - gm.top) / gm.cell);
+        if (i < 0 || j < 0 || i >= gm.n || j >= gm.n || i === j) return;
+        const a = Math.min(i, j), b = Math.max(i, j);
+        if (st.spec.data.pairs[a + ',' + b]) { st.sel = [a, b]; drawFigure(id); }
+      });
+    }
+    drawFigure(id);
+  });
 }
 
 // ---------------------------------------------------- structures and kit
