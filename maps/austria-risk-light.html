@@ -1007,107 +1007,125 @@ function platCompute(ctx, params) {
   const rankOf = perModel.map((m, i) => ranks(m.port, 17 + i * 7));
   const names = perModel.map(m => m.name);
 
-  const depRows = [];
-  // The strongest pair, as a density surface. Height is the copula
-  // density, so one is independence and the volume under any patch is
-  // the probability of a year landing in it - which is what makes the
-  // shaded corner a number rather than a decoration.
-  const strongest = pairs[0];
-  depRows.push(['', '', {
-    fig: 'surface', height: 230,
-    title: strongest.a.split(' ')[0] + ' · ' + strongest.b.split(' ')[0]
-      + ' — copula density',
-    data: {
-      pts: sub(Array.from(strongest.ra, (u, k) => [u, strongest.rb[k]]), 20000),
-      labels: [strongest.a.split(' ')[0], strongest.b.split(' ')[0]],
-      tau: strongest.tau, q: 0.1, nb: 14,
-    },
-  }]);
-  if (K >= 3) {
-    const three = perModel.map((m, i) => [i, m.stats.mean])
-      .sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
-    const n = rankOf[0].length;
-    let inCorner = 0;
-    for (let i = 0; i < n; i++) {
-      if (three.every(t => rankOf[t][i] > 0.9)) inCorner++;
-    }
-    depRows.push(['all three in their worst decile together',
-      pct(inCorner / n),
-      'Independence would put ' + pct(0.001) + ' of years in that corner. '
-      + 'Two perils can be read off the surface above; the third is a '
-      + 'number, because a trivariate density has no picture that is not '
-      + 'a fog.']);
-  }
-
-  const pairData = {};
-  for (const pr of pairs) {
-    pairData[pr.i + ',' + pr.j] = {
-      tau: pr.tau,
-      pts: sub(Array.from(pr.ra, (u, k) => [u, pr.rb[k]]), 1100),
-    };
-  }
-  depRows.push(['', '', {
-    fig: 'matrix', title: "Kendall's τ — click a cell", height: 200,
-    data: {m: tauM.map(r => Array.from(r)), labels: names, pairs: pairData,
-           scale: Math.max(0.03, ...pairs.map(pr => Math.abs(pr.tau)))},
-  }]);
-  depRows.push(['', '', {
-    fig: 'matrix', title: 'upper tail dependence λᵤ', height: 200,
-    data: {m: lamM.map(r => Array.from(r)), labels: names,
-           scale: Math.max(0.05, ...pairs.map(pr => Math.abs(pr.lambdaU)))},
-  }]);
-  // The diagnostic that actually reads weak dependence. lambda(q) is
-  // P(both perils beyond their 1-q quantile) / q. Independence puts it
-  // on the line y = q; a pair that fails together sits above it, and a
-  // pair that fails on different days sits below. A density plot cannot
-  // show a few per cent, and this can.
-  const qs = [];
-  for (let k = 2; k <= 50; k += 2) qs.push(k / 100);
-  const lamSeries = pairs.slice(0, 6).map((pr, k) => {
-    const n = pr.ra.length;
-    const pts = qs.map(q => {
-      let both = 0;
-      for (let i = 0; i < n; i++) {
-        if (pr.ra[i] > 1 - q && pr.rb[i] > 1 - q) both++;
-      }
-      return [q, (both / n) / q];
+  // Dependence needs two things to be dependent. With a single peril
+  // selected there are no pairs at all, and every figure below reads
+  // pairs[0] - which was undefined, and took the whole run down with it
+  // rather than simply having nothing to draw.
+  if (K < 2) {
+    report.push({
+      title: 'dependence between perils',
+      rows: [[
+        'nothing to compare',
+        names[0],
+        'Dependence is a statement about two perils. Select another one to '
+        + 'get the copula surface, the matrices and the tail-dependence '
+        + 'curves back.',
+      ]],
     });
-    return {
-      name: pr.a.split(' ')[0] + '·' + pr.b.split(' ')[0],
-      pts,
-      color: ['rgb(42,120,214)', 'rgb(214,69,38)', 'rgb(27,175,122)',
-              'rgb(155,142,196)', 'rgb(214,150,38)', 'rgb(120,120,120)'][k],
-    };
-  });
-  lamSeries.push({
-    name: 'independence', color: 'rgba(130,130,130,.75)',
-    pts: qs.map(q => [q, q]),
-  });
-  depRows.push(['', '', {
-    fig: 'curve', title: 'tail dependence λ(q), every pair', height: 185,
-    data: {
-      series: lamSeries, xlab: 'q · how far into the tail',
-      ylab: 'λ(q)', y0: 0,
-      foot: 'Above the grey line, the pair fails together more often than '
-        + 'chance; below it, they fail on different days.',
-    },
-  }]);
+  } else {
+    const depRows = [];
+    // The strongest pair, as a density surface. Height is the copula
+    // density, so one is independence and the volume under any patch is
+    // the probability of a year landing in it - which is what makes the
+    // shaded corner a number rather than a decoration.
+    const strongest = pairs[0];
+    depRows.push(['', '', {
+      fig: 'surface', height: 230,
+      title: strongest.a.split(' ')[0] + ' · ' + strongest.b.split(' ')[0]
+        + ' — copula density',
+      data: {
+        pts: sub(Array.from(strongest.ra, (u, k) => [u, strongest.rb[k]]), 20000),
+        labels: [strongest.a.split(' ')[0], strongest.b.split(' ')[0]],
+        tau: strongest.tau, q: 0.1, nb: 14,
+      },
+    }]);
+    if (K >= 3) {
+      const three = perModel.map((m, i) => [i, m.stats.mean])
+        .sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+      const n = rankOf[0].length;
+      let inCorner = 0;
+      for (let i = 0; i < n; i++) {
+        if (three.every(t => rankOf[t][i] > 0.9)) inCorner++;
+      }
+      depRows.push(['all three in their worst decile together',
+        pct(inCorner / n),
+        'Independence would put ' + pct(0.001) + ' of years in that corner. '
+        + 'Two perils can be read off the surface above; the third is a '
+        + 'number, because a trivariate density has no picture that is not '
+        + 'a fog.']);
+    }
 
-  depRows.push(['reading them', '',
-    'τ asks whether two perils move together across all years; λᵤ asks only '
-    + 'about the corner, where both are at their worst. A pair can score near '
-    + 'zero on the first and still matter on the second, which is why both '
-    + 'are here. Colour carries sign, so a negative cell is visible before '
-    + 'its number is read.']);
+    const pairData = {};
+    for (const pr of pairs) {
+      pairData[pr.i + ',' + pr.j] = {
+        tau: pr.tau,
+        pts: sub(Array.from(pr.ra, (u, k) => [u, pr.rb[k]]), 1100),
+      };
+    }
+    depRows.push(['', '', {
+      fig: 'matrix', title: "Kendall's τ — click a cell", height: 200,
+      data: {m: tauM.map(r => Array.from(r)), labels: names, pairs: pairData,
+             scale: Math.max(0.03, ...pairs.map(pr => Math.abs(pr.tau)))},
+    }]);
+    depRows.push(['', '', {
+      fig: 'matrix', title: 'upper tail dependence λᵤ', height: 200,
+      data: {m: lamM.map(r => Array.from(r)), labels: names,
+             scale: Math.max(0.05, ...pairs.map(pr => Math.abs(pr.lambdaU)))},
+    }]);
+    // The diagnostic that actually reads weak dependence. lambda(q) is
+    // P(both perils beyond their 1-q quantile) / q. Independence puts it
+    // on the line y = q; a pair that fails together sits above it, and a
+    // pair that fails on different days sits below. A density plot cannot
+    // show a few per cent, and this can.
+    const qs = [];
+    for (let k = 2; k <= 50; k += 2) qs.push(k / 100);
+    const lamSeries = pairs.slice(0, 6).map((pr, k) => {
+      const n = pr.ra.length;
+      const pts = qs.map(q => {
+        let both = 0;
+        for (let i = 0; i < n; i++) {
+          if (pr.ra[i] > 1 - q && pr.rb[i] > 1 - q) both++;
+        }
+        return [q, (both / n) / q];
+      });
+      return {
+        name: pr.a.split(' ')[0] + '·' + pr.b.split(' ')[0],
+        pts,
+        color: ['rgb(42,120,214)', 'rgb(214,69,38)', 'rgb(27,175,122)',
+                'rgb(155,142,196)', 'rgb(214,150,38)', 'rgb(120,120,120)'][k],
+      };
+    });
+    lamSeries.push({
+      name: 'independence', color: 'rgba(130,130,130,.75)',
+      pts: qs.map(q => [q, q]),
+    });
+    depRows.push(['', '', {
+      fig: 'curve', title: 'tail dependence λ(q), every pair', height: 185,
+      data: {
+        series: lamSeries, xlab: 'q · how far into the tail',
+        ylab: 'λ(q)', y0: 0,
+        foot: 'Above the grey line, the pair fails together more often than '
+          + 'chance; below it, they fail on different days.',
+      },
+    }]);
 
-  report.push({
-    title: 'dependence between perils',
-    note: 'Simulated annual losses, rank-transformed: the empirical copula, '
-      + 'which is the joint distribution with the marginals divided out. '
-      + 'Uniform scatter is independence; mass in the far corner means they '
-      + 'go wrong together.',
-    rows: depRows,
-  });
+    depRows.push(['reading them', '',
+      'τ asks whether two perils move together across all years; λᵤ asks only '
+      + 'about the corner, where both are at their worst. A pair can score near '
+      + 'zero on the first and still matter on the second, which is why both '
+      + 'are here. Colour carries sign, so a negative cell is visible before '
+      + 'its number is read.']);
+
+    report.push({
+      title: 'dependence between perils',
+      note: 'Simulated annual losses, rank-transformed: the empirical copula, '
+        + 'which is the joint distribution with the marginals divided out. '
+        + 'Uniform scatter is independence; mass in the far corner means they '
+        + 'go wrong together.',
+      rows: depRows,
+    });
+  }
+
 
   // --- the loss curve, the tail diagnostic, and the concentration
   const srt = Float64Array.from(base.port).sort();
