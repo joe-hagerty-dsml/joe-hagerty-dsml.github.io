@@ -1,0 +1,1292 @@
+{
+ "Wind loading": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 2.8130851914328923e-05,
+    "d_abs": 2.8130851914328923e-05,
+    "elasticity": 0.003737672192309081,
+    "share_positive": 0.009576923076923077,
+    "monotone": true
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.03202510567516785,
+    "d_abs": 0.03202510567516785,
+    "elasticity": 1.9977811250570163,
+    "share_positive": 0.9999807692307693,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   }
+  },
+  "ranked": [
+   "gust",
+   "wind",
+   "t_mean",
+   "t_min",
+   "t_max",
+   "precip",
+   "snowfall",
+   "rh"
+  ]
+ },
+ "Wind fatigue cycles": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.09062167600905481,
+    "d_abs": 0.14992011026288735,
+    "elasticity": 0.4412882506302517,
+    "share_positive": 0.880576923076923,
+    "monotone": false
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   }
+  },
+  "ranked": [
+   "wind",
+   "gust",
+   "t_mean",
+   "t_min",
+   "t_max",
+   "precip",
+   "snowfall",
+   "rh"
+  ]
+ },
+ "Icing opportunity": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": -0.003085850110085313,
+    "d_abs": 0.003630646410330369,
+    "elasticity": -1.2084376842696765,
+    "share_positive": 0.006807692307692308,
+    "monotone": true
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": -0.0013582875768247198,
+    "d_abs": 0.0013582875768247198,
+    "elasticity": -0.007112549997265702,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 5.3893078100784724e-05,
+    "d_abs": 5.3893078100784724e-05,
+    "elasticity": -0.00014073438764590235,
+    "share_positive": 0.0007307692307692308,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.005440531439523878,
+    "d_abs": 0.005440531439523878,
+    "elasticity": 6.145912168148106,
+    "share_positive": 0.18740384615384614,
+    "monotone": false
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": -0.005440531439523874,
+    "d_abs": 0.005440531439523874,
+    "elasticity": -5.162947784595106,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   }
+  },
+  "ranked": [
+   "precip",
+   "snowfall",
+   "t_mean",
+   "t_min",
+   "t_max",
+   "wind",
+   "gust",
+   "rh"
+  ]
+ },
+ "Ice load": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.058145118810644526,
+    "d_abs": 0.058145118810644526,
+    "elasticity": 0.8132809619509942,
+    "share_positive": 0.9568076923076924,
+    "monotone": false
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": -0.026909934994923158,
+    "d_abs": 0.07446452756432102,
+    "elasticity": -2.1535393107273366,
+    "share_positive": 0.4801346153846154,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.05907203282050563,
+    "d_abs": 0.05907203282050563,
+    "elasticity": 1.3612900751559902,
+    "share_positive": 0.8366730769230769,
+    "monotone": false
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   }
+  },
+  "ranked": [
+   "t_mean",
+   "precip",
+   "wind",
+   "gust",
+   "t_min",
+   "t_max",
+   "snowfall",
+   "rh"
+  ]
+ },
+ "Galloping onset": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.08934071641799447,
+    "d_abs": 0.08956966673042863,
+    "elasticity": 1.3331943877949701,
+    "share_positive": 0.9439807692307692,
+    "monotone": false
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": -0.017037378823722235,
+    "d_abs": 0.09334303207058453,
+    "elasticity": -2.7702956941259296,
+    "share_positive": 0.5977307692307692,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.034642156029180436,
+    "d_abs": 0.04006471074128637,
+    "elasticity": 1.1642710538271495,
+    "share_positive": 0.6691730769230769,
+    "monotone": false
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   }
+  },
+  "ranked": [
+   "t_mean",
+   "wind",
+   "precip",
+   "gust",
+   "t_min",
+   "t_max",
+   "snowfall",
+   "rh"
+  ]
+ },
+ "Wet snow accretion": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": -0.00033401264342715125,
+    "d_abs": 0.002604061607042987,
+    "elasticity": -0.06942055875120899,
+    "share_positive": 0.42253846153846153,
+    "monotone": false
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": 0.031803027748809914,
+    "d_abs": 0.065771350411899,
+    "elasticity": -4.637523895051278,
+    "share_positive": 0.665826923076923,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.008073542032837987,
+    "d_abs": 0.008073542032837987,
+    "elasticity": 0.35472924291560165,
+    "share_positive": 0.4097692307692308,
+    "monotone": false
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.008624373709760162,
+    "d_abs": 0.008624373709760162,
+    "elasticity": 10.481221932306353,
+    "share_positive": 0.8377692307692308,
+    "monotone": false
+   }
+  },
+  "ranked": [
+   "t_mean",
+   "rh",
+   "snowfall",
+   "wind",
+   "gust",
+   "t_min",
+   "t_max",
+   "precip"
+  ]
+ },
+ "Snow shedding": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.015086483240725,
+    "d_abs": 0.015090540980258338,
+    "elasticity": 0.8473578039310898,
+    "share_positive": 0.3448076923076923,
+    "monotone": false
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": 0.03441993512891311,
+    "d_abs": 0.04809592683849727,
+    "elasticity": -3.035102302544266,
+    "share_positive": 0.24432692307692308,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.004227914116884664,
+    "d_abs": 0.004342012127174004,
+    "elasticity": 0.9501693277189763,
+    "share_positive": 0.273,
+    "monotone": false
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.002109134918608795,
+    "d_abs": 0.0022648773277564108,
+    "elasticity": 44.51293120350941,
+    "share_positive": 0.29867307692307693,
+    "monotone": false
+   }
+  },
+  "ranked": [
+   "t_mean",
+   "wind",
+   "snowfall",
+   "rh",
+   "gust",
+   "t_min",
+   "t_max",
+   "precip"
+  ]
+ },
+ "Line slap": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.014979707161777784,
+    "d_abs": 0.014979707161777784,
+    "elasticity": 1.7222574435772346,
+    "share_positive": 0.3135,
+    "monotone": false
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": 0.023982826583228083,
+    "d_abs": 0.03917353046212078,
+    "elasticity": -3.701003580558528,
+    "share_positive": 0.21457692307692308,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0034939104292445846,
+    "d_abs": 0.0035834823284149834,
+    "elasticity": 1.1726936602227649,
+    "share_positive": 0.24896153846153846,
+    "monotone": false
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0014795712631930152,
+    "d_abs": 0.0014961994299738384,
+    "elasticity": 23.921917414956514,
+    "share_positive": 0.3008461538461538,
+    "monotone": false
+   }
+  },
+  "ranked": [
+   "t_mean",
+   "wind",
+   "snowfall",
+   "rh",
+   "gust",
+   "t_min",
+   "t_max",
+   "precip"
+  ]
+ },
+ "Conductor heating": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": -0.05468758698436442,
+    "d_abs": 0.05468758698436442,
+    "elasticity": -0.35195061777490144,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": -2.3752367594143974e-19,
+    "d_abs": 2.5484422264773125e-17,
+    "elasticity": 4.2719401128673325e-19,
+    "share_positive": 0.038365384615384614,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   }
+  },
+  "ranked": [
+   "wind",
+   "t_mean",
+   "gust",
+   "t_min",
+   "t_max",
+   "precip",
+   "snowfall",
+   "rh"
+  ]
+ },
+ "Rain on snow": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": -7.234195114202196e-05,
+    "d_abs": 0.0001606181610198226,
+    "elasticity": -0.0017518060368214513,
+    "share_positive": 0.16288461538461538,
+    "monotone": false
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": 0.012399302786461251,
+    "d_abs": 0.016459173849574925,
+    "elasticity": 0.004565515656575973,
+    "share_positive": 0.7994423076923077,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.001702843707587738,
+    "d_abs": 0.001702843707587738,
+    "elasticity": 0.02787971603214221,
+    "share_positive": 0.9075576923076923,
+    "monotone": false
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0009397446983988644,
+    "d_abs": 0.0009397446983988644,
+    "elasticity": 0.004198995277287274,
+    "share_positive": 0.2528076923076923,
+    "monotone": false
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.001820564679969067,
+    "d_abs": 0.001820564679969067,
+    "elasticity": 0.3355101894052884,
+    "share_positive": 0.8477692307692307,
+    "monotone": false
+   }
+  },
+  "ranked": [
+   "t_mean",
+   "rh",
+   "precip",
+   "snowfall",
+   "wind",
+   "gust",
+   "t_min",
+   "t_max"
+  ]
+ },
+ "Time of wetness": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": 0.04559375671545378,
+    "d_abs": 0.04559375671545378,
+    "elasticity": -0.0030784183202426396,
+    "share_positive": 0.045057692307692306,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.024308114730225778,
+    "d_abs": 0.024308114730225778,
+    "elasticity": 0.06825801289559211,
+    "share_positive": 0.29859615384615384,
+    "monotone": false
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.008466988323331348,
+    "d_abs": 0.008466988323331348,
+    "elasticity": 3.0674808194408993,
+    "share_positive": 0.36475,
+    "monotone": false
+   }
+  },
+  "ranked": [
+   "t_mean",
+   "precip",
+   "rh",
+   "wind",
+   "gust",
+   "t_min",
+   "t_max",
+   "snowfall"
+  ]
+ },
+ "Water deficit": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": 0.019698141620276617,
+    "d_abs": 0.019698141620276617,
+    "elasticity": -2.5201564678540596,
+    "share_positive": 0.3883076923076923,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": -0.01732139568065325,
+    "d_abs": 0.01732139568065325,
+    "elasticity": 1.7520076924740702,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.017321395680653266,
+    "d_abs": 0.017321395680653266,
+    "elasticity": 0.3652958358228873,
+    "share_positive": 0.3882307692307692,
+    "monotone": false
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": -0.1827386625995376,
+    "d_abs": 0.1827386625995376,
+    "elasticity": -2.9004268630667425,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   }
+  },
+  "ranked": [
+   "precip",
+   "t_mean",
+   "t_max",
+   "t_min",
+   "wind",
+   "gust",
+   "snowfall",
+   "rh"
+  ]
+ },
+ "Wet-dry cycling": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": 0.0005742441498182195,
+    "d_abs": 0.001276328747569649,
+    "elasticity": -0.5128198826693746,
+    "share_positive": 0.2898076923076923,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": -0.00045932157629829484,
+    "d_abs": 0.0021143496434920324,
+    "elasticity": 1.1463201059812993,
+    "share_positive": 0.3174423076923077,
+    "monotone": false
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": 0.000459321576298295,
+    "d_abs": 0.0021143496434920337,
+    "elasticity": 0.012605166991423602,
+    "share_positive": 0.28996153846153844,
+    "monotone": false
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": -0.004848917229431696,
+    "d_abs": 0.016442208369862685,
+    "elasticity": -13.373812822595287,
+    "share_positive": 0.317,
+    "monotone": false
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   }
+  },
+  "ranked": [
+   "precip",
+   "t_max",
+   "t_min",
+   "t_mean",
+   "wind",
+   "gust",
+   "snowfall",
+   "rh"
+  ]
+ },
+ "Frost heave": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": -0.01766259983713834,
+    "d_abs": 0.029202705951862806,
+    "elasticity": 0.016269347709403078,
+    "share_positive": 0.3032692307692308,
+    "monotone": false
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.0010883379298789295,
+    "d_abs": 0.0010883379298789295,
+    "elasticity": -0.053301344950682034,
+    "share_positive": 0.41646153846153844,
+    "monotone": false
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": -0.0010883379298789297,
+    "d_abs": 0.0010883379298789297,
+    "elasticity": -0.0069425363127879,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.009395677684149848,
+    "d_abs": 0.009395677684149848,
+    "elasticity": 0.2674883557472375,
+    "share_positive": 0.42178846153846156,
+    "monotone": false
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   }
+  },
+  "ranked": [
+   "t_mean",
+   "precip",
+   "t_max",
+   "t_min",
+   "wind",
+   "gust",
+   "snowfall",
+   "rh"
+  ]
+ },
+ "Soil saturation surplus": {
+  "inputs": {
+   "wind": {
+    "label": "wind speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "gust": {
+    "label": "gust speed",
+    "unit": "m/s",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_mean": {
+    "label": "mean temperature",
+    "unit": "\u00b0C",
+    "d": -0.0030567987440526757,
+    "d_abs": 0.0030567987440526757,
+    "elasticity": 0.029013007150000394,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "t_min": {
+    "label": "minimum temperature",
+    "unit": "\u00b0C",
+    "d": 0.005383392495654902,
+    "d_abs": 0.005383392495654902,
+    "elasticity": -0.11257230072584591,
+    "share_positive": 0.9996153846153846,
+    "monotone": true
+   },
+   "t_max": {
+    "label": "maximum temperature",
+    "unit": "\u00b0C",
+    "d": -0.005383392495654902,
+    "d_abs": 0.005383392495654902,
+    "elasticity": -0.0008758965330544316,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "precip": {
+    "label": "precipitation",
+    "unit": "mm",
+    "d": 0.04067456318702032,
+    "d_abs": 0.04067456318702032,
+    "elasticity": 0.7957352850577262,
+    "share_positive": 0.9996153846153846,
+    "monotone": true
+   },
+   "snowfall": {
+    "label": "snowfall water equivalent",
+    "unit": "mm",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   },
+   "rh": {
+    "label": "relative humidity",
+    "unit": "%",
+    "d": 0.0,
+    "d_abs": 0.0,
+    "elasticity": 0.0,
+    "share_positive": 0.0,
+    "monotone": true
+   }
+  },
+  "ranked": [
+   "precip",
+   "t_min",
+   "t_max",
+   "t_mean",
+   "wind",
+   "gust",
+   "snowfall",
+   "rh"
+  ]
+ }
+}

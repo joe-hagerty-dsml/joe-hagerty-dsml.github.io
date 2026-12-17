@@ -404,6 +404,95 @@ function platCompute(ctx, params) {
       `${shared} of ${Math.max(a.size, b.length)} sections`]);
   }
 
+  // --- dependence between the perils
+  //
+  // The composite is not the sum of its perils, and the reason is that
+  // their losses are dependent: the same mild wet spell drives wet snow
+  // and galloping together. Ranking each peril's simulated annual losses
+  // and plotting one rank against the other is the empirical copula -
+  // the joint distribution with the marginals divided out, so what is
+  // left is the dependence and nothing else.
+  // Ranks, with ties broken at random rather than by array index. A
+  // peril that leaves most years clean produces thousands of exactly-zero
+  // losses, and ranking those in index order draws a hard diagonal
+  // through the copula that looks like perfect dependence and is pure
+  // artifact of the sort.
+  function ranks(v, seed) {
+    const jitter = rng(seed || 3);
+    const key = Array.from(v, (x, i) => [x, jitter(), i]);
+    key.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+    const r = new Float64Array(v.length);
+    for (let i = 0; i < key.length; i++) r[key[i][2]] = (i + 0.5) / v.length;
+    return r;
+  }
+  function dependence(a, b) {
+    const n = a.length;
+    const ra = ranks(a, 11), rb = ranks(b, 29);
+    // Kendall's tau by the simple estimator on a capped subsample: the
+    // exact pairwise count is quadratic and this runs in a browser.
+    const m = Math.min(n, 600), step = Math.max(1, Math.floor(n / m));
+    let conc = 0, disc = 0;
+    for (let i = 0; i < n; i += step) {
+      for (let j = i + step; j < n; j += step) {
+        const s = Math.sign(a[i] - a[j]) * Math.sign(b[i] - b[j]);
+        if (s > 0) conc++; else if (s < 0) disc++;
+      }
+    }
+    const tau = (conc + disc) ? (conc - disc) / (conc + disc) : 0;
+    // Upper tail dependence: P(both in their top q) / q. The quantity
+    // that decides whether a bad year for one is a bad year for both,
+    // and the one a correlation coefficient cannot see.
+    const q = 0.10;
+    let both = 0;
+    for (let i = 0; i < n; i++) if (ra[i] > 1 - q && rb[i] > 1 - q) both++;
+    const lambdaU = (both / n) / q;
+    // Joint exceedance over the 90th percentile of each: the "area under
+    // the overlaying surface" in the corner that costs money.
+    let zz = 0;
+    for (let i = 0; i < n; i++) if (a[i] <= 0 && b[i] <= 0) zz++;
+    return {tau, lambdaU, jointExceed: both / n, bothClean: zz / n, ra, rb};
+  }
+
+  const pairs = [];
+  for (let i = 0; i < perModel.length; i++) {
+    for (let j = i + 1; j < perModel.length; j++) {
+      const d = dependence(perModel[i].port, perModel[j].port);
+      pairs.push({a: perModel[i].name, b: perModel[j].name,
+                  tau: d.tau, lambdaU: d.lambdaU, joint: d.jointExceed,
+                  bothClean: d.bothClean, ra: d.ra, rb: d.rb});
+    }
+  }
+  pairs.sort((x, y) => Math.abs(y.tau) - Math.abs(x.tau));
+
+  // --- sensitivity of the composite to its own parameters
+  //
+  // Central differences on the whole chain. An elasticity here answers
+  // the only question a reader of a risk number really has: if I am
+  // wrong about this input by ten per cent, how wrong is the answer?
+  function meanLossAt(scale, which) {
+    const scaled = base.panels.map((p, h) => {
+      if (which !== undefined && h !== which) return p;
+      const out = new Float32Array(p.length);
+      for (let k = 0; k < p.length; k++) out[k] = p[k] * scale;
+      return out;
+    });
+    const r = simulateOne(scaled, base.median, 777);
+    let m = 0;
+    for (let i = 0; i < r.port.length; i++) m += r.port[i];
+    return m / r.port.length;
+  }
+  const eps = 0.05;
+  const baseMean = compositeStats.mean;
+  const drivers = MODELS.map((mi, h) => {
+    const up = meanLossAt(1 + eps, h);
+    const dn = meanLossAt(1 - eps, h);
+    // Elasticity of the mean loss with respect to a uniform scaling of
+    // that peril's hazard index.
+    return {name: ctx.models[mi],
+            elast: (up - dn) / (2 * eps) / Math.max(baseMean, 1e-9)};
+  });
+  drivers.sort((a, b) => b.elast - a.elast);
+
   // --- the report: the distribution behind the headline
   const pct = x => (100 * x).toFixed(1) + '%';
   const report = [{
@@ -484,6 +573,80 @@ function platCompute(ctx, params) {
         + 'breaks the section once, so adding single-peril results double '
         + 'counts the overlap.',
       ]]),
+  });
+
+  // --- dependence, drawn
+  const top = pairs[0];
+  const SZ = 150;
+  const dots = [];
+  const stride = Math.max(1, Math.floor(top.ra.length / 1200));
+  for (let i = 0; i < top.ra.length; i += stride) {
+    const x = (6 + top.ra[i] * (SZ - 12)).toFixed(1);
+    const y = (SZ - 6 - top.rb[i] * (SZ - 12)).toFixed(1);
+    dots.push(`<circle cx="${x}" cy="${y}" r="1.1"/>`);
+  }
+  const corner = (SZ - 12) * 0.1;
+  const copulaSvg =
+    `<svg viewBox="0 0 ${SZ} ${SZ}" width="100%" style="max-width:260px" ` +
+    'role="img" aria-label="empirical copula of the two most dependent perils">' +
+    `<rect x="6" y="6" width="${SZ - 12}" height="${SZ - 12}" fill="none" ` +
+    'stroke="currentColor" stroke-opacity=".35"/>' +
+    // The upper-right corner: both perils in their worst decile. Its
+    // area is the joint exceedance probability.
+    `<rect x="${SZ - 6 - corner}" y="6" width="${corner}" height="${corner}" ` +
+    'fill="rgb(214,69,38)" fill-opacity=".14" stroke="rgb(214,69,38)" ' +
+    'stroke-opacity=".55"/>' +
+    `<g fill="currentColor" fill-opacity=".45">${dots.join('')}</g>` +
+    '</svg>';
+
+  report.push({
+    title: 'dependence between perils',
+    note: 'Each peril\'s simulated annual losses, rank-transformed and plotted '
+      + 'against each other: the empirical copula, which is the joint '
+      + 'distribution with the marginals divided out. Uniform scatter means '
+      + 'independence; mass in the top-right corner means they go wrong '
+      + 'together.',
+    rows: [[top.a + ' vs ' + top.b, '', copulaSvg]].concat(
+      pairs.slice(0, 4).map(pr => [
+        pr.a + ' · ' + pr.b,
+        'τ ' + pr.tau.toFixed(2) + '  λᵤ ' + pr.lambdaU.toFixed(2),
+        null,
+      ])
+    ).concat([[
+      'joint exceedance, worst pair',
+      pct(top.joint),
+      'P(both perils in their worst 10% in the same year). Independence '
+      + 'would give 1.0%; the shaded corner is that probability as an area. '
+      + 'λᵤ above 1 means the corner is heavier than independence allows, '
+      + 'which is the tail dependence a correlation coefficient cannot see.',
+    ], [
+      'both perils quiet in the same year',
+      pct(top.bothClean),
+      'The mass in the bottom-left corner. Ties are broken at random here: '
+      + 'breaking them in array order draws a diagonal that reads as perfect '
+      + 'dependence and is an artifact of the sort, not a property of the '
+      + 'risk.',
+    ]]),
+  });
+
+  report.push({
+    title: 'what drives the composite',
+    note: 'Central difference on the whole chain: each peril\'s index scaled '
+      + 'by ±5% and the mean annual loss re-simulated. The number is an '
+      + 'elasticity - the percentage change in expected loss per percentage '
+      + 'change in that hazard.',
+    rows: drivers.map(d => [
+      '∂E[L]/∂' + d.name.toLowerCase().replace(/ .*/, ''),
+      d.elast.toFixed(2),
+      null,
+    ]).concat([[
+      'reading it',
+      '',
+      'An elasticity of 1 means a 10% error in that hazard is a 10% error in '
+      + 'the premium. These do not sum to 1: the chain is non-linear through '
+      + 'the fragility curve, and the union makes perils partial substitutes '
+      + 'for one another.',
+    ]]),
   });
 
   // --- assets at risk, and what is standing on them

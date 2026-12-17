@@ -441,6 +441,7 @@ def build(mode: str = "light", grid_res: int = GRID_RES, *, save: bool = True):
     import json
 
     import austria_hazards as ah
+    import hazard_math
     import austria_network as an
     import fetch_austria
     import fetch_austria_forcing
@@ -658,6 +659,7 @@ def build(mode: str = "light", grid_res: int = GRID_RES, *, save: bool = True):
             plat.CubeLayer(
                 name=name,
                 description=ah.DESCRIPTIONS.get(name, ""),
+                math=hazard_math.html_for(name),
                 frame=plat.CubeFrame(np.array(cells, dtype=object), days, unit(values)),
                 resolutions=COARSER,
                 coarsen_how="max",

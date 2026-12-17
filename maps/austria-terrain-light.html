@@ -47,17 +47,31 @@
      up to more than a laptop viewport, and the selection is appended at
      the bottom - so without this, clicking a region renders its answer
      off the bottom of the screen and looks like nothing happened. */
-  #compute { top: 14px; right: 14px; max-width: 20rem; display: none;
-             max-height: calc(100% - 28px); overflow-y: auto; }
-  body.has-compute #compute { display: block; position: absolute; }
-  body.has-compute #controls { top: auto; bottom: 18px; max-height: 58vh; }
+  #compute { width: 270px; display: none; }
+  body.has-compute #compute { display: block; }
+
   #compute h2 { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em;
                 text-transform: uppercase; color: #52514e; }
+  #compute #compute-params-head { margin: 2px 0 6px; font-size: 10.5px;
+                 letter-spacing: .05em; text-transform: uppercase;
+                 color: #52514e; cursor: pointer; user-select: none; }
+  #compute #compute-params-head::before { content: 'be'; font-size: 9px;
+                 margin-right: 5px; display: inline-block; }
+  #compute #compute-params-head[aria-expanded="false"]::before {
+                 transform: rotate(-90deg); }
   #compute .prow { display: grid; grid-template-columns: 1fr auto;
                    gap: 2px 8px; margin-bottom: 7px; font-size: 12px; }
   #compute .prow label { color: #52514e; }
   #compute .prow output { font-variant-numeric: tabular-nums; font-size: 11px; }
   #compute .prow input { grid-column: 1 / -1; width: 100%; accent-color: #2a78d6; }
+  #compute .prow .choice { grid-column: 1 / -1; display: flex; margin: 2px 0 1px; }
+  #compute .prow .choice button { flex: 1; padding: 4px 6px; font-size: 11px;
+                                  border: 1px solid #e1e0d9; background: none;
+                                  color: #52514e; border-radius: 0; }
+  #compute .prow .choice button:first-child { border-radius: 7px 0 0 7px; }
+  #compute .prow .choice button:last-child { border-radius: 0 7px 7px 0; }
+  #compute .prow .choice button[aria-pressed="true"] { background: #2a78d6;
+                                  color: #fff; border-color: #2a78d6; }
   #compute .prow .ph { grid-column: 1 / -1; font-size: 10.5px; color: #52514e; }
   #compute button { padding: 6px 13px; border: 1px solid #2a78d6; border-radius: 8px;
                     background: #2a78d6; color: #fff; font: inherit; font-size: 12px;
@@ -74,6 +88,14 @@
                           margin-top: 7px; font-size: 11px; color: #52514e; }
   #compute-out .bandkey i { width: 14px; height: 10px; border-radius: 2px;
                             display: inline-block; }
+  #compute-report h3 { margin: 10px 0 3px; font-size: 10.5px; letter-spacing: .05em;
+                       text-transform: uppercase; color: #52514e; }
+  #compute-report .srow { display: flex; justify-content: space-between; gap: 10px;
+                          padding: 2px 0; font-size: 12px;
+                          font-variant-numeric: tabular-nums; }
+  #compute-report .srow span:first-child { color: #52514e; }
+  #compute-report .gnote { margin: 1px 0 4px; font-size: 10.5px; color: #52514e; }
+  #compute-report .gnote.lead { margin: 0 0 5px; }
   #compute-select { display: none; margin-top: 10px; padding-top: 9px;
                     border-top: 2px solid #2a78d6; }
   #compute-select.on { display: block; }
@@ -87,6 +109,19 @@
                           font-variant-numeric: tabular-nums; }
   #compute-select .srow span:first-child { color: #52514e; }
   #compute-select .gnote { margin: 1px 0 4px; font-size: 10.5px; color: #52514e; }
+  #mathbox { max-width: 23rem; }
+  #mathbox h3 { margin: 8px 0 3px; font-size: 10.5px; letter-spacing: .05em;
+                text-transform: uppercase; color: #52514e; }
+  #mathbox .expr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                   font-size: 11.5px; line-height: 1.5; background: #e1e0d9;
+                   padding: 6px 8px; border-radius: 6px; margin: 2px 0 5px;
+                   overflow-x: auto; white-space: pre; }
+  #mathbox p { margin: 3px 0; font-size: 11.5px; }
+  #mathbox .srow { display: flex; justify-content: space-between; gap: 8px;
+                   font-size: 11.5px; padding: 1px 0;
+                   font-variant-numeric: tabular-nums; }
+  #mathbox .srow span:first-child { color: #52514e; }
+  #mathbox .flip { color: #2a78d6; }
   #equipment { max-width: 19rem; }
   #equipment h2 { margin: 0 0 7px; font-size: 11px; letter-spacing: .06em;
                   text-transform: uppercase; color: #52514e; }
@@ -125,8 +160,30 @@
   #legend h2, #controls h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: .05em;
                text-transform: uppercase; color: #52514e; font-weight: 600; }
 
-  #controls { top: 14px; right: 14px; width: 270px; overflow-y: auto;
-              max-height: calc(100% - 28px); }
+  /* The right-hand column. With only the cube controls in it this is
+     exactly where they always sat; with a model panel too, the two stack
+     and the column scrolls. Overlaying them instead - which is what a
+     second absolutely-positioned panel does - buried the model chooser
+     completely, so a page with a model on it could not be leafed
+     through. */
+  /* Every panel folds. A map that needs seven controls, an equipment key
+     and a model panel does not have room for all of them open at once,
+     and a reader who cannot put one away is reading the map through a
+     letterbox. */
+  .plat-panel > h2.fold { cursor: pointer; user-select: none; display: flex;
+                          align-items: center; gap: 6px; }
+  .plat-panel > h2.fold::before { content: 'be'; font-size: 9px; width: 8px;
+                                  transition: transform .12s; }
+  .plat-panel.collapsed > h2.fold::before { transform: rotate(-90deg); }
+  .plat-panel.collapsed > *:not(h2) { display: none; }
+  .plat-panel > h2.fold .count { margin-left: auto; font-weight: normal;
+                                 font-size: 10px; opacity: .8; }
+  #right-stack { position: absolute; top: 14px; right: 14px; z-index: 2;
+                 display: flex; flex-direction: column; gap: 10px;
+                 max-height: calc(100% - 28px); overflow-y: auto; }
+  #right-stack .plat-panel { position: relative; inset: auto; flex: 0 0 auto;
+                             max-height: none; }
+  #controls { width: 270px; }
   #controls .grp { margin: 0 0 11px; }
   #controls .grp:last-child { margin-bottom: 0; }
   #controls label { display: block; font-size: 11px; letter-spacing: .05em;
@@ -249,9 +306,10 @@
 <span id="coords">&nbsp;</span></div>
 <div id="left-stack">
 
-<div class="plat-panel" id="legend"><h2>Elevation</h2><div class="row"><span class="sw" style="background:#cde2fb"></span><span class="lbl">84.9 m</span></div><div class="row"><span class="sw" style="background:#609fea"></span><span class="lbl">1.02e+03 m</span></div><div class="row"><span class="sw" style="background:#2871ca"></span><span class="lbl">1.95e+03 m</span></div><div class="row"><span class="sw" style="background:#19529a"></span><span class="lbl">2.88e+03 m</span></div><div class="row"><span class="sw" style="background:#0d366b"></span><span class="lbl">3.81e+03 m</span></div></div></div>
-<div class="plat-panel" id="controls"><h2>map</h2><div class="grp"><label for="ramp">color</label><select id="ramp"><option value="sequential">sequential</option><option value="viridis">viridis</option><option value="heat">heat</option><option value="diverging">diverging</option></select></div><div class="grp"><label for="basemap">basemap</label><select id="basemap"><option value="muted">muted</option><option value="detailed">detailed</option><option value="none">none</option></select></div></div>
 
+<div class="plat-panel" id="legend"><h2>Elevation</h2><div class="row"><span class="sw" style="background:#cde2fb"></span><span class="lbl">84.9 m</span></div><div class="row"><span class="sw" style="background:#609fea"></span><span class="lbl">1.02e+03 m</span></div><div class="row"><span class="sw" style="background:#2871ca"></span><span class="lbl">1.95e+03 m</span></div><div class="row"><span class="sw" style="background:#19529a"></span><span class="lbl">2.88e+03 m</span></div><div class="row"><span class="sw" style="background:#0d366b"></span><span class="lbl">3.81e+03 m</span></div></div></div>
+<div id="right-stack"><div class="plat-panel" id="controls"><h2>map</h2><div class="grp"><label for="ramp">color</label><select id="ramp"><option value="sequential">sequential</option><option value="viridis">viridis</option><option value="heat">heat</option><option value="diverging">diverging</option></select></div><div class="grp"><label for="basemap">basemap</label><select id="basemap"><option value="muted">muted</option><option value="detailed">detailed</option><option value="none">none</option></select></div></div>
+</div>
 <script>
 // The caller's model, in its own tag and ahead of the viewer's. Ahead,
 // because the viewer only shows the run button if platCompute is already
@@ -625,6 +683,21 @@ function renderSelection(r) {
     (r.sub ? `<p class="sub">${r.sub}</p>` : '') + groups;
 }
 
+// A model that only returns a headline is asking to be believed. The
+// report is where it shows the distribution behind the headline.
+function renderReport(res) {
+  const el = document.getElementById('compute-report');
+  if (!el) return;
+  if (!res || !res.report || !res.report.length) { el.innerHTML = ''; return; }
+  el.innerHTML = res.report.map(g => {
+    const rows = (g.rows || []).map(([k, v, note]) =>
+      `<div class="srow"><span>${k}</span><span>${v}</span></div>` +
+      (note ? `<p class="gnote">${note}</p>` : '')).join('');
+    return (g.title ? `<h3>${g.title}</h3>` : '') +
+      (g.note ? `<p class="gnote lead">${g.note}</p>` : '') + rows;
+  }).join('');
+}
+
 function renderComputeOut(res, ms) {
   const out = document.getElementById('compute-out');
   if (!out) return;
@@ -637,6 +710,30 @@ function renderComputeOut(res, ms) {
       `<span>${b.label}</span></div>`;
   }).join('');
   out.innerHTML = rows + keys;
+}
+
+// Panels fold by clicking their heading. Which ones start folded is a
+// judgement about what a reader needs first, not a preference worth
+// persisting - a map that remembers a collapsed control from last week
+// opens looking broken.
+function wireFolds() {
+  document.querySelectorAll('.plat-panel').forEach(panel => {
+    const h = panel.querySelector(':scope > h2');
+    if (!h || h.classList.contains('fold')) return;
+    h.classList.add('fold');
+    h.setAttribute('role', 'button');
+    h.setAttribute('tabindex', '0');
+    const set = (open) => {
+      panel.classList.toggle('collapsed', !open);
+      h.setAttribute('aria-expanded', String(open));
+    };
+    const toggle = () => set(panel.classList.contains('collapsed'));
+    h.addEventListener('click', toggle);
+    h.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); }
+    });
+    set(panel.dataset.fold !== 'closed');
+  });
 }
 
 function toggleBadge(key) {
@@ -662,7 +759,13 @@ function syncEquipment() {
     const k = b.dataset.badge;
     b.setAttribute('aria-pressed', String(S.badges.has(k)));
     const slot = b.querySelector(`[data-count="${k}"]`);
-    if (slot) slot.textContent = (tally[k] || 0).toLocaleString();
+    if (slot) {
+      // Once a model has run, the count a reader wants is not how many
+      // assets hold this equipment but how much is riding on them.
+      const extra = COMPUTE.badgeRows && COMPUTE.badgeRows[k];
+      slot.textContent = extra || (tally[k] || 0).toLocaleString();
+      slot.title = extra ? `${(tally[k] || 0).toLocaleString()} assets` : '';
+    }
     b.disabled = !tally[k];
     b.style.opacity = tally[k] ? '' : '.45';
   });
@@ -731,11 +834,21 @@ function structureRows(rec, range) {
   for (let i = 0; i < kit.length; i++) {
     if ((kit[i] || []).length && !code.has(i)) code.set(i, 0);
   }
+  // Same rule for anything a model has flagged. An asset does not stop
+  // being the one at risk because today's hazard happens to sit under
+  // the floor - that is exactly the day somebody needs to find it.
+  if (COMPUTE.points) {
+    for (const i of COMPUTE.points) if (!code.has(i)) code.set(i, 0);
+  }
   const rows = [];
   for (const [i, c] of code) {
     const keys = kit[i] || [];
+    // Two ways a structure can be picked out: by the equipment key, and
+    // by the model having flagged it. Both mean "look here", so they
+    // share the emphasis rather than competing for it.
+    const flagged = COMPUTE.points && COMPUTE.points.has(i);
     const picked = S.badges.size === 0
-      ? 'base'
+      ? (COMPUTE.points ? (flagged ? 'on' : 'dim') : 'base')
       : keys.some(k => S.badges.has(k)) ? 'on' : 'dim';
     rows.push({i, code: c, key: net.pointSymbols[i], picked});
   }
@@ -1767,6 +1880,12 @@ function syncTime() {
   }
 }
 
+function syncMath() {
+  const el = document.getElementById('math-body');
+  if (!el) return;
+  el.innerHTML = cube().math || '<p class="hint">No derivation shipped for this model.</p>';
+}
+
 function syncWhat() {
   const el = document.getElementById('model-what');
   if (el) el.textContent = cube().description || '';
@@ -1849,7 +1968,8 @@ function syncLegend() {
 }
 
 function syncAll() {
-  syncWhat(); syncLevel(); syncStackButtons(); syncTime(); syncThreshold(); syncLegend();
+  syncWhat(); syncMath(); syncLevel(); syncStackButtons();
+  syncTime(); syncThreshold(); syncLegend();
   renderTimeline(); renderCumulative(); syncEquipment(); renderReadout(); draw();
   writeHash();
 }
@@ -1997,6 +2117,20 @@ function resetView() {
     document.querySelectorAll('#compute [data-param]').forEach(el => {
       el.addEventListener('input', () => { readParams(); markStale(); });
     });
+    document.querySelectorAll('#compute [data-choice]').forEach(b => {
+      b.addEventListener('click', () => {
+        const key = b.dataset.choice;
+        document.querySelectorAll(`#compute [data-choice="${key}"]`).forEach(o =>
+          o.setAttribute('aria-pressed', String(o === b)));
+        const hidden = document.querySelector(`#compute input[data-param="${key}"]`);
+        if (hidden) hidden.value = b.dataset.value;
+        readParams();
+        markStale();
+        // A discrete choice is a different question, not a nudge to the
+        // same one, so it re-runs rather than waiting to be told again.
+        run();
+      });
+    });
     const run = () => {
       const st = document.getElementById('compute-state');
       runBtn.disabled = true;
@@ -2023,15 +2157,29 @@ function resetView() {
           rings: dissolve(b.cells),
         }));
         COMPUTE.assets = res.assets || null;
+        COMPUTE.points = (res.assets && res.assets.points)
+          ? new Set(res.assets.points) : null;
+        COMPUTE.badgeRows = (res.assets && res.assets.badgeRows) || null;
         COMPUTE.stale = false;
         COMPUTE.stamp = (COMPUTE.stamp || 0) + 1;
         renderComputeOut(res, ms);
+        renderReport(res);
+        syncEquipment();
         if (st) st.textContent = `${ms} ms`;
         runBtn.disabled = false;
         draw();
       }, 16);
     };
     runBtn.addEventListener('click', run);
+    const paramsBox = document.querySelector('#compute .params');
+    const paramsHead = document.getElementById('compute-params-head');
+    if (paramsBox && paramsHead) {
+      paramsHead.addEventListener('click', () => {
+        const open = paramsBox.style.display === 'none';
+        paramsBox.style.display = open ? '' : 'none';
+        paramsHead.setAttribute('aria-expanded', String(open));
+      });
+    }
     readParams();
     if (SPEC.computeAuto) run();
   }
@@ -2161,6 +2309,7 @@ function resetView() {
   }
   syncAll();
   renderScale(VIEW);
+  wireFolds();
 })();
 </script>
 </body>
