@@ -201,59 +201,45 @@ function platCompute(ctx, params) {
 
   // --- a simulated year is a draw of weather, not a draw of noise
   //
-  // The first version fixed every section's annual rate from the thirteen
-  // observed days and then drew Poisson events against it, with a
-  // separate random stream per peril. Year 7 for ice and year 7 for wind
-  // therefore shared nothing but an index, and the copulas came out
-  // uniform because the simulation had manufactured the independence it
-  // was being asked to measure - the tail dependence measured 0.10,
-  // which is exactly what independence gives at a decile.
+  // Two earlier versions of this were wrong in opposite directions and
+  // both are worth stating, because the failures are the argument for
+  // the current shape.
   //
-  // A year now draws its own weather, shared by every peril: blocks of
-  // consecutive days resampled from the window. Blocks rather than
-  // single days because storms last days, so the thirteen are not
-  // thirteen independent draws. A day that is bad for wet snow and bad
-  // for galloping now lands in the same years for both, which is where
-  // dependence between perils actually comes from.
-  // Two sources of year-to-year variation, because they answer
-  // different questions and only one of them is measurable here.
+  // The first fixed every section's rate from the thirteen observed days
+  // and drew Poisson events per peril from separate streams. Year seven
+  // for ice and year seven for wind shared nothing but an index, the
+  // copulas came out uniform, and tail dependence measured 0.10 - which
+  // is exactly what independence gives.
   //
-  // The day blocks say *which days co-occur*. That is read straight off
-  // the window and it is what gives the dependence between perils its
-  // signs - wind on 25 November competes for days with the wet spell on
-  // 1 December. On its own it is almost no variation at all: 365 days
-  // drawn from thirteen gives an annual rate with a cv of 0.048, because
-  // the draw averages the fortnight's spread away. That is the sampling
-  // error of one window, not inter-annual weather.
+  // The second kept a day resample but added a gamma multiplier shared
+  // by every peril. That produced dependence of 0.19 to 0.35 and it was
+  // entirely an artifact: running the gamma alone, with the day pattern
+  // switched off, reproduces the same numbers to two decimals. The
+  // multiplier has no structure, so it cannot say anything about which
+  // perils co-occur; the ordering it produced was just the ranking of
+  // the perils by frequency, because a frequent peril carries less
+  // Poisson noise and so inherits more of a shared shock.
   //
-  // The gamma factor supplies the magnitude. Some winters bring three
-  // icing events and some bring none, and thirteen days cannot measure
-  // that, so it is a parameter on the panel rather than a constant in
-  // the code. Mean one, so it moves the spread and the dependence and
-  // never the expected loss.
+  // What is left is the thing the data can actually support. A winter is
+  // a handful of weather episodes, not 122 independent three-day draws,
+  // and the number of them is the parameter. Draw that many three-day
+  // blocks from the window, scale so the expected annual rate is
+  // unchanged, and the dependence that comes out is whatever the
+  // observed days imply - including its signs, which a global multiplier
+  // can never produce.
   const BLOCK = 3, DAYS = 365;
   const nSims = Math.round(params.sims);
+  const episodes = Math.max(2, Math.round(params.episodes === undefined
+    ? 10 : params.episodes));
+  const scale = DAYS / (BLOCK * episodes);
   const wRand = rng(4242);
-  const mixCv = params.mix_cv === undefined ? 0.45 : params.mix_cv;
-  const shape = mixCv > 0 ? 1 / (mixCv * mixCv) : 0;
   const dayW = new Float32Array(nSims * T);
   for (let sI = 0; sI < nSims; sI++) {
-    let placed = 0;
-    while (placed < DAYS) {
+    for (let e = 0; e < episodes; e++) {
       const start = Math.min(T - 1, (wRand() * T) | 0);
-      for (let b = 0; b < BLOCK && placed < DAYS; b++, placed++) {
-        dayW[sI * T + (start + b) % T] += 1;
+      for (let b = 0; b < BLOCK; b++) {
+        dayW[sI * T + (start + b) % T] += scale;
       }
-    }
-    if (shape > 0) {
-      // Gamma(k, 1/k) by the sum of k exponentials when k is an integer,
-      // and by a Wilson-Hilferty normal otherwise. Close enough for a
-      // mean-one mixer whose cv is itself a judgement.
-      const z = Math.sqrt(-2 * Math.log(wRand() || 1e-12))
-        * Math.cos(2 * Math.PI * wRand());
-      const g = Math.max(0.02, Math.pow(1 + z / Math.sqrt(9 * shape)
-        - 1 / (9 * shape), 3));
-      for (let t = 0; t < T; t++) dayW[sI * T + t] *= g;
     }
   }
 

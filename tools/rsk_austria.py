@@ -132,68 +132,61 @@ cannot make for you. A flashover from a galloping conductor is a spot question. 
 tower under accumulated ice is a cumulative one. The map lets you ask both and see how far
 apart the answers are, rather than shipping one of them and calling it the risk.</p>
 
-<h3>A simulated year has to be a draw of weather, not a draw of noise</h3>
+<h3>A simulated year has to be a draw of weather, and the weather has to have shape</h3>
 
-<p>The first version fixed each section's annual fault rate from the thirteen observed days
-and then drew Poisson events against it, giving every peril its own random stream. The
-arithmetic was right and the result was worthless for anything about dependence: year seven
-for ice and year seven for wind shared nothing but an index. The copulas came out uniform
-and the measured tail dependence was <b>0.10 at a decile</b> — which is exactly what
-independence gives. <b>The simulation had manufactured the independence it was being asked
-to measure.</b></p>
+<p>This took three attempts and the two failures are the argument for the third, so both are
+on the page.</p>
 
-<p>Two things vary between years, and only one of them is measurable from a fortnight.</p>
+<p><b>First attempt.</b> Every section's annual fault rate was fixed from the thirteen
+observed days and each peril drew Poisson events from its own random stream. Year seven for
+ice and year seven for wind shared nothing but an index. The copulas came out uniform and
+the measured tail dependence was <b>0.10 at a decile</b> — which is exactly what
+independence gives. The simulation had manufactured the independence it was being asked to
+measure.</p>
 
-<p><b>Which days co-occur</b> is read straight off the window: a year is built from
-three-day blocks resampled from the thirteen, shared by every peril, so a day that is bad
-for wet snow and bad for galloping lands in the same years for both. Blocks rather than
-single days because storms last days. On its own this is almost no variation at all —
-drawing 365 days from thirteen gives an annual rate with a coefficient of variation of
-<b>0.048</b>, because the draw averages the fortnight's spread away. That number is the
-sampling error of one window, not inter-annual weather, and assuming otherwise would be
-assuming every future winter is a reshuffle of this one.</p>
+<p><b>Second attempt.</b> A day resample, plus a mean-one gamma multiplier shared by every
+peril. Dependence appeared — Kendall's τ from 0.19 to 0.35 — and it was entirely an
+artifact. Running the gamma <em>alone</em>, with the day pattern switched off, reproduces
+the same numbers to two decimals:</p>
 
-<p><b>How much winters differ</b> is not measurable here at all. Some bring three icing
-events and some bring none, and thirteen days cannot see that. So it is a mixing
-distribution: the frequency is multiplied by a mean-one gamma factor shared by every asset
-and every peril, which makes the count negative binomial with
-<span class="eq">Var[N] = λ + c²λ²</span>. Mean one matters — it moves the spread and the
-dependence and never the expected loss, which is what makes the dispersion safe to turn up.
-It is a slider on the map rather than a constant in the code, set at 0.45, and it is the
-first number to replace with an owner's own outage history.</p>
+<table><thead><tr><th>regime</th><th>wind·ice</th><th>wind·snow</th><th>ice·gall</th>
+<th>snow·gall</th></tr></thead><tbody>
+<tr><td>days + gamma</td><td>+0.19</td><td>+0.19</td><td>+0.31</td><td>+0.35</td></tr>
+<tr><td><b>gamma alone, no days</b></td><td>+0.18</td><td>+0.21</td><td>+0.32</td>
+<td>+0.35</td></tr>
+<tr><td>days alone</td><td>−0.02</td><td>+0.01</td><td>+0.02</td><td>−0.01</td></tr>
+</tbody></table>
 
-<p>That now lives in <b>rsk's own loss pipeline</b> rather than in a page that calls it. The
-shock is drawn once per run, before the hazard loop, from its own random stream — once,
-because a bad year has to be bad for every peril simultaneously, and drawing it per hazard
-would make the perils independent again. It defaults to off, because turning it on changes
-every tail number a caller has already published, and a library should not make that choice
-for them. The default being off does not make it optional: a study that leaves it at zero is
-assuming no two assets ever have a bad year together.</p>
+<p>The weather contributed nothing. A structureless multiplier cannot say which perils
+co-occur, and the ordering it produced was not physics but the ranking of the perils by
+frequency: a frequent peril carries proportionally less Poisson noise, so it inherits more
+of any shared shock. Every number in those copulas was an assumption wearing the clothes of
+a result.</p>
 
-<p><b>What it does to this book.</b> The mean is untouched, as it must be. The tail is not:
-the 1-in-250 year goes from $187M to <b>"""
-    + m(F["rp250_usd"])
-    + r"""</b> and the allocated capital from $365M to <b>"""
-    + m(F["capital_total_usd"])
-    + r"""</b>. Concentration falls a little — the top tenth of sections carried 81% before
-and <b>"""
-    + f"{F['top10pct_share']:.0%}"
-    + r"""</b> now — because a shock that lifts every section at once is, by
-construction, less concentrated than one section's own bad luck.</p>
+<p><b>What the data can actually support.</b> A winter is a handful of weather episodes, not
+122 independent three-day draws, and the count of them is the parameter — physical, and on
+the panel. Draw that many three-day blocks from the window, scale so the expected annual
+rate is unchanged, and the dependence is whatever the observed days imply.</p>
 
-<p><b>The dependence that appears has the structure the physics demands.</b> Kendall's τ runs
-from <b>0.09 to 0.20</b> across the six pairs, and the ordering is the day pattern showing
-through the common shock: wet snow against galloping is strongest at <b>0.20</b>, the whole
-snow family sits above the wind pairs, and wind against ice is weakest at <b>0.09</b> — the
-westerly was 25 November and the mild wet spell was 1 December, so those two compete for
-days inside a year even while a bad winter lifts them both.</p>
+<p>At ten episodes it implies this: <b>wind runs negative against the entire icing
+family</b> — −0.104 against ice, −0.064 against wet snow, −0.057 against galloping — because
+the westerly was 25 November and the mild wet spell was 1 December, and a year built from a
+few episodes cannot have many of both. Within the icing family the sign flips positive
+(ice against galloping, +0.023) which is the causal chain the models carry, galloping
+needing an ice deposit to be unstable on.</p>
 
-<p>And the two engines now agree where they could not before. The browser's 1-in-250 reads
-<b>$226M</b> against the library's """
-    + m(F["rp250_usd"])
-    + r""" — within two per cent, where the
-gap used to be sixteen. Both are running the same model now; only the sample size and the
-mixer's implementation differ.</p>
+<p>The magnitudes are small and only the wind pairs are larger than the sampling error of
+two thousand simulated years. <b>That is the honest reading</b>, and it is a different claim
+from the one the gamma made: these perils are close to independent, with a measurable
+tendency for wind years and icing years to be <em>different</em> years. For capital that is
+good news — it is why the portfolio sits in its diversified regime — and it is the opposite
+of what a structureless common shock would have told anybody.</p>
+
+<p class="muted">The offline run still uses the library's gamma mixing, tuned to produce the
+same dispersion the episode model does. That is a legitimate use of it — it is a frequency
+dispersion device and the offline run reports one composite distribution, not a set of
+copulas — but it cannot represent which perils co-occur, which is why every dependence
+number on this page comes from the browser model instead.</p>
 
 <p><b>Where they still differ is the sample.</b> The browser reproduces the offline
 calibration to two decimal places — median <b>3.70</b> against """

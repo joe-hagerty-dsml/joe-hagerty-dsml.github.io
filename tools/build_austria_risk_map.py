@@ -136,19 +136,19 @@ def build(mode: str = "light"):
                 ),
             ),
             plat.Param(
-                "mix_cv",
-                "year-to-year weather variation",
-                0.45,
-                0.0,
-                1.0,
-                0.05,
+                "episodes",
+                "storm episodes a winter",
+                10,
+                3,
+                40,
+                1,
                 hint=(
-                    "Spread of a shared frequency multiplier: some winters bring "
-                    "three icing events and some bring none. Thirteen days cannot "
-                    "measure that - the day resampling on its own gives only "
-                    "0.048 - so it is a judgement, and it is what sets how "
-                    "strongly the perils fail together. Mean one, so it never "
-                    "moves the expected loss."
+                    "A winter is a handful of weather episodes, not 122 "
+                    "independent draws. Fewer episodes means a year leans on "
+                    "fewer of the observed days, which is both more dispersion "
+                    "and more dependence - and the dependence keeps its signs, "
+                    "because it comes from which days actually co-occurred. "
+                    "The mean is unchanged at any setting."
                 ),
             ),
             plat.Param(
