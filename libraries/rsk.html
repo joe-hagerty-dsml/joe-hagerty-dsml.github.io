@@ -98,8 +98,8 @@ act on.</p>
 
 <p>The honest headline, before any of the detail: on this network and this calibration the
 chain returns an average annual loss of <b>$66M</b>, a 1-in-250-year loss of
-<b>$187M</b>, and <b>$365M</b> of allocated
-capital - of which <b>81% sits on a tenth of the sections</b>. That last
+<b>$230M</b>, and <b>$388M</b> of allocated
+capital - of which <b>75% sits on a tenth of the sections</b>. That last
 number is the product. Everything before it is machinery.</p>
 
 </section>
@@ -164,53 +164,65 @@ apart the answers are, rather than shipping one of them and calling it the risk.
 
 <h3>A simulated year has to be a draw of weather, not a draw of noise</h3>
 
-<p>The first version of the browser engine fixed each section's annual fault rate from the
-thirteen observed days and then drew Poisson events against it, giving every peril its own
-random stream. The arithmetic was right and the result was worthless for anything about
-dependence: year seven for ice and year seven for wind shared nothing but an index. The
-copulas came out uniform, and the measured tail dependence was <b>0.10 at a decile</b> -
-which is exactly what independence gives. <b>The simulation had manufactured the
-independence it was being asked to measure.</b></p>
+<p>The first version fixed each section's annual fault rate from the thirteen observed days
+and then drew Poisson events against it, giving every peril its own random stream. The
+arithmetic was right and the result was worthless for anything about dependence: year seven
+for ice and year seven for wind shared nothing but an index. The copulas came out uniform
+and the measured tail dependence was <b>0.10 at a decile</b> — which is exactly what
+independence gives. <b>The simulation had manufactured the independence it was being asked
+to measure.</b></p>
 
-<p>A year now draws its own weather, shared by every peril: blocks of three consecutive days
-resampled from the window. Blocks rather than single days because storms last days, so
-thirteen observed days are not thirteen independent draws. A day that is bad for wet snow
-and bad for galloping now lands in the same simulated years for both, which is where
-dependence between perils actually comes from. The Poisson noise stays independent, which is
-correct - given the weather, whether one particular section fails is its own business - so
-all the dependence enters through the shared rate.</p>
+<p>Two things vary between years, and only one of them is measurable from a fortnight.</p>
 
-<p>The mean is untouched by this, as it must be: the expected day-weight is unchanged, so
-expected loss is unchanged. What moves is the tail. <b>TVaR 99 rises from $159M to $166M</b>
-and the 1-in-250 from $157M to $162M, because a year is now allowed to be bad for several
-reasons at once.</p>
+<p><b>Which days co-occur</b> is read straight off the window: a year is built from
+three-day blocks resampled from the thirteen, shared by every peril, so a day that is bad
+for wet snow and bad for galloping lands in the same years for both. Blocks rather than
+single days because storms last days. On its own this is almost no variation at all —
+drawing 365 days from thirteen gives an annual rate with a coefficient of variation of
+<b>0.048</b>, because the draw averages the fortnight's spread away. That number is the
+sampling error of one window, not inter-annual weather, and assuming otherwise would be
+assuming every future winter is a reshuffle of this one.</p>
 
-<p><b>The dependence that appears is weak, and its signs are the physics.</b> Wind runs
-<em>negative</em> against the whole snow family (−0.01 to −0.05): the westerly was
-25 November and the mild wet spell was 1 December, so they compete for days within a year.
-Within the snow family it is positive - ice against wet snow, +0.04. And the three-way
-corner, all three perils in their worst decile in the same year, holds <b>0.3% of years
-against the 0.1% independence would give</b>, which is the part that matters for capital.</p>
+<p><b>How much winters differ</b> is not measurable here at all. Some bring three icing
+events and some bring none, and thirteen days cannot see that. So it is a mixing
+distribution: the frequency is multiplied by a mean-one gamma factor shared by every asset
+and every peril, which makes the count negative binomial with
+<span class="eq">Var[N] = λ + c²λ²</span>. Mean one matters — it moves the spread and the
+dependence and never the expected loss, which is what makes the dispersion safe to turn up.
+It is a slider on the map rather than a constant in the code, set at 0.45, and it is the
+first number to replace with an owner's own outage history.</p>
 
-<p>Weak is the honest answer rather than a disappointing one. With roughly sixteen faults a
-year spread over 574 sections, Poisson noise is comparable in size to the weather signal and
-dilutes the rank correlation by about half. The tail corner survives it, because the corner
-is where the weather signal concentrates.</p>
+<p>That now lives in <b>rsk's own loss pipeline</b> rather than in a page that calls it. The
+shock is drawn once per run, before the hazard loop, from its own random stream — once,
+because a bad year has to be bad for every peril simultaneously, and drawing it per hazard
+would make the perils independent again. It defaults to off, because turning it on changes
+every tail number a caller has already published, and a library should not make that choice
+for them. The default being off does not make it optional: a study that leaves it at zero is
+assuming no two assets ever have a bad year together.</p>
 
-<p class="muted"><b>What is still wrong:</b> the offline Python run above has the flaw the
-browser engine just shed - its loss simulation draws from a fixed rate with no year-to-year
-weather variability - so its tail is understated for the same reason. The proper fix is a
-mixing distribution inside rsk's own loss pipeline rather than in a page that calls it,
-which is why it is named here rather than quietly patched.</p>
+<p><b>What it does to this book.</b> The mean is untouched, as it must be. The tail is not:
+the 1-in-250 year goes from $187M to <b>$230M</b> and the allocated capital from $365M to <b>$388M</b>. Concentration falls a little — the top tenth of sections carried 81% before
+and <b>75%</b> now — because a shock that lifts every section at once is, by
+construction, less concentrated than one section's own bad luck.</p>
 
-<p><b>It agrees with the Python, and says where it does not.</b> The browser engine
-reproduces the offline calibration to two decimal places - median <b>3.70</b> against
-3.74 - and the average annual loss to under a per cent: <b>$66.0M</b> against
-$66M. The tail is the honest difference. At the 2,000 simulated years a browser can
-spare it reports a 1-in-250 of about <b>$162M</b> against the offline run's $187M, because the tail is estimated from the handful of years that landed in it. The
-simulated-years slider is on the panel rather than hidden for exactly that reason: drag it
-up and watch the tail estimate climb toward the offline number while the mean does not
-move.</p>
+<p><b>The dependence that appears has the structure the physics demands.</b> Kendall's τ runs
+from <b>0.09 to 0.20</b> across the six pairs, and the ordering is the day pattern showing
+through the common shock: wet snow against galloping is strongest at <b>0.20</b>, the whole
+snow family sits above the wind pairs, and wind against ice is weakest at <b>0.09</b> — the
+westerly was 25 November and the mild wet spell was 1 December, so those two compete for
+days inside a year even while a bad winter lifts them both.</p>
+
+<p>And the two engines now agree where they could not before. The browser's 1-in-250 reads
+<b>$226M</b> against the library's $230M — within two per cent, where the
+gap used to be sixteen. Both are running the same model now; only the sample size and the
+mixer's implementation differ.</p>
+
+<p><b>Where they still differ is the sample.</b> The browser reproduces the offline
+calibration to two decimal places — median <b>3.70</b> against 3.74 — and the mean
+annual loss to three per cent. The tail is where a browser's two thousand simulated years
+show: the 99.5th percentile is estimated from the handful that landed beyond it, which is
+why the simulated-years slider is on the panel rather than hidden. Drag it up and watch the
+tail estimate steady while the mean does not move.</p>
 
 </section>
 
@@ -298,7 +310,7 @@ the ranking between sections is not sensitive to it.</p>
 
 <p><b>The result.</b> Twenty thousand simulated years. Average annual loss <b>$66M</b>, which against 16 faults a year is about $4M an event - the right order for a
 multi-hundred-MW circuit out for a day at this price. The tail is where the money is: the
-99th percentile year is <b>$163M</b> and the 1-in-250 year is <b>$187M</b>, roughly three times the mean.</p>
+99th percentile year is <b>$203M</b> and the 1-in-250 year is <b>$230M</b>, roughly three times the mean.</p>
 <figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/austria-exceedance-dark.svg">
@@ -323,8 +335,8 @@ can hand an asset a negative contribution.</p>
 
 <p><b>On this network.</b> Economic capital at 99% TVaR, against an average annual loss of
 $66M, carries the portfolio to a solvency position at the Solvency-II 1-in-200 level,
-with a 1-in-250 stress loss of <b>$187M</b> and a cost of capital of 8% a year on whatever is held. The gap between the
-mean year and the stress year - a factor of about 2.8 - is the entire reason a transmission owner carries reserves rather than paying
+with a 1-in-250 stress loss of <b>$230M</b> and a cost of capital of 8% a year on whatever is held. The gap between the
+mean year and the stress year - a factor of about 3.5 - is the entire reason a transmission owner carries reserves rather than paying
 losses out of revenue.</p>
 
 </section>
@@ -343,8 +355,8 @@ than a plausible one is that Euler contributions <b>sum exactly</b> to the portf
 Euler's theorem then applies to it. A section that is individually risky but only ever
 suffers on days the rest of the network is fine gets a small allocation, correctly.</p>
 
-<p><b>The answer.</b> <b>$365M</b> across 574 sections, and it is severely concentrated: the top tenth carry
-<b>81%</b> and the top quarter carry <b>94%</b>.</p>
+<p><b>The answer.</b> <b>$388M</b> across 574 sections, and it is severely concentrated: the top tenth carry
+<b>75%</b> and the top quarter carry <b>91%</b>.</p>
 <figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/rsk/austria-allocation-dark.svg">
@@ -352,14 +364,14 @@ suffers on days the rest of the network is fine gets a small allocation, correct
   </picture>
   <figcaption>Left: concentration. A tenth of the sections carry four fifths of the capital. Right: allocated capital against section length - related, but length alone does not determine it, which is the point of running the chain.</figcaption>
 </figure>
-<p><b>What is at the top, and why.</b> The largest single allocation is <b>LN-0254</b>, 25 km of 380 kV, at <b>$21M</b>. Behind it sit the eastern 380 kV corridors - Bisamberg–Sarasdorf,
+<p><b>What is at the top, and why.</b> The largest single allocation is <b>LN-0254</b>, 25 km of 380 kV, at <b>$16M</b>. Behind it sit the eastern 380 kV corridors - Bisamberg–Sarasdorf,
 Wien-Südost–Südburgenland - and the Bürs–Westtirol crossing in the west.</p>
 
 <p>The eastern concentration is not an accident of the simulation, and it is the hazard
 page's finding arriving in the money. Those corridors sit in the <b>Danube basin and the
 Burgenland lowlands at 150–400 m</b>, which is exactly where
 <a href='../maps/austria-hazard-cube-light.html#4,2,network,blue,8,build,250,flat,0'>galloping</a> and
-<a href='../maps/austria-hazard-cube-light.html#5,2,network,blue,7,build,250,flat,0'>wet snow</a> concentrate - and galloping alone carries <b>$148M</b> of the total, more than wind and ice combined. They are also the longest,
+<a href='../maps/austria-hazard-cube-light.html#5,2,network,blue,7,build,250,flat,0'>wet snow</a> concentrate - and galloping alone carries <b>$161M</b> of the total, more than wind and ice combined. They are also the longest,
 highest-capacity circuits on the system, so when the physics and the exposure point at the
 same asset the allocation compounds.</p>
 
@@ -414,7 +426,7 @@ before the <em>magnitude</em> is.</p>
 
 <p><b>The fault rate is one number and it carries everything.</b> Every euro on this page is
 proportional to the assumed 0.5 faults per 100 km per year. The published range is 0.3 to
-1.0, so the honest statement of the capital figure is not $365M but something closer to $219M to $731M, with the ranking unchanged throughout. A real deployment replaces this with the
+1.0, so the honest statement of the capital figure is not $388M but something closer to $233M to $776M, with the ranking unchanged throughout. A real deployment replaces this with the
 owner's own outage history, which they have and I do not.</p>
 
 <p><b>The hazards are treated as independent.</b> The joint calibration fixes the
@@ -439,7 +451,7 @@ be inventing the part that matters.</p>
 <h3>Where this goes next</h3>
 
 <p>The chain ends with an asset list and a number against each. What it does not have is any
-observation of the assets themselves - whether the structure carrying $21M of allocated capital is in the condition the model assumes. Allocation says where
+observation of the assets themselves - whether the structure carrying $16M of allocated capital is in the condition the model assumes. Allocation says where
 the exposure is; it says nothing about which of those assets is already degrading.</p>
 
 <p>That is <b><a href="pack.html">pack</a></b>, which takes asset condition and monitoring

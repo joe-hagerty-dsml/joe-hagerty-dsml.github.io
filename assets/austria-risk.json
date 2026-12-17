@@ -2,56 +2,56 @@
  "target_faults_per_year": 16.289715594366406,
  "median": 3.740032918340654,
  "shipped_median": 0.6,
- "aal_usd": 66443772.72654812,
- "var99_usd": 163009024.00387123,
- "tvar995_usd": 180774338.6248334,
- "rp250_usd": 187438892.59869206,
- "capital_total_usd": 365399629.2413804,
- "top10pct_share": 0.8131743924095123,
- "top25pct_share": 0.9392172004137163,
+ "aal_usd": 66353424.720663354,
+ "var99_usd": 202937129.458027,
+ "tvar995_usd": 220268580.74887457,
+ "rp250_usd": 229594016.22320127,
+ "capital_total_usd": 388138688.08435786,
+ "top10pct_share": 0.749842722533234,
+ "top25pct_share": 0.9144616927414715,
  "n_sections": 574,
  "km_total": 3257.943118873281,
  "by_hazard_capital": {
-  "wind": 69822194.11265448,
-  "ice": 62748391.99816401,
-  "snow": 84504633.60959037,
-  "galloping": 148324409.5209715
+  "wind": 70587327.21235754,
+  "ice": 64448074.529987685,
+  "snow": 91849005.36961101,
+  "galloping": 161254280.9724016
  },
  "top_sections": [
   {
    "id": "LN-0254",
-   "capital_usd": 21226945.2559805,
+   "capital_usd": 15610916.171073208,
    "kv": 380.0,
    "km": 25.4,
    "name": "443;444;435C;436B"
   },
   {
-   "id": "LN-0010",
-   "capital_usd": 16133908.568737734,
-   "kv": 380.0,
-   "km": 28.3,
-   "name": "Bisamberg - Sarasdorf;Bisamberg - Wien-S\u00fcdost;Sarasdorf - Neusiedl an der Zaya"
-  },
-  {
    "id": "LN-0080",
-   "capital_usd": 15389200.208487399,
+   "capital_usd": 15181297.073417198,
    "kv": 380.0,
    "km": 39.3,
    "name": "Wien S\u00fcdost - S\u00fcdburgenland"
   },
   {
-   "id": "LN-0195",
-   "capital_usd": 13656629.089768702,
+   "id": "LN-0283",
+   "capital_usd": 13412023.682123149,
    "kv": 380.0,
-   "km": 5.1,
-   "name": "Bisamberg - Sarasdorf;Bisamberg - Wien-S\u00fcdost"
+   "km": 35.3,
+   "name": "Salzburg - Pongau/Tauern (neu)"
   },
   {
    "id": "LN-0094",
-   "capital_usd": 13640701.151792439,
+   "capital_usd": 12191326.888471216,
    "kv": 380.0,
    "km": 19.7,
    "name": "B\u00fcrs - Westtirol;Pradella - Westtirol"
+  },
+  {
+   "id": "LN-0010",
+   "capital_usd": 12058981.585982807,
+   "kv": 380.0,
+   "km": 28.3,
+   "name": "Bisamberg - Sarasdorf;Bisamberg - Wien-S\u00fcdost;Sarasdorf - Neusiedl an der Zaya"
   }
  ],
  "price_usd_mwh": 90.0,

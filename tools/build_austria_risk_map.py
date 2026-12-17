@@ -136,6 +136,22 @@ def build(mode: str = "light"):
                 ),
             ),
             plat.Param(
+                "mix_cv",
+                "year-to-year weather variation",
+                0.45,
+                0.0,
+                1.0,
+                0.05,
+                hint=(
+                    "Spread of a shared frequency multiplier: some winters bring "
+                    "three icing events and some bring none. Thirteen days cannot "
+                    "measure that - the day resampling on its own gives only "
+                    "0.048 - so it is a judgement, and it is what sets how "
+                    "strongly the perils fail together. Mean one, so it never "
+                    "moves the expected loss."
+                ),
+            ),
+            plat.Param(
                 "fault_rate",
                 "fault rate",
                 0.5,

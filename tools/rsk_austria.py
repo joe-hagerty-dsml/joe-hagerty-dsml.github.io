@@ -134,59 +134,75 @@ apart the answers are, rather than shipping one of them and calling it the risk.
 
 <h3>A simulated year has to be a draw of weather, not a draw of noise</h3>
 
-<p>The first version of the browser engine fixed each section's annual fault rate from the
-thirteen observed days and then drew Poisson events against it, giving every peril its own
-random stream. The arithmetic was right and the result was worthless for anything about
-dependence: year seven for ice and year seven for wind shared nothing but an index. The
-copulas came out uniform, and the measured tail dependence was <b>0.10 at a decile</b> -
-which is exactly what independence gives. <b>The simulation had manufactured the
-independence it was being asked to measure.</b></p>
+<p>The first version fixed each section's annual fault rate from the thirteen observed days
+and then drew Poisson events against it, giving every peril its own random stream. The
+arithmetic was right and the result was worthless for anything about dependence: year seven
+for ice and year seven for wind shared nothing but an index. The copulas came out uniform
+and the measured tail dependence was <b>0.10 at a decile</b> — which is exactly what
+independence gives. <b>The simulation had manufactured the independence it was being asked
+to measure.</b></p>
 
-<p>A year now draws its own weather, shared by every peril: blocks of three consecutive days
-resampled from the window. Blocks rather than single days because storms last days, so
-thirteen observed days are not thirteen independent draws. A day that is bad for wet snow
-and bad for galloping now lands in the same simulated years for both, which is where
-dependence between perils actually comes from. The Poisson noise stays independent, which is
-correct - given the weather, whether one particular section fails is its own business - so
-all the dependence enters through the shared rate.</p>
+<p>Two things vary between years, and only one of them is measurable from a fortnight.</p>
 
-<p>The mean is untouched by this, as it must be: the expected day-weight is unchanged, so
-expected loss is unchanged. What moves is the tail. <b>TVaR 99 rises from $159M to $166M</b>
-and the 1-in-250 from $157M to $162M, because a year is now allowed to be bad for several
-reasons at once.</p>
+<p><b>Which days co-occur</b> is read straight off the window: a year is built from
+three-day blocks resampled from the thirteen, shared by every peril, so a day that is bad
+for wet snow and bad for galloping lands in the same years for both. Blocks rather than
+single days because storms last days. On its own this is almost no variation at all —
+drawing 365 days from thirteen gives an annual rate with a coefficient of variation of
+<b>0.048</b>, because the draw averages the fortnight's spread away. That number is the
+sampling error of one window, not inter-annual weather, and assuming otherwise would be
+assuming every future winter is a reshuffle of this one.</p>
 
-<p><b>The dependence that appears is weak, and its signs are the physics.</b> Wind runs
-<em>negative</em> against the whole snow family (−0.01 to −0.05): the westerly was
-25 November and the mild wet spell was 1 December, so they compete for days within a year.
-Within the snow family it is positive - ice against wet snow, +0.04. And the three-way
-corner, all three perils in their worst decile in the same year, holds <b>0.3% of years
-against the 0.1% independence would give</b>, which is the part that matters for capital.</p>
+<p><b>How much winters differ</b> is not measurable here at all. Some bring three icing
+events and some bring none, and thirteen days cannot see that. So it is a mixing
+distribution: the frequency is multiplied by a mean-one gamma factor shared by every asset
+and every peril, which makes the count negative binomial with
+<span class="eq">Var[N] = λ + c²λ²</span>. Mean one matters — it moves the spread and the
+dependence and never the expected loss, which is what makes the dispersion safe to turn up.
+It is a slider on the map rather than a constant in the code, set at 0.45, and it is the
+first number to replace with an owner's own outage history.</p>
 
-<p>Weak is the honest answer rather than a disappointing one. With roughly sixteen faults a
-year spread over 574 sections, Poisson noise is comparable in size to the weather signal and
-dilutes the rank correlation by about half. The tail corner survives it, because the corner
-is where the weather signal concentrates.</p>
+<p>That now lives in <b>rsk's own loss pipeline</b> rather than in a page that calls it. The
+shock is drawn once per run, before the hazard loop, from its own random stream — once,
+because a bad year has to be bad for every peril simultaneously, and drawing it per hazard
+would make the perils independent again. It defaults to off, because turning it on changes
+every tail number a caller has already published, and a library should not make that choice
+for them. The default being off does not make it optional: a study that leaves it at zero is
+assuming no two assets ever have a bad year together.</p>
 
-<p class="muted"><b>What is still wrong:</b> the offline Python run above has the flaw the
-browser engine just shed - its loss simulation draws from a fixed rate with no year-to-year
-weather variability - so its tail is understated for the same reason. The proper fix is a
-mixing distribution inside rsk's own loss pipeline rather than in a page that calls it,
-which is why it is named here rather than quietly patched.</p>
-
-<p><b>It agrees with the Python, and says where it does not.</b> The browser engine
-reproduces the offline calibration to two decimal places - median <b>3.70</b> against
-"""
-    + f"{F['median']:.2f}"
-    + r""" - and the average annual loss to under a per cent: <b>$66.0M</b> against
-"""
-    + m(F["aal_usd"])
-    + r""". The tail is the honest difference. At the 2,000 simulated years a browser can
-spare it reports a 1-in-250 of about <b>$162M</b> against the offline run's """
+<p><b>What it does to this book.</b> The mean is untouched, as it must be. The tail is not:
+the 1-in-250 year goes from $187M to <b>"""
     + m(F["rp250_usd"])
-    + r""", because the tail is estimated from the handful of years that landed in it. The
-simulated-years slider is on the panel rather than hidden for exactly that reason: drag it
-up and watch the tail estimate climb toward the offline number while the mean does not
-move.</p>
+    + r"""</b> and the allocated capital from $365M to <b>"""
+    + m(F["capital_total_usd"])
+    + r"""</b>. Concentration falls a little — the top tenth of sections carried 81% before
+and <b>"""
+    + f"{F['top10pct_share']:.0%}"
+    + r"""</b> now — because a shock that lifts every section at once is, by
+construction, less concentrated than one section's own bad luck.</p>
+
+<p><b>The dependence that appears has the structure the physics demands.</b> Kendall's τ runs
+from <b>0.09 to 0.20</b> across the six pairs, and the ordering is the day pattern showing
+through the common shock: wet snow against galloping is strongest at <b>0.20</b>, the whole
+snow family sits above the wind pairs, and wind against ice is weakest at <b>0.09</b> — the
+westerly was 25 November and the mild wet spell was 1 December, so those two compete for
+days inside a year even while a bad winter lifts them both.</p>
+
+<p>And the two engines now agree where they could not before. The browser's 1-in-250 reads
+<b>$226M</b> against the library's """
+    + m(F["rp250_usd"])
+    + r""" — within two per cent, where the
+gap used to be sixteen. Both are running the same model now; only the sample size and the
+mixer's implementation differ.</p>
+
+<p><b>Where they still differ is the sample.</b> The browser reproduces the offline
+calibration to two decimal places — median <b>3.70</b> against """
+    + f"{F['median']:.2f}"
+    + r""" — and the mean
+annual loss to three per cent. The tail is where a browser's two thousand simulated years
+show: the 99.5th percentile is estimated from the handful that landed beyond it, which is
+why the simulated-years slider is on the panel rather than hidden. Drag it up and watch the
+tail estimate steady while the mean does not move.</p>
 """
 )
 

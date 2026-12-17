@@ -35,6 +35,30 @@ PRICE_USD_MWH = 90.0
 # Lognormal dispersion, kept at the library default.
 BETA = 0.4
 
+# Year-to-year variation in the frequency itself, shared by every section
+# and every peril. Without it each section's count is an independent
+# Poisson draw, 574 of them diversify away almost all of the portfolio's
+# volatility, and the tail comes out too thin - a property of the model
+# rather than of Austrian weather.
+#
+# This number is a judgement, and the measurement next to it says why it
+# has to be. Resampling the thirteen observed days in three-day blocks -
+# which is what the live model on the map does - gives an annual rate
+# with a coefficient of variation of only 0.048, because 365 days drawn
+# from 13 averages almost all of the day-to-day spread away (the
+# across-day cv is 0.909, divided by the root of a hundred-odd block
+# draws). That 0.048 is not inter-annual variability; it is the sampling
+# error of one fortnight, and it assumes every future winter is a
+# reshuffle of this one.
+#
+# Real year-to-year variation in weather-driven transmission faults is
+# far larger - some winters bring three icing events and some bring
+# none - and a thirteen-day extract cannot measure it. 0.45 sits in the
+# range published fault statistics imply for an overdispersed annual
+# count, and it is the first number to replace with an owner's own
+# outage history.
+MIXING_CV = 0.45
+
 
 # Weather-related fault rate for European EHV overhead line, faults per
 # 100 km per year. Published ranges for 220-400 kV sit at roughly 0.3 to
@@ -158,7 +182,12 @@ def build(
         "_median": median,
         "_medians": {},
     }
-    lcfg = LossConfig(n_sims=n_sims, seed=seed, lmp_usd_mwh=PRICE_USD_MWH)
+    lcfg = LossConfig(
+        n_sims=n_sims,
+        seed=seed,
+        lmp_usd_mwh=PRICE_USD_MWH,
+        mixing={"cv": MIXING_CV},
+    )
     for hazard, field in hazard_by_asset.items():
         field = np.where(np.isfinite(np.asarray(field, dtype=float)), field, 0.0)
         n_days = field.shape[0]

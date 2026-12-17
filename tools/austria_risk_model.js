@@ -215,9 +215,27 @@ function platCompute(ctx, params) {
   // thirteen independent draws. A day that is bad for wet snow and bad
   // for galloping now lands in the same years for both, which is where
   // dependence between perils actually comes from.
+  // Two sources of year-to-year variation, because they answer
+  // different questions and only one of them is measurable here.
+  //
+  // The day blocks say *which days co-occur*. That is read straight off
+  // the window and it is what gives the dependence between perils its
+  // signs - wind on 25 November competes for days with the wet spell on
+  // 1 December. On its own it is almost no variation at all: 365 days
+  // drawn from thirteen gives an annual rate with a cv of 0.048, because
+  // the draw averages the fortnight's spread away. That is the sampling
+  // error of one window, not inter-annual weather.
+  //
+  // The gamma factor supplies the magnitude. Some winters bring three
+  // icing events and some bring none, and thirteen days cannot measure
+  // that, so it is a parameter on the panel rather than a constant in
+  // the code. Mean one, so it moves the spread and the dependence and
+  // never the expected loss.
   const BLOCK = 3, DAYS = 365;
   const nSims = Math.round(params.sims);
   const wRand = rng(4242);
+  const mixCv = params.mix_cv === undefined ? 0.45 : params.mix_cv;
+  const shape = mixCv > 0 ? 1 / (mixCv * mixCv) : 0;
   const dayW = new Float32Array(nSims * T);
   for (let sI = 0; sI < nSims; sI++) {
     let placed = 0;
@@ -226,6 +244,16 @@ function platCompute(ctx, params) {
       for (let b = 0; b < BLOCK && placed < DAYS; b++, placed++) {
         dayW[sI * T + (start + b) % T] += 1;
       }
+    }
+    if (shape > 0) {
+      // Gamma(k, 1/k) by the sum of k exponentials when k is an integer,
+      // and by a Wilson-Hilferty normal otherwise. Close enough for a
+      // mean-one mixer whose cv is itself a judgement.
+      const z = Math.sqrt(-2 * Math.log(wRand() || 1e-12))
+        * Math.cos(2 * Math.PI * wRand());
+      const g = Math.max(0.02, Math.pow(1 + z / Math.sqrt(9 * shape)
+        - 1 / (9 * shape), 3));
+      for (let t = 0; t < T; t++) dayW[sI * T + t] *= g;
     }
   }
 
