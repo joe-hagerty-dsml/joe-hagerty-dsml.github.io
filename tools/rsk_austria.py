@@ -132,6 +132,47 @@ cannot make for you. A flashover from a galloping conductor is a spot question. 
 tower under accumulated ice is a cumulative one. The map lets you ask both and see how far
 apart the answers are, rather than shipping one of them and calling it the risk.</p>
 
+<h3>A simulated year has to be a draw of weather, not a draw of noise</h3>
+
+<p>The first version of the browser engine fixed each section's annual fault rate from the
+thirteen observed days and then drew Poisson events against it, giving every peril its own
+random stream. The arithmetic was right and the result was worthless for anything about
+dependence: year seven for ice and year seven for wind shared nothing but an index. The
+copulas came out uniform, and the measured tail dependence was <b>0.10 at a decile</b> -
+which is exactly what independence gives. <b>The simulation had manufactured the
+independence it was being asked to measure.</b></p>
+
+<p>A year now draws its own weather, shared by every peril: blocks of three consecutive days
+resampled from the window. Blocks rather than single days because storms last days, so
+thirteen observed days are not thirteen independent draws. A day that is bad for wet snow
+and bad for galloping now lands in the same simulated years for both, which is where
+dependence between perils actually comes from. The Poisson noise stays independent, which is
+correct - given the weather, whether one particular section fails is its own business - so
+all the dependence enters through the shared rate.</p>
+
+<p>The mean is untouched by this, as it must be: the expected day-weight is unchanged, so
+expected loss is unchanged. What moves is the tail. <b>TVaR 99 rises from $159M to $166M</b>
+and the 1-in-250 from $157M to $162M, because a year is now allowed to be bad for several
+reasons at once.</p>
+
+<p><b>The dependence that appears is weak, and its signs are the physics.</b> Wind runs
+<em>negative</em> against the whole snow family (−0.01 to −0.05): the westerly was
+25 November and the mild wet spell was 1 December, so they compete for days within a year.
+Within the snow family it is positive - ice against wet snow, +0.04. And the three-way
+corner, all three perils in their worst decile in the same year, holds <b>0.3% of years
+against the 0.1% independence would give</b>, which is the part that matters for capital.</p>
+
+<p>Weak is the honest answer rather than a disappointing one. With roughly sixteen faults a
+year spread over 574 sections, Poisson noise is comparable in size to the weather signal and
+dilutes the rank correlation by about half. The tail corner survives it, because the corner
+is where the weather signal concentrates.</p>
+
+<p class="muted"><b>What is still wrong:</b> the offline Python run above has the flaw the
+browser engine just shed - its loss simulation draws from a fixed rate with no year-to-year
+weather variability - so its tail is understated for the same reason. The proper fix is a
+mixing distribution inside rsk's own loss pipeline rather than in a page that calls it,
+which is why it is named here rather than quietly patched.</p>
+
 <p><b>It agrees with the Python, and says where it does not.</b> The browser engine
 reproduces the offline calibration to two decimal places - median <b>3.70</b> against
 """
@@ -140,7 +181,7 @@ reproduces the offline calibration to two decimal places - median <b>3.70</b> ag
 """
     + m(F["aal_usd"])
     + r""". The tail is the honest difference. At the 2,000 simulated years a browser can
-spare it reports a 1-in-250 of about <b>$157M</b> against the offline run's """
+spare it reports a 1-in-250 of about <b>$162M</b> against the offline run's """
     + m(F["rp250_usd"])
     + r""", because the tail is estimated from the handful of years that landed in it. The
 simulated-years slider is on the panel rather than hidden for exactly that reason: drag it

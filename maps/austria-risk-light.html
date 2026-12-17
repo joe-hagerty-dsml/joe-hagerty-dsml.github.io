@@ -557,6 +557,100 @@ function platCompute(ctx, params) {
   }
   const durBeta = 0.6;
 
+  // --- a simulated year is a draw of weather, not a draw of noise
+  //
+  // The first version fixed every section's annual rate from the thirteen
+  // observed days and then drew Poisson events against it, with a
+  // separate random stream per peril. Year 7 for ice and year 7 for wind
+  // therefore shared nothing but an index, and the copulas came out
+  // uniform because the simulation had manufactured the independence it
+  // was being asked to measure - the tail dependence measured 0.10,
+  // which is exactly what independence gives at a decile.
+  //
+  // A year now draws its own weather, shared by every peril: blocks of
+  // consecutive days resampled from the window. Blocks rather than
+  // single days because storms last days, so the thirteen are not
+  // thirteen independent draws. A day that is bad for wet snow and bad
+  // for galloping now lands in the same years for both, which is where
+  // dependence between perils actually comes from.
+  const BLOCK = 3, DAYS = 365;
+  const nSims = Math.round(params.sims);
+  const wRand = rng(4242);
+  const dayW = new Float32Array(nSims * T);
+  for (let sI = 0; sI < nSims; sI++) {
+    let placed = 0;
+    while (placed < DAYS) {
+      const start = Math.min(T - 1, (wRand() * T) | 0);
+      for (let b = 0; b < BLOCK && placed < DAYS; b++, placed++) {
+        dayW[sI * T + (start + b) % T] += 1;
+      }
+    }
+  }
+
+  // The daily probability that a section fails from any peril in the set.
+  function dailyUnion(ps, median) {
+    const pd = new Float32Array(T * nSeg);
+    for (let t = 0; t < T; t++) {
+      const off = t * nSeg;
+      for (let a = 0; a < nSeg; a++) {
+        let survive = 1;
+        for (const p of ps) {
+          const x = p[off + a];
+          if (x > 0) survive *= (1 - normCdf(Math.log(x / median) / beta));
+        }
+        pd[off + a] = 1 - survive;
+      }
+    }
+    return pd;
+  }
+
+  // Compound Poisson, conditional on the year's weather. The Poisson
+  // noise stays independent across perils, which is right: given the
+  // weather, whether a particular section happens to fail is its own
+  // business. All the dependence enters through the shared rate.
+  function simulateYears(pd, seed, keepRows) {
+    const rand = rng(seed);
+    const port = new Float64Array(nSims);
+    const rows = keepRows ? [] : null;
+    const lam = new Float64Array(nSeg);
+    const lamMean = new Float64Array(nSeg);
+    for (let t = 0; t < T; t++) {
+      const off = t * nSeg;
+      for (let a = 0; a < nSeg; a++) lamMean[a] += pd[off + a] * (DAYS / T);
+    }
+    for (let a = 0; a < nSeg; a++) lamMean[a] = Math.min(lamMean[a], 52);
+    for (let sI = 0; sI < nSims; sI++) {
+      lam.fill(0);
+      for (let t = 0; t < T; t++) {
+        const c = dayW[sI * T + t];
+        if (!c) continue;
+        const off = t * nSeg;
+        for (let a = 0; a < nSeg; a++) lam[a] += c * pd[off + a];
+      }
+      let tot = 0;
+      const row = keepRows ? new Float64Array(nSeg) : null;
+      for (let a = 0; a < nSeg; a++) {
+        const k = poisson(Math.min(lam[a], 52), rand);
+        if (!k) continue;
+        let loss = 0;
+        for (let e = 0; e < k; e++) {
+          const g = Math.sqrt(-2 * Math.log(rand() || 1e-12))
+            * Math.cos(2 * Math.PI * rand());
+          const hours = Math.min(params.restore_h * Math.exp(durBeta * g), 720);
+          const mult = Math.max(0.05, 1 + 0.7 * (rand() + rand() + rand() - 1.5) * 1.1);
+          loss += (mw[a] * hours * params.price + 5000) * mult;
+        }
+        if (row) row[a] = loss;
+        tot += loss;
+      }
+      port[sI] = tot;
+      if (rows) rows.push(row);
+    }
+    let lamTotal = 0;
+    for (let a = 0; a < nSeg; a++) lamTotal += lamMean[a];
+    return {port, lam: lamMean, lamTotal, rows};
+  }
+
   // --- one family: calibrate, simulate, allocate, draw a corridor
   const FAMILY_STYLE = {
     spot: {line: [214, 69, 38], fill: [214, 69, 38, 46],
@@ -592,43 +686,10 @@ function platCompute(ctx, params) {
     }
     const median = Math.sqrt(lo * hi);
 
-    const lam = new Float64Array(nSeg);
-    for (let a = 0; a < nSeg; a++) {
-      let acc = 0;
-      for (let t = 0; t < T; t++) {
-        let survive = 1;
-        for (const p of panels) {
-          const x = p[t * nSeg + a];
-          if (x > 0) survive *= (1 - normCdf(Math.log(x / median) / beta));
-        }
-        acc += 1 - survive;
-      }
-      lam[a] = Math.min((acc / T) * 365, 52);
-    }
-
-    const nSims = Math.round(params.sims);
-    const rand = rng(11);
-    const port = new Float64Array(nSims);
-    const simAsset = [];
-    for (let sI = 0; sI < nSims; sI++) {
-      let tot = 0;
-      const row = new Float64Array(nSeg);
-      for (let a = 0; a < nSeg; a++) {
-        const n = poisson(lam[a], rand);
-        if (!n) continue;
-        let loss = 0;
-        for (let e = 0; e < n; e++) {
-          const g = Math.sqrt(-2 * Math.log(rand() || 1e-12)) * Math.cos(2 * Math.PI * rand());
-          const hours = Math.min(params.restore_h * Math.exp(durBeta * g), 720);
-          const mult = Math.max(0.05, 1 + 0.7 * (rand() + rand() + rand() - 1.5) * 1.1);
-          loss += (mw[a] * hours * params.price + 5000) * mult;
-        }
-        row[a] = loss;
-        tot += loss;
-      }
-      port[sI] = tot;
-      simAsset.push(row);
-    }
+    const sim = simulateYears(dailyUnion(panels, median), 11, true);
+    const lam = sim.lam;
+    const port = sim.port;
+    const simAsset = sim.rows;
     const aal = port.reduce((x, y) => x + y, 0) / nSims;
     const sorted = Array.from(port).sort((a, b) => a - b);
     const q = pr => sorted[Math.min(sorted.length - 1, Math.floor(pr * sorted.length))];
@@ -700,38 +761,7 @@ function platCompute(ctx, params) {
   // that brings two perils only breaks the section once - and that gap
   // is itself reported rather than hidden.
   function simulateOne(panels, median, seed) {
-    const lam = new Float64Array(nSeg);
-    for (let a = 0; a < nSeg; a++) {
-      let acc = 0;
-      for (let t = 0; t < T; t++) {
-        let survive = 1;
-        for (const p of panels) {
-          const x = p[t * nSeg + a];
-          if (x > 0) survive *= (1 - normCdf(Math.log(x / median) / beta));
-        }
-        acc += 1 - survive;
-      }
-      lam[a] = Math.min((acc / T) * 365, 52);
-    }
-    const nSims = Math.round(params.sims);
-    const rand = rng(seed);
-    const port = new Float64Array(nSims);
-    for (let sI = 0; sI < nSims; sI++) {
-      let tot = 0;
-      for (let a = 0; a < nSeg; a++) {
-        const k = poisson(lam[a], rand);
-        for (let e = 0; e < k; e++) {
-          const g = Math.sqrt(-2 * Math.log(rand() || 1e-12)) * Math.cos(2 * Math.PI * rand());
-          const hours = Math.min(params.restore_h * Math.exp(durBeta * g), 720);
-          const mult = Math.max(0.05, 1 + 0.7 * (rand() + rand() + rand() - 1.5) * 1.1);
-          tot += (mw[a] * hours * params.price + 5000) * mult;
-        }
-      }
-      port[sI] = tot;
-    }
-    let lamTotal = 0;
-    for (let a = 0; a < nSeg; a++) lamTotal += lam[a];
-    return {port, lam, lamTotal};
+    return simulateYears(dailyUnion(panels, median), seed, false);
   }
 
   const LASTKM = km;
@@ -1001,12 +1031,50 @@ function platCompute(ctx, params) {
   depRows.push(['', '', {
     fig: 'matrix', title: "Kendall's τ — click a cell", height: 200,
     data: {m: tauM.map(r => Array.from(r)), labels: names, pairs: pairData,
-           scale: 0.35},
+           scale: Math.max(0.03, ...pairs.map(pr => Math.abs(pr.tau)))},
   }]);
   depRows.push(['', '', {
     fig: 'matrix', title: 'upper tail dependence λᵤ', height: 200,
-    data: {m: lamM.map(r => Array.from(r)), labels: names, scale: 0.4},
+    data: {m: lamM.map(r => Array.from(r)), labels: names,
+           scale: Math.max(0.05, ...pairs.map(pr => Math.abs(pr.lambdaU)))},
   }]);
+  // The diagnostic that actually reads weak dependence. lambda(q) is
+  // P(both perils beyond their 1-q quantile) / q. Independence puts it
+  // on the line y = q; a pair that fails together sits above it, and a
+  // pair that fails on different days sits below. A density plot cannot
+  // show a few per cent, and this can.
+  const qs = [];
+  for (let k = 2; k <= 50; k += 2) qs.push(k / 100);
+  const lamSeries = pairs.slice(0, 6).map((pr, k) => {
+    const n = pr.ra.length;
+    const pts = qs.map(q => {
+      let both = 0;
+      for (let i = 0; i < n; i++) {
+        if (pr.ra[i] > 1 - q && pr.rb[i] > 1 - q) both++;
+      }
+      return [q, (both / n) / q];
+    });
+    return {
+      name: pr.a.split(' ')[0] + '·' + pr.b.split(' ')[0],
+      pts,
+      color: ['rgb(42,120,214)', 'rgb(214,69,38)', 'rgb(27,175,122)',
+              'rgb(155,142,196)', 'rgb(214,150,38)', 'rgb(120,120,120)'][k],
+    };
+  });
+  lamSeries.push({
+    name: 'independence', color: 'rgba(130,130,130,.75)',
+    pts: qs.map(q => [q, q]),
+  });
+  depRows.push(['', '', {
+    fig: 'curve', title: 'tail dependence λ(q), every pair', height: 185,
+    data: {
+      series: lamSeries, xlab: 'q · how far into the tail',
+      ylab: 'λ(q)', y0: 0,
+      foot: 'Above the grey line, the pair fails together more often than '
+        + 'chance; below it, they fail on different days.',
+    },
+  }]);
+
   depRows.push(['reading them', '',
     'τ asks whether two perils move together across all years; λᵤ asks only '
     + 'about the corner, where both are at their worst. A pair can score near '
@@ -1929,20 +1997,61 @@ DRAW.scatter3d = (g, w, h, st) => {
 // quoting a coefficient.
 function copulaPanel(g, w, h, pts, labels, q, c, tau) {
   const m = 20, X = w - m - 6, Y = h - m - 6;
+  // Binned density, not a dot per year. A copula of two thousand points
+  // drawn as dots is a grey fog whatever the dependence is; binning
+  // makes the corners legible, which is the whole reason to look.
+  // Few bins and then smoothed. Two thousand points over six hundred
+  // bins is three points a bin, so an unsmoothed density is a
+  // checkerboard of sampling error at roughly fifty per cent a cell -
+  // which swamps the few per cent of real dependence it is there to
+  // show. A 3x3 kernel raises the effective count per cell an order of
+  // magnitude and leaves real structure standing.
+  const nb = 12;
+  const raw = new Float64Array(nb * nb);
+  for (const p of pts) {
+    const i = Math.min(nb - 1, Math.floor(p[0] * nb));
+    const j = Math.min(nb - 1, Math.floor(p[1] * nb));
+    raw[j * nb + i] += 1;
+  }
+  const bins = new Float64Array(nb * nb);
+  for (let j = 0; j < nb; j++) {
+    for (let i = 0; i < nb; i++) {
+      let acc = 0, cnt = 0;
+      for (let dj = -1; dj <= 1; dj++) {
+        for (let di = -1; di <= 1; di++) {
+          const jj = j + dj, ii = i + di;
+          if (jj < 0 || ii < 0 || jj >= nb || ii >= nb) continue;
+          acc += raw[jj * nb + ii];
+          cnt++;
+        }
+      }
+      bins[j * nb + i] = acc / cnt;
+    }
+  }
+  // Against the uniform, because the question is never "where are the
+  // points" but "where are there more than independence would put".
+  const expect = pts.length / (nb * nb);
+  // A fixed scale, not the brightest cell: auto-scaling to the noisiest
+  // bin makes every panel look equally dependent.
+  const mx = 0.35;
+  const bw = (X - m) / nb, bh = (Y - 6) / nb;
+  for (let j = 0; j < nb; j++) {
+    for (let i = 0; i < nb; i++) {
+      const r = bins[j * nb + i] / expect - 1;
+      const a = Math.min(1, Math.abs(r) / mx);
+      if (a < 0.04) continue;
+      g.fillStyle = (r >= 0 ? 'rgba(42,120,214,' : 'rgba(214,69,38,')
+        + (0.08 + 0.72 * a).toFixed(3) + ')';
+      g.fillRect(m + i * bw, Y - (j + 1) * bh, bw + 0.5, bh + 0.5);
+    }
+  }
   g.strokeStyle = c.grid;
   g.strokeRect(m, 6, X - m, Y - 6);
   const cw = (X - m) * q, ch = (Y - 6) * q;
-  g.fillStyle = 'rgba(214,69,38,.13)';
-  g.fillRect(X - cw, 6, cw, ch);
   g.strokeStyle = c.warm;
+  g.lineWidth = 1.4;
   g.strokeRect(X - cw, 6, cw, ch);
-  g.fillStyle = c.muted;
-  g.globalAlpha = 0.5;
-  for (const p of pts) {
-    const x = m + p[0] * (X - m), y = Y - p[1] * (Y - 6);
-    g.beginPath(); g.arc(x, y, 1.05, 0, 6.2832); g.fill();
-  }
-  g.globalAlpha = 1;
+  g.lineWidth = 1;
   g.fillStyle = c.muted;
   g.fillText(labels[0], m, h - 6);
   g.save();
@@ -1954,6 +2063,8 @@ function copulaPanel(g, w, h, pts, labels, q, c, tau) {
     g.fillStyle = c.ink;
     g.fillText('tau ' + tau.toFixed(2), m + 4, 18);
   }
+  g.fillStyle = c.muted;
+  g.fillText('±35% against independence, smoothed', m, h - 16);
 }
 
 DRAW.copula = (g, w, h, st) => {
