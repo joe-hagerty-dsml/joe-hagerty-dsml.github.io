@@ -329,13 +329,13 @@ function hourOfWeekProfileModel() {
     },
     predict(testHours, nScenarios, rng) {
       const H = testHours.length;
-      const centre = new Float64Array(H);
-      for (let h = 0; h < H; h++) centre[h] = prof.expected(testHours[h]);
-      if (nScenarios <= 1) return [centre];
+      const center = new Float64Array(H);
+      for (let h = 0; h < H; h++) center[h] = prof.expected(testHours[h]);
+      if (nScenarios <= 1) return [center];
       const out = [];
       for (let s = 0; s < nScenarios; s++) {
         const p = new Float64Array(H);
-        for (let h = 0; h < H; h++) p[h] = centre[h] + rng.normal(0, spread);
+        for (let h = 0; h < H; h++) p[h] = center[h] + rng.normal(0, spread);
         out.push(p);
       }
       return out;
@@ -928,7 +928,7 @@ function platCompute(ctx, params) {
                   fmt: (v) => '$' + v.toFixed(1),
                   foot: 'Pinball at q is minimized by the true q-th quantile, so '
                     + 'the profile says which part of the distribution is wrong. '
-                    + 'A hump on one side is a biased centre; two raised ends are '
+                    + 'A hump on one side is a biased center; two raised ends are '
                     + 'a spread that is too narrow.',
                 }}],
     ],
@@ -1458,7 +1458,7 @@ DRAW.bars = (g, w, h, st) => {
     const y = sy(b.value);
     g.fillStyle = b.color || c.cool;
     // Bars that exceed the reference are the interesting half, so they
-    // carry the warm colour unless the caller has already chosen one.
+    // carry the warm color unless the caller has already chosen one.
     if (!b.color && d.reference !== undefined && b.value > d.reference) {
       g.fillStyle = c.warm;
     }

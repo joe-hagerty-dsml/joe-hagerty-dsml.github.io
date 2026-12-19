@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-ASSET = Path(__file__).resolve().parent.parent / "assets" / "caiso-year.json"
+ASSET = Path(__file__).resolve().parent.parent / "assets" / "caiso-dam.json"
 THRESHOLDS = (3, 4, 5, 6)
 WINDOWS = (1, 2, 3, 6, 12, 24)
 

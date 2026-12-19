@@ -746,7 +746,7 @@ DRAW.bars = (g, w, h, st) => {
     const y = sy(b.value);
     g.fillStyle = b.color || c.cool;
     // Bars that exceed the reference are the interesting half, so they
-    // carry the warm colour unless the caller has already chosen one.
+    // carry the warm color unless the caller has already chosen one.
     if (!b.color && d.reference !== undefined && b.value > d.reference) {
       g.fillStyle = c.warm;
     }

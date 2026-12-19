@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-ASSET = HERE.parent / "assets" / "caiso-year.json"
+ASSET = HERE.parent / "assets" / "caiso-dam.json"
 OUT = HERE.parent / "assets" / "nodal-leaderboard.json"
 
 HORIZON = 24

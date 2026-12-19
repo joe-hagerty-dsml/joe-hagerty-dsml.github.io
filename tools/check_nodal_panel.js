@@ -27,7 +27,7 @@ const PLAT = process.env.PLAT_KIT
 
 const engine = fs.readFileSync(path.join(HERE, 'nodal_eval_model.js'), 'utf8');
 const panel = fs.readFileSync(path.join(HERE, 'nodal_eval_panel.js'), 'utf8');
-const data = JSON.parse(fs.readFileSync(path.join(SITE, 'assets', 'caiso-year.json'), 'utf8'));
+const data = JSON.parse(fs.readFileSync(path.join(SITE, 'assets', 'caiso-dam.json'), 'utf8'));
 
 const ctx = {data: {
   nodes: Object.fromEntries(

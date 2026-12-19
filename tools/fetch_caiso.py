@@ -1,4 +1,4 @@
-"""A settled year of CAISO, cached once for everything downstream.
+"""Settled CAISO day-ahead prices, cached once for everything downstream.
 
 Run with arb's interpreter, which has ``mkt`` installed:
 
@@ -26,7 +26,10 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "assets" / "caiso-year.json"
+# Named for the market rather than the span: it held one year, then two, and
+# a file called caiso-year.json holding two is the kind of thing that makes a
+# consumer measuring month offsets from January address the wrong January.
+OUT = Path(__file__).resolve().parent.parent / "assets" / "caiso-dam.json"
 
 NODES = {
     "NP15": "TH_NP15_GEN-APND",

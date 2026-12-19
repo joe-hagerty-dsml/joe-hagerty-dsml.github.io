@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "maps"
-DATA = HERE.parent / "assets" / "caiso-year.json"
+DATA = HERE.parent / "assets" / "caiso-dam.json"
 MODEL = HERE / "arb_dispatch_model.js"
 
 MONTHS = [
