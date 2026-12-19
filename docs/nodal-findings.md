@@ -232,3 +232,137 @@ the mean cannot be used to answer a question about the tail.
 
 Reproduce: the panel at `maps/nodal-evaluation-{light,dark}.html`, or
 `tools/nodal_eval_model.js` directly under node.
+
+## 8. The leaderboard on real prices, and what the ranking is actually measuring
+
+Every model on identical folds: two years, 92 weekly folds, 200 scenarios,
+seasonal naive as the reference.
+
+| node | model | CRPS | skill | p10 | p90 | MAE | cov80 |
+|---|---|---|---|---|---|---|---|
+| NP15 | regime switching | **7.338** | +6.0% | 2.817 | 2.388 | 9.533 | 86.9% |
+| NP15 | seasonal naive | 7.809 | ref | 3.016 | 3.126 | 9.712 | **43.8%** |
+| NP15 | jump diffusion, pre-0.3 fit | 8.014 | −2.6% | 2.361 | 3.687 | 10.083 | 79.4% |
+| NP15 | jump diffusion | 8.390 | −7.4% | 3.220 | 3.334 | 9.454 | 92.7% |
+| NP15 | jump diffusion, raw prices | 11.383 | −45.8% | 3.657 | 4.458 | 14.515 | 87.1% |
+| SP15 | regime switching | **8.873** | +2.2% | 3.053 | 3.188 | 11.870 | 85.7% |
+| SP15 | seasonal naive | 9.070 | ref | 3.593 | 3.580 | 11.199 | **42.9%** |
+| SP15 | jump diffusion | 9.779 | −7.8% | 3.653 | 3.655 | 11.849 | 93.3% |
+| SP15 | jump diffusion, pre-0.3 fit | 10.658 | −17.5% | 3.814 | 4.131 | 13.906 | 77.7% |
+| SP15 | jump diffusion, raw prices | 16.335 | −80.1% | 4.876 | 5.725 | 22.570 | 86.3% |
+| PGEB | regime switching | **7.679** | +6.5% | 2.987 | 2.450 | 9.966 | 85.6% |
+| PGEB | seasonal naive | 8.213 | ref | 3.201 | 3.290 | 10.191 | **42.3%** |
+| PGEB | jump diffusion, pre-0.3 fit | 8.408 | −2.4% | 2.431 | 3.791 | 10.747 | 79.2% |
+| PGEB | jump diffusion | 8.621 | −5.0% | 3.247 | 3.306 | 9.987 | 92.3% |
+| PGEB | jump diffusion, raw prices | 11.178 | −36.1% | 3.643 | 4.247 | 14.080 | 86.1% |
+
+Three things, in ascending order of how much they should change your mind.
+
+**Deseasonalizing is worth more than the rest of the model.** Turning
+`seasonal` off costs 36 to 80 per cent. That is the single largest effect on
+the board and it is a preprocessing step.
+
+**The baseline's interval covers 42–44% of outcomes against a nominal 80%.** It
+places second or third on CRPS while being wrong about its own uncertainty by
+nearly half, because a bootstrap around a seasonal mean has no representation
+of a spike. A ranking that printed CRPS alone would recommend it.
+
+**Regime switching wins everywhere, by 2 to 6 per cent.** On three months of
+the old synthetic fixture the same comparison showed +40%. The gap between
+those two numbers is most of what a real dataset buys.
+
+## 9. The half-life correction made the score worse, and the reason is worth more than the fix
+
+The pre-0.3 fit beats the corrected one at two of three nodes — 8.014 against
+8.390 at NP15, 8.408 against 8.621 at PGEB — while reporting a half-life of 46
+and 42 hours against a measured 12. A parameter can be wrong and the forecast
+built on it can score better, and here is why:
+
+| node | setting | alpha | half-life | sigma | stationary SD |
+|---|---|---|---|---|---|
+| NP15 | corrected | 0.0762 | 9.09 h | 7.39 | 19.65 |
+| NP15 | pre-0.3 | 0.0150 | 46.11 h | 3.17 | 18.42 |
+| SP15 | corrected | 0.1191 | 5.82 h | 9.37 | 20.36 |
+| SP15 | pre-0.3 | 0.0111 | 62.51 h | 3.05 | 20.57 |
+| PGEB | corrected | 0.0907 | 7.64 h | 8.18 | 20.08 |
+| PGEB | pre-0.3 | 0.0166 | 41.83 h | 3.40 | 18.83 |
+
+**The two fits describe the same long-run spread by opposite routes** — slow
+reversion with small shocks, or fast reversion with large ones — and the
+stationary standard deviations agree to within a point. They are nearly
+observationally equivalent in the marginal, which is the identification problem
+the module docstring warns about in its own first paragraph.
+
+They are not equivalent over a day. Started from the last observed residual, a
+46-hour half-life stays near its anchor and the interval covers 79.4% against a
+nominal 80%; a 9-hour half-life reaches most of its stationary width inside the
+forecast window and covers 92.7%. **The pre-0.3 estimator was wrong twice in
+ways that cancelled at a 24-hour horizon.** Correcting the exclusion rule fixed
+the half-life and broke the cancellation, because sigma is now estimated from
+residuals that include the jump reversions and absorbs their magnitude as
+diffusion.
+
+The obvious refinement does not work. Taking the slope from the transitions
+that keep the reversions and sigma from those that do not gives the right
+half-life with sigma near 3.5 — and a stationary spread of 7.7 to 8.9 against an
+observed residual SD of about 21. The jump reversions carry variance the
+process genuinely needs.
+
+So the default stays corrected: it is right about the parameter it reports and
+about the long-run spread, and it costs CRPS at one horizon.
+`drop_reversions=True` reproduces the older behavior, and the next section is
+why neither is really the answer.
+
+## 10. There is no single half-life to estimate
+
+If one Ornstein-Uhlenbeck process generated the residual, its autocorrelation
+would be exponential and the half-life implied at every lag would be the same
+number. The half-life implied by the residual autocorrelation, lag by lag:
+
+| node | h=1 | h=3 | h=12 | h=24 | h=96 | h=168 | h=720 |
+|---|---|---|---|---|---|---|---|
+| NP15 | 7.7 | 7.3 | 14.2 | 96.5 | 98.6 | 142.2 | 358.2 |
+| SP15 | 5.6 | 5.0 | 8.7 | 85.8 | 102.2 | 143.7 | 411.2 |
+| PGEB | 7.3 | 6.9 | 13.3 | 87.1 | 88.5 | 128.2 | 322.4 |
+
+It rises by a factor of fifty across the range. These are superposed
+timescales — scarcity resolving over hours, fuel and hydro conditions over
+weeks — and one AR(1) has to pick a compromise between them. Which compromise
+it picks is what the exclusion rule was really deciding: dropping the fastest
+reversions pushed the estimate toward the slow component, and keeping them
+pulls it toward the fast one.
+
+**That makes "the half-life" the wrong thing to have been arguing about.** Both
+numbers are real features of the series and neither is the parameter, because
+the parameter does not exist. The honest fix is a model with two components,
+which is a larger change than a flag and is what the roadmap should say.
+
+## 11. The hour-of-week profile leaves a daily cycle behind
+
+The residual autocorrelation around the daily lag, where a smooth decay has
+nothing:
+
+| node | h=20 | h=22 | h=23 | **h=24** | h=25 | h=26 | h=28 |
+|---|---|---|---|---|---|---|---|
+| NP15 | 0.649 | 0.720 | 0.789 | **0.842** | 0.777 | 0.701 | 0.616 |
+| SP15 | 0.549 | 0.642 | 0.747 | **0.824** | 0.729 | 0.619 | 0.518 |
+| PGEB | 0.627 | 0.704 | 0.774 | **0.826** | 0.759 | 0.682 | 0.593 |
+
+A sharp peak at exactly 24 hours, 1.33× to 1.54× the mean of its neighbours at
+lags 20 and 28. The series has been deseasonalized and still has a daily cycle
+in it.
+
+The cause is that the profile is additive and estimated once: a median per
+hour-of-week bucket removes the *average* daily shape but not day-to-day
+variation in that shape's amplitude, and the amplitude of a Californian daily
+cycle varies enormously with how much solar is on the system. What is left is
+periodic at 24 hours.
+
+This matters more than it looks, because `jump_diffusion`'s docstring is
+explicit that fitting raw prices "measures the diurnal cycle as if it were mean
+reversion, and reports a half-life of a few hours for every market on earth" —
+and `seasonal=True` exists to prevent exactly that. A partial removal does a
+partial version of the same thing, and the short-lag half-life estimates above
+are contaminated by it. The leaderboard's own numbers say removing the shape is
+worth 36 to 80 per cent, so removing it *well* is where the next improvement
+is, not in the jump classifier.

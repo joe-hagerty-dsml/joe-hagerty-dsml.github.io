@@ -279,9 +279,19 @@ the first is the one that gets people:</p>
             ),
         ),
         Section(
+            "Results",
+            "Every model, identical folds, two years",
+            nodal_caiso.RESULTS,
+        ),
+        Section(
             "Which hours",
             "The ranking reverses on the hours anyone cares about",
             nodal_caiso.HOURS,
+        ),
+        Section(
+            "Timescales",
+            "The fix that made the score worse",
+            nodal_caiso.TIMESCALES,
         ),
         Section(
             "What was wrong",

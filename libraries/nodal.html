@@ -39,7 +39,9 @@
           <a href="#the-harness">The harness</a>
           <a href="#the-leak">The leak</a>
           <a href="#price-structure">Price structure</a>
+          <a href="#results">Results</a>
           <a href="#which-hours">Which hours</a>
+          <a href="#timescales">Timescales</a>
           <a href="#what-was-wrong">What was wrong</a>
           <a href="#what-it-proves">What it proves</a>
         </div>
@@ -265,6 +267,52 @@ the documentation had predicted all along.</p>
 </div>
 </section>
 
+<section id="results">
+<h2 class="sec">Every model, identical folds, two years</h2>
+
+<p class="lede">Every model on identical folds: two years, 92 weekly folds, 200 scenarios,
+seasonal naive as the reference. Weekly rather than daily because the regime model refits a
+hidden Markov model from scratch on an expanding window and costs 7.85 s a fold against the
+jump diffusion's 0.01 s — eight hundred times more, nearly all of it re-deriving the same
+two states.</p>
+
+<table><thead><tr><th>node</th><th>model</th><th>CRPS</th><th>skill</th>
+<th>p10</th><th>p90</th><th>MAE</th><th>cov80</th></tr></thead><tbody>
+<tr><td rowspan="5">NP15</td><td><b>regime switching</b></td><td><b>7.338</b></td><td>+6.0%</td><td>2.817</td><td>2.388</td><td>9.533</td><td>86.9%</td></tr>
+<tr><td>seasonal naive</td><td>7.809</td><td>ref</td><td>3.016</td><td>3.126</td><td>9.712</td><td><b>43.8%</b></td></tr>
+<tr><td>jump diffusion, pre-0.3 fit</td><td>8.014</td><td>&minus;2.6%</td><td>2.361</td><td>3.687</td><td>10.083</td><td>79.4%</td></tr>
+<tr><td>jump diffusion</td><td>8.390</td><td>&minus;7.4%</td><td>3.220</td><td>3.334</td><td>9.454</td><td>92.7%</td></tr>
+<tr><td>jump diffusion, raw prices</td><td>11.383</td><td>&minus;45.8%</td><td>3.657</td><td>4.458</td><td>14.515</td><td>87.1%</td></tr>
+<tr><td rowspan="5">SP15</td><td><b>regime switching</b></td><td><b>8.873</b></td><td>+2.2%</td><td>3.053</td><td>3.188</td><td>11.870</td><td>85.7%</td></tr>
+<tr><td>seasonal naive</td><td>9.070</td><td>ref</td><td>3.593</td><td>3.580</td><td>11.199</td><td><b>42.9%</b></td></tr>
+<tr><td>jump diffusion</td><td>9.779</td><td>&minus;7.8%</td><td>3.653</td><td>3.655</td><td>11.849</td><td>93.3%</td></tr>
+<tr><td>jump diffusion, pre-0.3 fit</td><td>10.658</td><td>&minus;17.5%</td><td>3.814</td><td>4.131</td><td>13.906</td><td>77.7%</td></tr>
+<tr><td>jump diffusion, raw prices</td><td>16.335</td><td>&minus;80.1%</td><td>4.876</td><td>5.725</td><td>22.570</td><td>86.3%</td></tr>
+<tr><td rowspan="5">PG&amp;E Bay</td><td><b>regime switching</b></td><td><b>7.679</b></td><td>+6.5%</td><td>2.987</td><td>2.450</td><td>9.966</td><td>85.6%</td></tr>
+<tr><td>seasonal naive</td><td>8.213</td><td>ref</td><td>3.201</td><td>3.290</td><td>10.191</td><td><b>42.3%</b></td></tr>
+<tr><td>jump diffusion, pre-0.3 fit</td><td>8.408</td><td>&minus;2.4%</td><td>2.431</td><td>3.791</td><td>10.747</td><td>79.2%</td></tr>
+<tr><td>jump diffusion</td><td>8.621</td><td>&minus;5.0%</td><td>3.247</td><td>3.306</td><td>9.987</td><td>92.3%</td></tr>
+<tr><td>jump diffusion, raw prices</td><td>11.178</td><td>&minus;36.1%</td><td>3.643</td><td>4.247</td><td>14.080</td><td>86.1%</td></tr>
+</tbody></table>
+
+<p>Three readings, in ascending order of how much they should change your mind.</p>
+
+<p><b>Deseasonalizing is worth more than the rest of the model.</b> Turning <code>seasonal</code>
+off costs 36 to 80 per cent — the largest single effect on the board, and it is a
+preprocessing step rather than a model.</p>
+
+<p><b>The baseline's nominal 80% interval covers 42 to 44% of outcomes.</b> It places second
+or third on CRPS while being wrong about its own uncertainty by nearly half, because a
+bootstrap around a seasonal mean has no representation of a spike in it at all. A ranking
+that printed CRPS alone would recommend it.</p>
+
+<p><b>Regime switching wins everywhere, by 2 to 6 per cent.</b> On three months of synthetic
+prices the same comparison showed +40%. The distance between those two numbers is most of
+what a real dataset buys, and it is why the previous version of this page should not have
+been read as a result.</p>
+
+</section>
+
 <section id="which-hours">
 <h2 class="sec">The ranking reverses on the hours anyone cares about</h2>
 
@@ -307,11 +355,100 @@ the tail.</p>
 
 </section>
 
+<section id="timescales">
+<h2 class="sec">The fix that made the score worse</h2>
+
+<p class="lede">The half-life correction above made the score <em>worse</em> at two of three
+nodes. Following that is how the page ends up somewhere more interesting than a fix.</p>
+
+<p>The pre-0.3 fit beats the corrected one at NP15 and PG&amp;E Bay while reporting a
+half-life of 46 and 42 hours against a measured 12. A parameter can be wrong and the
+forecast built on it can score better:</p>
+
+<table><thead><tr><th>node</th><th>setting</th><th>&alpha;</th><th>half-life</th>
+<th>&sigma;</th><th>stationary SD</th><th>cov80</th></tr></thead><tbody>
+<tr><td rowspan="2">NP15</td><td>corrected</td><td>0.0762</td><td>9.09 h</td><td>7.39</td><td>19.65</td><td>92.7%</td></tr>
+<tr><td>pre-0.3</td><td>0.0150</td><td>46.11 h</td><td>3.17</td><td>18.42</td><td><b>79.4%</b></td></tr>
+<tr><td rowspan="2">SP15</td><td>corrected</td><td>0.1191</td><td>5.82 h</td><td>9.37</td><td>20.36</td><td>93.3%</td></tr>
+<tr><td>pre-0.3</td><td>0.0111</td><td>62.51 h</td><td>3.05</td><td>20.57</td><td>77.7%</td></tr>
+<tr><td rowspan="2">PG&amp;E Bay</td><td>corrected</td><td>0.0907</td><td>7.64 h</td><td>8.18</td><td>20.08</td><td>92.3%</td></tr>
+<tr><td>pre-0.3</td><td>0.0166</td><td>41.83 h</td><td>3.40</td><td>18.83</td><td><b>79.2%</b></td></tr>
+</tbody></table>
+
+<p><b>The two fits describe the same long-run spread by opposite routes</b> — slow reversion
+with small shocks, or fast reversion with large ones — and their stationary standard
+deviations agree to within a point. They are nearly observationally equivalent in the
+marginal, which is the identification problem the model's own first paragraph warns about.</p>
+
+<p>Over a day they are not equivalent. Started from the last observed residual, a 46-hour
+half-life stays near its anchor and covers 79.4% against a nominal 80%; a 9-hour half-life
+reaches most of its stationary width inside the forecast window and covers 92.7%. <b>The old
+estimator was wrong twice in ways that cancelled at a 24-hour horizon.</b> Correcting the
+exclusion rule fixed the half-life and broke the cancellation, because &sigma; is now
+estimated from residuals that include the jump reversions and absorbs their magnitude as
+diffusion.</p>
+
+<p>The obvious refinement does not work either. Taking the slope from the transitions that
+keep the reversions and &sigma; from those that do not gives the right half-life with
+&sigma; near 3.5 — and a stationary spread of 7.7 to 8.9 against an observed residual
+standard deviation of about 21. Those reversions carry variance the process needs.</p>
+
+<h3>There is no single half-life to estimate</h3>
+
+<p>If one Ornstein&ndash;Uhlenbeck process generated the residual its autocorrelation would
+be exponential, and the half-life implied at every lag would be the same number. It is not:</p>
+
+<table><thead><tr><th>node</th><th>h=1</th><th>h=3</th><th>h=12</th><th>h=24</th>
+<th>h=96</th><th>h=168</th><th>h=720</th></tr></thead><tbody>
+<tr><td>NP15</td><td>7.7</td><td>7.3</td><td>14.2</td><td>96.5</td><td>98.6</td><td>142.2</td><td>358.2</td></tr>
+<tr><td>SP15</td><td>5.6</td><td>5.0</td><td>8.7</td><td>85.8</td><td>102.2</td><td>143.7</td><td>411.2</td></tr>
+<tr><td>PG&amp;E Bay</td><td>7.3</td><td>6.9</td><td>13.3</td><td>87.1</td><td>88.5</td><td>128.2</td><td>322.4</td></tr>
+</tbody></table>
+
+<p>It rises by a factor of fifty across the range. These are superposed timescales — scarcity
+resolving over hours, fuel and hydro conditions over weeks — and a single AR(1) has to pick a
+compromise between them. <b>Which compromise is exactly what the exclusion rule was deciding:</b>
+dropping the fastest reversions pushed the estimate toward the slow component, keeping them
+pulls it toward the fast one.</p>
+
+<p>So "the half-life" was the wrong thing to have been arguing about. Both numbers are real
+features of the series and neither is the parameter, because the parameter does not exist.
+The honest fix is a two-component model, which is a larger change than a flag, and that
+belongs on a roadmap rather than in a footnote.</p>
+
+<h3>And the profile leaves a daily cycle behind</h3>
+
+<p>The residual autocorrelation around the daily lag, where a smooth decay has nothing:</p>
+
+<table><thead><tr><th>node</th><th>h=20</th><th>h=22</th><th>h=23</th><th>h=24</th>
+<th>h=25</th><th>h=26</th><th>h=28</th></tr></thead><tbody>
+<tr><td>NP15</td><td>0.649</td><td>0.720</td><td>0.789</td><td><b>0.842</b></td><td>0.777</td><td>0.701</td><td>0.616</td></tr>
+<tr><td>SP15</td><td>0.549</td><td>0.642</td><td>0.747</td><td><b>0.824</b></td><td>0.729</td><td>0.619</td><td>0.518</td></tr>
+<tr><td>PG&amp;E Bay</td><td>0.627</td><td>0.704</td><td>0.774</td><td><b>0.826</b></td><td>0.759</td><td>0.682</td><td>0.593</td></tr>
+</tbody></table>
+
+<p>A sharp peak at exactly 24 hours, 1.33 to 1.54 times the mean of its neighbours at lags 20
+and 28. The series has been deseasonalized and still has a daily cycle in it, because the
+profile is additive and estimated once: a median per hour-of-week bucket removes the
+<em>average</em> daily shape but not day-to-day variation in that shape's amplitude — and the
+amplitude of a Californian daily cycle varies enormously with how much solar is on the
+system.</p>
+
+<p>This matters more than it looks. The jump model's docstring is explicit that fitting raw
+prices "measures the diurnal cycle as if it were mean reversion, and reports a half-life of a
+few hours for every market on earth," and the deseasonalizing option exists to prevent
+precisely that. <b>A partial removal does a partial version of the same thing</b>, and the
+short-lag half-life estimates above are contaminated by it. The leaderboard says removing the
+shape at all is worth 36 to 80 per cent, so removing it <em>well</em> is where the next
+improvement is — not in the jump classifier that three of these findings have been about.</p>
+
+</section>
+
 <section id="what-was-wrong">
 <h2 class="sec">Four claims, tested</h2>
 
-<p class="lede">Four claims this library made about itself, tested against the two years
-above. Three were wrong, and one of the three was a finding of mine that a second year of
+<p class="lede">Three more claims this library made about itself, tested against the two
+years above. All three were wrong, and the first was a finding of mine that a second year of
 data deleted.</p>
 
 <h3>A finding that did not survive its own control</h3>
@@ -383,19 +520,35 @@ and code reading state 1 as the scarce one is wrong at two of these three nodes.
 <section id="what-it-proves">
 <h2 class="sec">And what it does not</h2>
 
-<p>A leakage-safe harness does not make a model good. It makes a comparison honest, and
-on this data the honest comparison is that a trivial baseline wins the average and loses
-the hours anyone is paying for.</p>
+<p>A leakage-safe harness does not make a model good. It makes a comparison honest, and on
+this data the honest comparison is uncomfortable in three directions at once: a trivial
+baseline wins the average and loses the hours anyone is paying for; the one structural model
+that wins outright wins by 2 to 6 per cent rather than the 40 the synthetic fixture
+advertised; and the largest effect on the whole board is a preprocessing step that is still
+leaving a daily cycle in its own output.</p>
 
 <p>Two years of one market is still two years of one market. Nothing above should be cited
 as a property of electricity prices; the point of the harness is that the same comparison
 re-runs on whichever period and node the reader actually cares about, and the explorer is
 there so that is a slider rather than a request.</p>
 
-<p>What does generalize is the method. Fix the evaluation before the models. Report the
-hour classes, not only the mean. Measure the agreement between any second implementation
-and the first rather than trusting it. And when the data contradicts something you have
-already written down, the second year is worth more than the first finding.</p>
+<p>What does generalize is the method, and most of it is about what to do when a result
+disagrees with you:</p>
+
+<ul class="body">
+  <li><b>Fix the evaluation before the models</b>, and demonstrate the leak rather than
+      claiming the harness prevents it.</li>
+  <li><b>Report the hour classes, not only the mean.</b> A ratio of means over a skewed
+      distribution answers a question about the common case, whatever it was asked.</li>
+  <li><b>Measure the agreement of any second implementation</b> rather than trusting it.
+      Writing that check here found the first version of the check was wrong.</li>
+  <li><b>When one more year deletes your finding, the year is worth more than the finding.</b>
+      The far-tail asymmetry above was significant on 2025 and gone on 2024&ndash;2025.</li>
+  <li><b>When a fix makes the score worse, follow it.</b> Correcting the half-life cost CRPS
+      at two nodes, and following that is what turned up a residual with two timescales in
+      it and a deseasonalizer that leaves a daily cycle behind — neither of which was
+      visible from the thing being fixed.</li>
+</ul>
 
 </section>
 
