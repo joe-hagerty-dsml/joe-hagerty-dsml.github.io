@@ -27,13 +27,24 @@ MONTHS = [
 ]
 
 
-def month_starts(year: int = 2025) -> list[int]:
-    """Hour index of the first hour of each month, plus the year end."""
-    base = datetime(year, 1, 1, tzinfo=UTC)
+YEAR = 2025
+
+
+def month_starts(start: datetime, year: int = YEAR) -> list[int]:
+    """Hour index of each month boundary of ``year``, relative to ``start``.
+
+    Anchored on the asset's own declared start rather than on the year,
+    because the two stopped being the same thing. The file grew a second
+    year for nodal's backtests, and offsets measured from January 2025
+    then addressed January 2024 - so "August" drew August of the wrong
+    year, with a page around it still naming 2025. Nothing raised.
+    """
     out = []
     for m in range(1, 13):
-        out.append(int((datetime(year, m, 1, tzinfo=UTC) - base).total_seconds() // 3600))
-    out.append(int((datetime(year + 1, 1, 1, tzinfo=UTC) - base).total_seconds() // 3600))
+        out.append(int((datetime(year, m, 1, tzinfo=UTC) - start).total_seconds() // 3600))
+    out.append(int((datetime(year + 1, 1, 1, tzinfo=UTC) - start).total_seconds() // 3600))
+    if out[0] < 0:
+        raise ValueError(f"{DATA.name} starts {start:%Y-%m-%d}, after the start of {year}")
     return out
 
 
@@ -42,12 +53,20 @@ def build(mode: str = "light"):
 
     raw = json.loads(DATA.read_text())
     order = list(raw["nodes"])
+    start = datetime.fromisoformat(raw["start"]).astimezone(UTC)
+    bounds = month_starts(start)
     data = {
         "nodes": raw["nodes"],
         "order": order,
-        "monthStart": month_starts(),
+        "monthStart": bounds,
         "monthName": MONTHS,
     }
+    hours = len(next(iter(raw["nodes"].values()))["values"])
+    if bounds[-1] > hours:
+        raise ValueError(
+            f"{DATA.name} holds {hours} hours from {start:%Y-%m-%d}, which does not "
+            f"reach the end of {YEAR} (needs {bounds[-1]})"
+        )
     for v in data["nodes"].values():
         v.pop("gaps", None)
 

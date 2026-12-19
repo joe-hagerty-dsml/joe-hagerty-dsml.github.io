@@ -14,7 +14,7 @@ year of CAISO had a choice between depending on a dispatch optimizer and writing
 second time. Neither is a good answer, and the second is the one that actually happens.</p>
 
 <p>So the fetch, the cache and the normalization moved out and nothing else came with them.
-<b>There is no modelling here, deliberately.</b> A package that both retrieves data and has
+<b>There is no modeling here, deliberately.</b> A package that both retrieves data and has
 opinions about it is one you cannot audit by looking at the data — any disagreement between
 two studies becomes a question about which layer introduced it. Keeping the boundary at the
 edge of the network means a number is either what the ISO published or it is the model's, and

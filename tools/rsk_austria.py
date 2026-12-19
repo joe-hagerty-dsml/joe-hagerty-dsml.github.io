@@ -102,7 +102,7 @@ property of the hexagons underneath it.</p>
 
 <h3>Cumulative history against the contemporaneous value</h3>
 
-<p>Every hazard has two forms, and which one drives the risk is a modelling choice that is
+<p>Every hazard has two forms, and which one drives the risk is a modeling choice that is
 usually made silently. Its <b>spot</b> form is what the conductor is carrying today - the
 field as the cube ships it. Its <b>cumulative</b> form is what the window has put on it by
 today. For an accumulator the shipped field already <em>is</em> the running total, and

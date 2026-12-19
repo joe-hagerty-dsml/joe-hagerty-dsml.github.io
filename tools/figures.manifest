@@ -25,12 +25,14 @@ pack    heat-generation
 pack    fade-identifiability
 pack    fault-signatures
 pack    pcs-sizing
-rsk     fragility
-rsk     exceedance-curve
-rsk     allocation
-rsk     convergence
 arb     caiso-monthly-capture
 arb     caiso-forecast-sensitivity
 arb     caiso-nodal-basis
 arb     caiso-model-value
 arb	caiso-generation-value
+
+# rsk and hzrd build their figures straight into assets/fig from the
+# website's own scripts, against the Austrian data, so they have no entries
+# here. Four rsk rows used to sit above pointing at the library's
+# pre-rewrite figures; no page had referenced them since the rewrite, and
+# copy_figures kept restoring them into assets/fig as orphans.

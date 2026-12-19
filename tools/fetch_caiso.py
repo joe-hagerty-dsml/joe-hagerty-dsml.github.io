@@ -33,7 +33,10 @@ NODES = {
     "SP15": "TH_SP15_GEN-APND",
     "PGEB": "SLAP_PGEB-APND",
 }
-START = datetime(2025, 1, 1, tzinfo=UTC)
+# Two years. One is enough to fit on and score; two is what a rolling-origin
+# backtest needs before the folds stop overlapping each other's training data,
+# and it is the only way to ask whether a model learned the year or the market.
+START = datetime(2024, 1, 1, tzinfo=UTC)
 END = datetime(2026, 1, 1, tzinfo=UTC)
 
 
@@ -57,6 +60,10 @@ def main() -> None:
         print(f"  {label:5s} {s.describe().splitlines()[-1]}")
         if cov["missing"]:
             print(f"        {cov['missing']} missing intervals, first gaps: {s.gaps()[:3]}")
+        # Same hourly grid for all three nodes, so it is recorded once rather
+        # than per node - repeating it would triple the file for nothing.
+        out["hours"] = int(s.values.size)
+
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, separators=(",", ":")))

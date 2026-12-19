@@ -56,7 +56,7 @@ together rather than carrying a headline number forward.</p>
 PANEL_SECTION = (
     r"""
 <p>The page you are reading is the output of one run with parameters I chose.
-<a href=\"""" + PANEL + r"""\"><b>The dispatch explorer</b></a> is the other arrangement: the
+<a href='""" + PANEL + r"""'><b>The dispatch explorer</b></a> is the other arrangement: the
 whole settled year ships with the page, and the battery is solved in your browser against
 whichever node, month and machine you pick. Power, duration, round-trip efficiency, cycle
 cost and forecast error are all sliders, and the capture rate re-reports on every change.</p>

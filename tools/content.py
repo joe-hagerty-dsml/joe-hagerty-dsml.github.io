@@ -11,6 +11,7 @@ from __future__ import annotations
 import arb_caiso
 import hzrd_austria
 import mkt_content
+import nodal_caiso
 import rsk_austria
 from build_pages import GH, Library, Section, eq, fig, note, table
 
@@ -213,24 +214,14 @@ NODAL = Library(
     docs=[("Mathematical reference", "docs/theory.md")],
     sections=[
         Section(
+            "The data",
+            "Two settled years, three nodes, no gaps",
+            nodal_caiso.DATA,
+        ),
+        Section(
             "The harness",
             "Fix the evaluation first",
-            """
-<p class="lede">Published price-forecasting results are mostly not comparable with one
-another. Different ISO, different period, different split, different metric, and often
-enough a look at the future that nobody mentions because nobody noticed. A model that
-beats a baseline under an evaluation it chose for itself has demonstrated very little.</p>
-
-<p>So in this library the backtest harness is the primary thing and the models are its
-clients. Every model gets identical folds. Every model returns the same scenario type, so
-a seasonal-naive baseline and a regime-switching model are interchangeable at the call
-site. Ranking is by CRPS, with pinball loss at the tenth and ninetieth percentiles for
-the tails.</p>
-
-<p><code>RollingOrigin</code> owns the splits, and a test asserts that no fold's training
-window reaches past its test window. That test exists because the assertion is cheap and
-the failure is silent.</p>
-"""
+            nodal_caiso.HARNESS
             + fig(
                 "nodal/rolling-origin",
                 "An expanding training window, a gap, then a fixed-length test window, stepping "
@@ -255,26 +246,20 @@ the first is the one that gets people:</p>
 """,
         ),
         Section(
+            "The leak",
+            "So here is one, with a dial on it",
+            nodal_caiso.LEAK,
+        ),
+        Section(
             "Price structure",
             "Power prices jump, and the jumps come back down",
-            """
-<p>A power price reverts to a level, it spikes, and the spikes decay. That last property
-is the one that decides what kind of model you need, and it rules out the obvious
-alternative before you have written any code.</p>
-"""
+            nodal_caiso.STRUCTURE
             + eq(
                 "jump-diffusion",
                 "The change in X at time t equals kappa times the quantity theta minus X at t, times dt, plus sigma times the change in a Wiener process, plus the change in a jump process.",
                 "md",
             )
-            + """
-<p>You could fit something with heavy-tailed independent innovations instead. It would
-match the marginal distribution of prices essentially perfectly, and it would be useless,
-because it generates a three-thousand-dollar hour and then treats the next hour as a
-fresh draw. Real scarcity decays within hours. On this sample the half-life is 3.8 hours,
-and a battery deciding whether to hold its charge cares about that number far more than
-it cares about the shape of the marginal.</p>
-"""
+            + nodal_caiso.STRUCTURE_TAIL
             + eq(
                 "spike-halflife",
                 "The half-life equals the natural logarithm of two divided by kappa.",
@@ -294,79 +279,19 @@ it cares about the shape of the marginal.</p>
             ),
         ),
         Section(
-            "Results",
-            "Three months of ERCOT, identical folds",
-            """
-<p>HB_HOUSTON at a day-ahead horizon, every model on the same folds, ranked by CRPS
-against a seasonal-naive reference.</p>
-"""
-            + table(
-                ["model", "CRPS", "skill", "p10", "p90", "MAE", "cov80"],
-                [
-                    [
-                        "regime switching",
-                        "6.073",
-                        "+39.8%",
-                        "1.431",
-                        "3.339",
-                        "9.305",
-                        "70.4%",
-                    ],
-                    [
-                        "jump diffusion",
-                        "6.869",
-                        "+31.9%",
-                        "2.113",
-                        "3.444",
-                        "8.986",
-                        "79.8%",
-                    ],
-                    [
-                        "seasonal naive",
-                        "10.088",
-                        "ref",
-                        "4.298",
-                        "4.446",
-                        "12.943",
-                        "43.2%",
-                    ],
-                ],
-            )
-            + """
-<p>The column to read first is the last one. The baseline's nominal eighty percent
-interval covers 43.2% of outcomes, which means it is not simply less accurate than the
-structural models, it is wrong about its own uncertainty by nearly a factor of two. A
-bootstrap around a seasonal mean has no representation of scarcity in it at all, so it
-cannot produce an interval wide enough to contain a spike.</p>
-
-<p>Jump diffusion lands at 79.8%, within noise of nominal. Regime switching wins on CRPS
-and gives some of that back at 70.4%, which makes it sharper and mildly overconfident.
-Whether that trade is acceptable depends entirely on what the forecast feeds.</p>
-"""
-            + fig("nodal/leaderboard", "Coverage on the right, CRPS on the left.")
-            + fig(
-                "nodal/scores-by-horizon",
-                "Skill decays with horizon, as it has to. A single headline number at one horizon "
-                "hides which part of this curve a model is actually good on.",
-            ),
+            "Which hours",
+            "The ranking reverses on the hours anyone cares about",
+            nodal_caiso.HOURS,
+        ),
+        Section(
+            "What was wrong",
+            "Four claims, tested",
+            nodal_caiso.WRONG,
         ),
         Section(
             "What it proves",
             "And what it does not",
-            """
-<p>A leakage-safe harness does not make a model good. It makes a comparison honest. The
-structural models here beat a seasonal baseline by a wide margin, and that is a statement
-about the baseline at least as much as about them.</p>
-
-<p>Three months of one hub is a demonstration, not a result. The harness exists so the
-same comparison can be re-run on a period and a node that matter to whoever is asking.
-Nothing in the leaderboard above should be cited as a property of ERCOT.</p>
-
-<p>Coverage and sharpness trade against each other and the board reports both rather than
-collapsing them into one number. The CRPS winner on this sample is overconfident, and if
-the output were sizing a reserve rather than placing a bid, that would be the column that
-mattered.</p>
-""",
+            nodal_caiso.PROVES,
         ),
     ],
 )
@@ -580,7 +505,7 @@ question about your own forecasting setup.</p>
 MKT = Library(
     slug="mkt",
     role="market data",
-    standfirst="Power market data: fetch, cache, normalize. No modelling, "
+    standfirst="Power market data: fetch, cache, normalize. No modeling, "
     "deliberately.",
     blurb="The ISO fetch, the on-disk cache and the normalization, kept out of "
     "the libraries that consume them.",

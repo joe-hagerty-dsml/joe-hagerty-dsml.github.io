@@ -213,13 +213,38 @@ uses rather than demos written for the occasion.
 ## Ordering, and why
 
 ```
-Phase 0  plat.Panel ................ unblocks five artifacts
-Phase 1  arb ....................... CAISO fetch lands here, loader exists
-Phase 2  nodal ..................... reuses the CAISO data entirely
+Phase 0  plat.Panel ................ done - unblocked five artifacts
+Phase 1  arb ....................... done - CAISO fetch landed here, plus mkt
+Phase 2  nodal ..................... done - reused the CAISO data entirely
 Phase 3  firm ...................... reuses CAISO, completes forecast → value
 Phase 4  filt ...................... reuses all three series, no new data
 Phase 5  pack ..................... new dataset, fully independent
 ```
+
+### What phases 0-2 actually cost, against the estimate
+
+The plan said one CAISO fetch would serve four phases, and that held: nodal
+added a second year and three nodes to the same file and wrote no fetch code at
+all. What it did not anticipate was **mkt** - the fetch turned out to want its
+own library rather than a module inside arb, because four consumers of the same
+prices should not each normalize them. That was unplanned and is the reason
+phase 1 ran long.
+
+The plan also said the expensive part is "finding the four or five things that
+were wrong once the model met real data," and that nodal would want a real
+dataset, an interactive artifact, the mathematics and the findings. All four
+landed. The findings were five rather than four, and the most useful one was a
+finding of my own that a second year of data deleted - see
+`docs/nodal-findings.md`, section 2. That was not in the estimate and is the
+single best argument for the second year.
+
+One cost the plan missed entirely: changing a test fixture is not a local
+change. Correcting nodal's synthetic prices so its spikes decay - which they had
+to, since the module docstring argues at length that the alternative is useless
+- moved four assertions, every figure in the repository, the README's
+leaderboard table and two pieces of alt text. Budget for that in phases 3-5,
+because `SyntheticSource` is shared and `filt`'s fixtures will have the same
+property.
 
 One CAISO fetch serves phases 1–4. Running them in any other order pays for it
 more than once.
