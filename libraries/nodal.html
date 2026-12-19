@@ -160,13 +160,16 @@ from a lag shorter than the horizon — the leak that actually happens in price 
 the one <code>lagged()</code> refuses at construction rather than leaving to be noticed in
 a score.</p>
 
+<p>NP15, 641 daily folds, 100 scenarios — the explorer's own defaults, so these are the
+numbers it prints:</p>
+
 <table><thead><tr><th>re-anchored every</th><th>CRPS</th>
 <th>apparent improvement</th></tr></thead><tbody>
-<tr><td>24 h — never inside its own window</td><td>$5.53</td><td>honest</td></tr>
-<tr><td>12 h</td><td>$4.63</td><td>16.2%</td></tr>
-<tr><td>6 h</td><td>$3.97</td><td>28.1%</td></tr>
-<tr><td>3 h</td><td>$3.11</td><td>43.8%</td></tr>
-<tr><td><b>1 h</b></td><td><b>$2.26</b></td><td><b>59.2%</b></td></tr>
+<tr><td>24 h — never inside its own window</td><td>$7.77</td><td>honest</td></tr>
+<tr><td>12 h</td><td>$7.46</td><td>4.0%</td></tr>
+<tr><td>6 h</td><td>$5.23</td><td>32.7%</td></tr>
+<tr><td>3 h</td><td>$4.51</td><td>41.9%</td></tr>
+<tr><td><b>1 h</b></td><td><b>$2.96</b></td><td><b>62.0%</b></td></tr>
 </tbody></table>
 
 <p><b>Nothing about the leaking output looks wrong.</b> The PIT histogram does not flatten
@@ -176,10 +179,13 @@ side that distinguishes a good forecast from a forecast that cheated. The only d
 structural, which is why the lag check is at construction and why the splitter owns the
 folds rather than advising on them.</p>
 
-<p>The embargo does not help here, and the dial will show you that too. An embargo blunts
-leakage through a slow-moving feature that straddles the boundary; it cannot touch a
-feature that reads inside the test window directly. Two different failures, and only one
-of them has a knob.</p>
+<p><b>The embargo does not help here</b>, and the dial will show you that too. Measured at
+0, 6, 12, 24 and 48 hours of embargo, the leak's advantage stays between 60 and 69% and
+moves non-monotonically, which is sampling rather than signal. An embargo blunts leakage
+through a slow-moving feature that straddles the boundary; it cannot touch a feature that
+reads inside the test window directly. Two different failures, and only one of them has a
+knob — which is worth knowing before an embargo is offered as the answer to a leakage
+question.</p>
 
 <p class="muted"><a href='../maps/nodal-evaluation-light.html'><b>The evaluation explorer</b></a> runs
 every model, fold by fold, in the browser — change the node, the horizon, the training
