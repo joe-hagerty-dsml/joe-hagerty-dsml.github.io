@@ -28,7 +28,9 @@ market produced a finding that a second year deleted — a far-tail asymmetry at
 second year is the control, and the section below on what was wrong starts with that one.</p>
 
 <p>The prices arrive through <a href="mkt.html">mkt</a>. A forecasting library should not
-also be a download manager, and four libraries here want the same series.</p>
+also be a download manager, and several libraries here want the same series. CAISO and ERCOT
+go to its hand-rolled loaders; MISO, PJM and SPP go through its gridstatus wrapper, so
+<code>MktSource</code> routes nine markets and owns none of the fetching.</p>
 
 <h3>The two years are not the same market</h3>
 

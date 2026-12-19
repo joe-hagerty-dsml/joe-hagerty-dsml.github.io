@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 WHY = r"""
-<p class="lede">Four libraries in this suite want the same prices. <a href="arb.html">arb</a>
-scores a dispatch against them, <a href="nodal.html">nodal</a> forecasts them,
-<a href="firm.html">firm</a> needs the generation published beside them, and
-<a href="filt.html">filt</a> wants their tails.</p>
+<p class="lede">Several libraries in this suite want the same prices.
+<a href="arb.html">arb</a> scores a dispatch against them,
+<a href="nodal.html">nodal</a> forecasts them, <a href="firm.html">firm</a> needs the
+generation published beside them, and <a href="filt.html">filt</a> wants their tails. Two of
+those read this package today and the other two are why it is shaped the way it is.</p>
 
 <p>The loaders used to live inside <code>arb</code>. That made the one library which
 <em>consumes</em> prices also the library that <em>owns</em> them, so anything else wanting a
@@ -24,6 +25,59 @@ you can always tell which.</p>
 174 tests ran green before and after, the test file was split along the same line the code
 was — the loader contract and the ERCOT parsers went with the loaders, the basis arithmetic
 stayed — and the vendored copy was deleted rather than left behind to drift.</p>
+"""
+
+TIERS = r"""
+<p class="lede">Nine markets, two tiers, and the split is the interesting decision.
+CAISO and ERCOT are written by hand. MISO, PJM, ISO-NE, NYISO, SPP, IESO and AESO wrap
+<a href="https://github.com/gridstatus/gridstatus">gridstatus</a> and are normalized onto the
+same <code>PriceSeries</code>.</p>
+
+<p>The two hand-rolled loaders exist because they encode findings a generic adapter would
+lose: the ancillary regions that answer with structural zeros, the GMT columns that are the
+only unambiguous ones in an OASIS response, the month-ish span beyond which OASIS stops
+answering. Those cost real time to find and they are worth owning.</p>
+
+<p><b>There is no comparable finding to protect for the other seven.</b> What there is
+instead is seven ISOs quietly changing endpoint shapes, and a maintained library that tracks
+them is worth more than seven adapters this suite would have to chase. So the wrapper's whole
+job is the boundary: take whatever gridstatus returns and produce the one shape everything
+downstream sees. Below that boundary the tier a series came from is not visible, which is the
+point of having one.</p>
+
+<p>That makes it an extra rather than a dependency. This package is numpy-only and fetches
+with <code>urllib</code>; gridstatus brings pandas and a good deal besides, and a library that
+wants a year of CAISO should not install pandas to get it.</p>
+
+<table><thead><tr><th>ISO</th><th>day-ahead</th><th>real-time, 5 min</th>
+<th>real-time, hourly</th></tr></thead><tbody>
+<tr><td>CAISO, ERCOT</td><td>hand-rolled</td><td>hand-rolled</td><td>&mdash;</td></tr>
+<tr><td>PJM, ISO-NE, NYISO</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td></tr>
+<tr><td>MISO, SPP, IESO</td><td>&#10003;</td><td>&#10003;</td><td>&mdash;</td></tr>
+<tr><td>AESO</td><td colspan="3">pool price only &mdash; there is no node to ask about</td></tr>
+</tbody></table>
+
+<p>Three of those gaps are real rather than missing work. <b>MISO, SPP, IESO and CAISO have
+no hourly real-time feed</b> — they publish five-minute and nothing between that and
+day-ahead, so <code>to_hourly()</code> is how you get there, and it averages, so the number
+means what an hourly settlement would have meant. <b>ERCOT is not routed through gridstatus
+at all</b>, because it has no per-dataset LMP methods there. And <b>Alberta runs a
+single-price pool</b>, so asking it for a locational price is a category error rather than a
+missing dataset — which is why it has its own exception type.</p>
+
+<h3>The refusals have to work without the extra installed</h3>
+
+<p>Asking SPP for an hourly real-time feed used to raise <code>ImportError: the
+gridstatus-backed markets need: pip install 'mkt[grid]'</code>. The market validation ran
+<em>after</em> the client was constructed, so a question that is answerable from a dispatch
+table alone sent the reader to install a package that would not have fixed the call.</p>
+
+<p>All four refusals — an unknown ISO, a pool market, a market an ISO does not publish, an
+unknown market code — are decidable without importing anything, so they now run before the
+import, and a test asserts it with gridstatus uninstalled. The wrapper also names a
+per-dataset method for every market rather than the uniform <code>get_lmp(market=...)</code>
+call, which still works and emits a deprecation warning on every use: a wrapper whose whole
+justification is absorbing upstream churn should not be the thing that propagates it.</p>
 """
 
 CONVENTIONS = r"""
@@ -87,7 +141,7 @@ changelog.</p>
 """
 
 TESTS = r"""
-<p>Twenty-seven tests run offline against recorded shapes, because a suite that needs a
+<p>Forty-six tests run offline against recorded shapes, because a suite that needs a
 working internet connection fails for reasons unrelated to the code. They cover the parsing
 traps: a blank price is <code>nan</code> and not zero, because zero is a real clearing price
 and treating an absent one as zero puts free energy into a backtest; hour-ending 24 is the
@@ -95,11 +149,24 @@ last hour of a day and not the first of the next; the repeated fall-back hour is
 its flag; sub-hourly averages up rather than being sampled, because five-minute and hourly are
 different products.</p>
 
-<p><b>Two tests hit the live endpoint, and they are marked rather than removed.</b> A data
-package whose fetch is never exercised is tested everywhere except where it breaks. They pull
+<p><b>Five tests hit live endpoints, and they are marked rather than removed.</b> A data
+package whose fetch is never exercised is tested everywhere except where it breaks. Two pull
 one settled January day at NP15 and check it comes back as 24 hourly intervals at 100%
-coverage inside a sane price range, and that the second call does not go out to the network
-at all. CI can deselect them with <code>-m "not live"</code>; a person should not.</p>
+coverage inside a sane price range, and that the second call does not go out to the network at
+all. The other three go through the gridstatus tier — NYISO is keyless, so it is the cheapest
+real check of that whole path, and one of them rebuilds the total from its components to
+confirm <code>LMP = energy + congestion + loss</code> survives the normalization.</p>
+
+<p>All five pass, which matters more here than elsewhere: <b>the dispatch table is verified
+against gridstatus 0.37.0, and until those ran, that verification was a reading of its
+source.</b> CI deselects them with <code>-m "not live"</code> — a red build caused by an ISO
+having a bad morning teaches a team to ignore red builds, which costs more than the coverage
+is worth — and a person running the suite before a release should not.</p>
+
+<p>Three of the offline tests need pandas and skip without it, which only the gridstatus tier
+wants. They <em>skip</em>: a missing optional dependency is not a defect in this package, and
+the live grid tests used to raise <code>ImportError</code> in that situation and read like
+one.</p>
 
 <p class="muted">ERCOT is here with the same shapes and behind an API key the public endpoint
 now requires. Its parsers are tested; its request path is tested nowhere, because the account

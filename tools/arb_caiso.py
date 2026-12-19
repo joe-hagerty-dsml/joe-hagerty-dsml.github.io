@@ -20,9 +20,11 @@ Bay sub-LAP that carries congestion the hubs do not. <b>8,760 hours each, no gap
 the three</b> — which is worth stating because a backtest run over a series with a silent
 hole in it reports a capture rate no battery could have achieved.</p>
 
-<p>The prices arrive through <a href="mkt.html">mkt</a>, which exists because four libraries
-in this suite want the same data and the one that <em>consumes</em> prices should not also be
-the one that <em>owns</em> them.</p>
+<p>The prices arrive through <a href="mkt.html">mkt</a>, which exists because several
+libraries in this suite want the same data and the one that <em>consumes</em> prices should
+not also be the one that <em>owns</em> them. These loaders were <code>arb.markets</code>
+until they moved out; the module is gone rather than left behind to drift, and the 174 tests
+that covered it ran green on both sides of the move.</p>
 
 <h3>The node with the cheapest power is the node worth the most</h3>
 

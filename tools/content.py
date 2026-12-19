@@ -517,10 +517,10 @@ MKT = Library(
     role="market data",
     standfirst="Power market data: fetch, cache, normalize. No modeling, "
     "deliberately.",
-    blurb="The ISO fetch, the on-disk cache and the normalization, kept out of "
-    "the libraries that consume them.",
+    blurb="The ISO fetch, the on-disk cache and the normalization for nine "
+    "markets, kept out of the libraries that consume them.",
     chips=[
-        "CAISO OASIS, keyless",
+        "Nine ISOs, two tiers",
         "UTC, interval-beginning",
         "A gap stays a gap",
     ],
@@ -529,6 +529,11 @@ MKT = Library(
             "Why it is separate",
             "The library that consumes prices should not own them",
             mkt_content.WHY,
+        ),
+        Section(
+            "Nine markets",
+            "Two tiers, and the split is the decision",
+            mkt_content.TIERS,
         ),
         Section(
             "Conventions",
