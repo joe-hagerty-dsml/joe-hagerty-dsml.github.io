@@ -234,7 +234,7 @@ def build_terrain(mode: str = "light", decimate: int = 2):
 
 
 # IEC 60617 single-line symbols, drawn in a 24-unit box with the asset's
-# centre at (12, 12). Stroked and never filled, because a single-line
+# center at (12, 12). Stroked and never filled, because a single-line
 # diagram is a drawing of connectivity and a filled glyph reads as a data
 # point rather than as a device.
 SYMBOLS = {

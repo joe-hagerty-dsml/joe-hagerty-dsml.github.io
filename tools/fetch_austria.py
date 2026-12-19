@@ -50,7 +50,7 @@ MIN_KV = 220  # APG runs 220 and 380; below that is distribution
 ASSET_KINDS = ("tower", "portal", "transformer", "switch")
 
 # Tags worth carrying. Everything else on these nodes is survey provenance,
-# addresses or roof colours, which say nothing about how a structure loads.
+# addresses or roof colors, which say nothing about how a structure loads.
 ASSET_TAGS = (
     "design",
     "material",
@@ -203,7 +203,7 @@ def _substation_areas() -> list[dict]:
 
     A substation is a *site*, and what is in it is a set of separate nodes
     that know nothing about their site. The outline is the only thing that
-    joins them, so it has to be fetched as geometry rather than as a centre.
+    joins them, so it has to be fetched as geometry rather than as a center.
     """
     data = _overpass(
         f"[out:json][timeout:900];("
@@ -349,7 +349,7 @@ def build(refresh: bool = False) -> dict:
     payload = {
         "source": {
             "network": "OpenStreetMap via Overpass",
-            "licence": "ODbL",
+            "license": "ODbL",
             "min_kv": MIN_KV,
             "bbox": BBOX,
         },

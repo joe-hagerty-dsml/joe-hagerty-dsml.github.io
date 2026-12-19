@@ -65,7 +65,7 @@ the library.*
 
 **Real run.** A full year of CAISO day-ahead and real-time LMP at three nodes
 chosen to differ: NP15 hub (liquid), a congested sub-LAP (basis risk), and a
-solar-heavy node (negative prices). Plus AS clearing prices, so the co-optimised
+solar-heavy node (negative prices). Plus AS clearing prices, so the co-optimized
 case is real rather than assumed.
 
 **Artifact — the dispatch explorer.** Power rating, duration, round-trip
@@ -84,7 +84,7 @@ rate needs the perfect-foresight denominator to mean anything;
   first — the number a developer actually needs.
 - Whether cycle cost changes the *shape* of dispatch or only its volume.
   Testable: compare dispatch hour-histograms at two cycle costs with volume
-  normalised out.
+  normalized out.
 - The capture rate gained per 1% of forecast improvement, on real prices rather
   than on the synthetic study already published.
 - **The guard to re-examine:** the simultaneous charge-and-discharge warning

@@ -370,7 +370,7 @@ def _attach_equipment(substations, extract) -> None:
     tree = STRtree([p for p, _ in polys])
 
     # Each outline belongs to whichever substation we kept is nearest its
-    # centre; an outline with nothing within 3 km is a site we clipped away.
+    # center; an outline with nothing within 3 km is a site we clipped away.
     owner = {}
     for i, (poly, _) in enumerate(polys):
         c = poly.centroid

@@ -755,7 +755,7 @@ function platCompute(ctx, params) {
       'τ asks whether two perils move together across all years; λᵤ asks only '
       + 'about the corner, where both are at their worst. A pair can score near '
       + 'zero on the first and still matter on the second, which is why both '
-      + 'are here. Colour carries sign, so a negative cell is visible before '
+      + 'are here. Color carries sign, so a negative cell is visible before '
       + 'its number is read.']);
 
     report.push({

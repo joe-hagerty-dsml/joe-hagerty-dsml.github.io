@@ -761,9 +761,9 @@ def fig_drought_shrink_swell(mode):
     save(fig, "drought-shrink-swell", mode)
 
 # Only the two that plot a measurement rather than an illustration. The
-# other fifteen were idealized curves standing in for behaviour the
+# other fifteen were idealized curves standing in for behavior the
 # platform had not yet been run at scale; the Austrian window now shows
-# that behaviour in the data itself, so they were retired rather than
+# that behavior in the data itself, so they were retired rather than
 # left on the page beside it. Their functions above still work - the
 # curves are the physics - and re-adding a name here regenerates one.
 FIGURES = {

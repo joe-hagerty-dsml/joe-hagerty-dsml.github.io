@@ -29,7 +29,7 @@ def m(x: float) -> str:
 CHAIN = (
     r"""
 <p>A hazard index is dimensionless. It ranks cells and assets and refuses, by construction,
-to claim a millimetre of ice or a newton of load. That is the right behaviour for a physics
+to claim a millimetre of ice or a newton of load. That is the right behavior for a physics
 library and it is useless to anyone holding a budget, because the question is not which
 structure is worst but <em>how much to spend and where</em>.</p>
 
