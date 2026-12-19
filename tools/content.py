@@ -9,6 +9,7 @@ account comes from the commit that fixed it.
 from __future__ import annotations
 
 import arb_caiso
+import firm_caiso
 import hzrd_austria
 import mkt_content
 import nodal_caiso
@@ -314,7 +315,7 @@ FIRM = Library(
     slug="firm",
     role="generation scenarios",
     standfirst="Renewable generation forecasts that stay consistent from one "
-    "turbine to a whole ISO, and get more accurate for it.",
+    "turbine to a whole ISO - which is worth more than the accuracy it costs.",
     blurb="Coherent probabilistic renewable generation forecasting, site to ISO, with "
     "the full reconciliation ladder and calibration diagnostics.",
     chips=["Nested and crossed hierarchies", "MinT with Schäfer–Strimmer shrinkage"],
@@ -323,187 +324,72 @@ FIRM = Library(
         Section(
             "Three numbers",
             "Three people, three numbers, one fleet",
-            """
-<p class="lede">The scheduler wants a forecast for the site. The trader wants one for the
-zone. The reserve study wants one for the ISO. If those three numbers are produced
-independently they will not add up, and three people are now acting on three different
-descriptions of the same set of turbines.</p>
-
-<p>The usual fix is to forecast the sites and add them up, which guarantees consistency
-and throws away every aggregate model you built. On the fleet below that costs you 34%
-accuracy at the top level against simply not reconciling at all, because zone and
-system-level models see weather structure that no individual site sees.</p>
-
-<p>The better fix is to forecast everything, then project the whole vector back onto the
-set of forecasts that are internally consistent. A hierarchy is a summing matrix, and
-every series at every level is a fixed linear combination of the leaves.</p>
-"""
-            + eq(
-                "coherence",
-                "The vector y equals S times b, where S is a zero-one matrix with n rows and one column per leaf series.",
-                "md",
-            )
-            + """
-<p>Treating the structure as a column space rather than a tree is what lets a nested
-hierarchy, site inside zone inside ISO, and a crossed one, technology by region, run
-through exactly the same code.</p>
-"""
-            + eq(
-                "mint",
-                "The reconciled y-tilde equals S times the inverse of S transpose W inverse S, times S transpose W inverse, times the base forecast y-hat.",
-                "md",
-            )
-            + eq(
-                "projection",
-                "P squared equals P, and P times S equals S.",
+            firm_caiso.THREE_NUMBERS,
+        ),
+        Section(
+            "The fleet",
+            "Ten series, a year of metering, one 25 MW problem",
+            firm_caiso.FLEET,
+        ),
+        Section(
+            "The premise",
+            "Reconciliation is a no-op unless the forecaster makes it one",
+            firm_caiso.PREMISE,
+        ),
+        Section(
+            "Quantiles",
+            "Quantiles do not add, and the error is 14%",
+            eq(
+                "quantile-nonadditivity",
+                "The quantile of a sum is at most the sum of the quantiles.",
                 "sm",
-                "Idempotent, and it leaves an already-coherent forecast alone. The test suite asserts both.",
-            ),
+                note="Equality holds only under perfect dependence, which is why the gap "
+                "measures distance from it.",
+            )
+            + firm_caiso.QUANTILES,
         ),
         Section(
             "The ladder",
             "Five ways to reconcile, measured against each other",
-            """
-<p>Out-of-sample RMSE on a simulated fleet of three zones and twelve sites, broken out by
-level so you can see where each method wins and loses.</p>
-"""
-            + table(
-                ["method", "RMSE", "skill", "L3", "L2", "L1", "leaf"],
-                [
-                    ["base", "47.19", "—", "72.47", "67.39", "54.82", "31.74"],
-                    [
-                        "bottom_up",
-                        "63.13",
-                        "−33.8%",
-                        "159.49",
-                        "92.34",
-                        "63.98",
-                        "31.74",
-                    ],
-                    ["ols", "40.14", "+14.9%", "70.89", "58.10", "44.58", "26.40"],
-                    [
-                        "wls_struct",
-                        "44.15",
-                        "+6.4%",
-                        "93.27",
-                        "65.10",
-                        "46.80",
-                        "26.35",
-                    ],
-                    ["wls_var", "42.20", "+10.6%", "87.06", "64.57", "44.54", "24.47"],
-                    [
-                        "mint_shrink",
-                        "34.91",
-                        "+26.0%",
-                        "57.56",
-                        "54.22",
-                        "37.54",
-                        "22.79",
-                    ],
-                ],
-            )
-            + fig(
-                "firm/reconciliation-ladder",
-                "Minimum-trace reconciliation is 26% better than the unreconciled base at every "
-                "level of the hierarchy, including the leaves it did not have to improve. Bottom-up "
-                "sits at 2.2 times the base error on the top row and exactly equal to it on the "
-                "bottom, which is what summing the leaves and discarding everything else buys you.",
-            )
-            + """
-<p>MinT needs a covariance estimate, and on the short histories a real fleet gives you the
-sample covariance is badly conditioned. Schäfer–Strimmer shrinkage pulls it toward its
-diagonal by an intensity derived analytically rather than tuned, which matters because a
-tuned shrinkage parameter is one more thing to leak.</p>
-"""
+            firm_caiso.LADDER
             + eq(
-                "shrinkage",
-                "The shrunk W equals lambda times the diagonal of W-hat plus one minus lambda times W-hat.",
+                "mint",
+                "The reconciled forecast equals S times the inverse of S transpose W inverse S, "
+                "times S transpose W inverse, times the base forecast.",
                 "md",
-            ),
-        ),
-        Section(
-            "Quantiles",
-            "Quantiles do not add, and the error is 22%",
-            """
-<p>Reconciling a point forecast is linear algebra. Reconciling a distribution is not, and
-the reason is a result most people can state and then forget to apply: the quantile of a
-sum is not the sum of the quantiles unless everything peaks together.</p>
-"""
-            + eq(
-                "quantile-nonadditivity",
-                "The tau-quantile of X plus Y is at most the tau-quantile of X plus the tau-quantile of Y.",
-                "md",
-            )
-            + fig(
-                "firm/quantile-additivity",
-                "Adding the sites' own p99 values overstates this fleet's p99 by 22%. The dashed "
-                "line is the diagnostic that makes it concrete: force the sites to peak together "
-                "and the naive sum becomes exactly correct, which tells you that is the assumption "
-                "it was making all along.",
-            )
-            + """
-<p>So <code>firm</code> reconciles draws and takes quantiles afterwards. It costs more
-compute and it is the only way the answer comes out right.</p>
-""",
-        ),
-        Section(
-            "Calibration",
-            "Sharp and honest are different properties",
-            """
-<p>A forecast can be sharp and wrong, or honest and useless, and a single accuracy number
-cannot tell you which you have. The probability integral transform separates them: if the
-forecast distribution is correct, the transformed observations are uniform.</p>
-
-<p>For an ensemble the transform has to be randomized across ties, and the denominator is
-<i>m</i>+1 rather than <i>m</i>. That detail is not cosmetic. Dividing by <i>m</i> pushes
-upper outliers past one, where a histogram quietly discards them, and an overconfident
-forecast then reads as biased low. I had that wrong in an early version and the histogram
-looked plausible the whole time.</p>
-"""
-            + eq(
-                "randomized-pit",
-                "u at t equals one over m plus one, times the count of members below the observation plus a uniform random variable times the count of ties.",
-                "md",
-            )
-            + fig(
-                "firm/pit-histograms",
-                "Four failure modes, four distinct shapes. U-shaped means overconfident, a central "
-                "hump means underconfident, a slope means biased. Reading the shape tells you what "
-                "to fix; a scalar calibration score tells you only that something is wrong.",
-            )
-            + """
-<p>The Hersbach decomposition then splits the mean CRPS into reliability, resolution and
-the irreducible uncertainty in the climatology, so an improvement can be attributed to
-one of them rather than merely observed.</p>
-"""
-            + eq(
-                "hersbach",
-                "Mean CRPS equals reliability minus resolution plus uncertainty.",
-                "sm",
+                note="Every rung differs only in W. OLS takes the identity; wls_var takes the "
+                "diagonal of the error covariance; MinT takes the whole thing, which is where "
+                "the trouble starts.",
             ),
         ),
         Section(
             "When MinT loses",
-            "When the best method on this page is the wrong choice",
-            """
-<p>MinT estimates an <i>n</i>×<i>n</i> covariance from your history, and that has a cost
-that does not show up in the table above. On 22 series with two months of data it won on
-every seed I tried. On 8 series with forty days it won less than half the time, and OLS,
-which estimates nothing at all, was competitive. Run <code>reconciliation_study</code> on
-your own fleet before picking.</p>
-
-<p>Bottom-up is catastrophic on this fleet and it is the best method on the board when
-the aggregate models carry no information the leaves lack. That crossover is measured in
-the docs rather than asserted, because which side of it you are on is an empirical
-question about your own forecasting setup.</p>
-"""
-            + fig(
-                "firm/sharpness-calibration",
-                "There is also a cost nobody advertises: reconciliation sharpens the lower levels "
-                "past what the errors justify. It narrows the plant-level 80% interval by a third "
-                "and drops its coverage from 81% to 73%. Anything sizing a site-level reserve from "
-                "a reconciled interval needs to check its own coverage before trusting it.",
+            "And why the documented reason was the wrong one",
+            firm_caiso.MINT
+            + eq(
+                "shrinkage",
+                "The shrunk covariance equals lambda times the diagonal of the estimate plus "
+                "one minus lambda times the estimate.",
+                "sm",
+                note="At lambda = 0.0029 this is the sample covariance with the conditioning "
+                "left in.",
             ),
+        ),
+        Section(
+            "Distributions",
+            "Two claims that came out backwards",
+            firm_caiso.PROBABILISTIC
+            + fig(
+                "firm/pit-histograms",
+                "What the shapes mean, on constructed cases rather than on this fleet: flat is "
+                "calibrated, a U is too narrow, a hump is too wide. It is here to be read against "
+                "the coverage table above, which is the measurement.",
+            ),
+        ),
+        Section(
+            "What it proves",
+            "And the number that reframes all of it",
+            firm_caiso.PROVES,
         ),
     ],
 )
@@ -2208,9 +2094,11 @@ CRPS identity, and why a profile likelihood interval beats a Wald interval when 
 parameter is a tail index.</p>
 
 <p>For a result that changes a decision, <a href="firm.html">firm</a> on why adding up
-site-level quantiles overstates a fleet's p99 by 22%, or <a href="pack.html">pack</a> on
-why the calendar-versus-cycle split in battery aging cannot be recovered from a
-constant-duty history no matter how much data you have.</p>
+site-level quantiles overstates a fleet's p99 &mdash; by 14% on CAISO's renewables, by 25%
+on a simulated fleet, which is the point: the size belongs to the fleet and not to the
+arithmetic. Or <a href="pack.html">pack</a> on why the calendar-versus-cycle split in
+battery aging cannot be recovered from a constant-duty history no matter how much data you
+have.</p>
 
 <p>For engineering, <a href="plat.html">plat</a> on moving the bottleneck out of the
 browser's layout engine, or <a href="arb.html">arb</a> on the six behaviors that exist

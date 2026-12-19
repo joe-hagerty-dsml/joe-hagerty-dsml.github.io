@@ -7,10 +7,7 @@ nodal   price-structure
 nodal   leaderboard
 nodal   scores-by-horizon
 nodal   rolling-origin
-firm    reconciliation-ladder
-firm    quantile-additivity
 firm    pit-histograms
-firm    sharpness-calibration
 arb     risk-frontier
 arb     forecast-value
 arb     colocated-uplift
@@ -36,3 +33,10 @@ arb	caiso-generation-value
 # here. Four rsk rows used to sit above pointing at the library's
 # pre-rewrite figures; no page had referenced them since the rewrite, and
 # copy_figures kept restoring them into assets/fig as orphans.
+
+# Three firm figures were dropped from this list when that page moved onto
+# real CAISO data: reconciliation-ladder, quantile-additivity and
+# sharpness-calibration all assert measured results about the simulated
+# fleet, and a figure making a claim about "this fleet" has to be about the
+# fleet the page is about. They remain in firm's own repository, where its
+# theory.md is still about that fleet and still uses them.
