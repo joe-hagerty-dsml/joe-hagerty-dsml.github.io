@@ -8,7 +8,9 @@ account comes from the commit that fixed it.
 
 from __future__ import annotations
 
+import arb_caiso
 import hzrd_austria
+import mkt_content
 import rsk_austria
 from build_pages import GH, Library, Section, eq, fig, note, table
 
@@ -575,6 +577,48 @@ question about your own forecasting setup.</p>
 # ======================================================================
 # arb
 # ======================================================================
+MKT = Library(
+    slug="mkt",
+    role="market data",
+    standfirst="Power market data: fetch, cache, normalize. No modelling, "
+    "deliberately.",
+    blurb="The ISO fetch, the on-disk cache and the normalization, kept out of "
+    "the libraries that consume them.",
+    chips=[
+        "CAISO OASIS, keyless",
+        "UTC, interval-beginning",
+        "A gap stays a gap",
+    ],
+    sections=[
+        Section(
+            "Why it is separate",
+            "The library that consumes prices should not own them",
+            mkt_content.WHY,
+        ),
+        Section(
+            "Conventions",
+            "Two conventions that do real work",
+            mkt_content.CONVENTIONS,
+        ),
+        Section(
+            "Traps",
+            "Two things that produce a plausible wrong answer",
+            mkt_content.TRAPS,
+        ),
+        Section(
+            "Tests",
+            "Offline for the parsing, live for the fetch",
+            mkt_content.TESTS,
+        ),
+        Section(
+            "One bug",
+            "A constructor that accepted anything",
+            mkt_content.ONE_BUG,
+        ),
+    ],
+)
+
+
 ARB = Library(
     slug="arb",
     role="storage dispatch",
@@ -622,138 +666,29 @@ physics. The bound is not achievable and that is the point of it.</p>
             ),
         ),
         Section(
-            "Forecast value",
-            "What a better forecast is actually worth",
-            """
-<p>Thirty days, a 25 MW / 100 MWh battery, identical physics and degradation throughout.
-The only thing that changes between rows is the forecast.</p>
-"""
-            + table(
-                ["forecast", "CRPS", "capture", "revenue"],
-                [
-                    ["perfect (the bound)", "0.00", "100.0%", "$257,023"],
-                    ["ensemble σ=10", "2.55", "99.1%", "$254,752"],
-                    ["ensemble σ=40", "10.20", "86.4%", "$221,983"],
-                    ["persistence, point forecast", "—", "41.9%", "$107,661"],
-                ],
-            )
-            + """
-<p>The last row is the one worth sitting with. Persistence is not a bad forecast by the
-usual standards, and it captures under half the available value, because a point forecast
-gives the optimizer nothing to hedge against. The gap between it and an ensemble of
-comparable central accuracy is the entire argument for everything upstream in this
-suite.</p>
-"""
-            + fig(
-                "arb/forecast-value",
-                "Capture rate against forecast CRPS, falling monotonically.",
-            ),
+            "A real year",
+            "A settled year, at three nodes",
+            arb_caiso.YEAR,
         ),
         Section(
-            "A real year",
-            "A real year, at a real node",
-            """
-<p>Everything above runs on constructed prices, which is fine for showing that a solver
-respects a state-of-charge limit and useless for saying what a battery earns. So: CAISO
-NP15, all 8,760 hours of 2025, pulled from OASIS, 25 MW / 100 MWh at an $8/MWh cycle
-cost.</p>
-
-<p>With a perfect forecast a rolling-intrinsic policy captures <b>99.8%</b> of the bound.
-That number is not about forecasting — it measures what a 24-hour horizon and hourly
-commitment cost against an oracle, and the answer is almost nothing. Give it a realistic
-$12/MWh ensemble instead and it captures <b>82.4%</b>.</p>
-"""
-            + fig(
-                "arb/caiso-monthly-capture",
-                "The monthly split is the part worth looking at: 93.3% in March against 37.6% in "
-                "December. The right panel says why, and it is not seasonality in any direct "
-                "sense. Capture tracks the top-bottom spread almost linearly, because the same "
-                "$12 forecast error is survivable in a $50/MWh market and fatal in a $15/MWh one. "
-                "A capture rate quoted without the spread beside it is not comparable across "
-                "months, let alone across ISOs — which is most of how the number gets used.",
-            )
-            + """
-<h3>What a better forecast is worth, in dispatch dollars</h3>
-
-<p>The forecast-value table earlier on this page varies forecast quality against
-constructed prices. This is the same experiment on the real year, with the x-axis a
-measured CRPS rather than a label.</p>
-"""
-            + fig(
-                "arb/caiso-forecast-sensitivity",
-                "<b>1.26 capture points per 1% of forecast error removed</b>, fitted across the "
-                "interquartile range rather than end to end — the curve flattens as the forecast "
-                "approaches perfect, so a line through the endpoints describes no part of it. "
-                "This is the exchange rate between a forecasting result and a trading one, and it "
-                "is the reason CRPS is worth minimizing rather than merely reporting.",
-            )
-            + """
-<h3>Settling where the asset actually is</h3>
-
-<p>A revenue study almost always runs on a hub price, because that is what is easy to
-get. The asset settles at its own node.</p>
-"""
-            + fig(
-                "arb/caiso-nodal-basis",
-                "PG&E Bay sub-LAP sits $3.48/MWh above NP15 across 2025, and the decomposition "
-                "closes exactly: $2.29 congestion plus $1.19 loss. That split matters more than "
-                "the total. A basis that is all loss is a stable haircut; a basis that is all "
-                "congestion is an option that pays only in the hours a constraint binds, and the "
-                "left panel shows those hours are not spread evenly through the day.",
-            )
-            + """
-<h3>A reinforcement learning baseline, scored the same way</h3>
-
-<p>"RL beats classical dispatch" is claimed constantly and almost never against a stated
-denominator. Here it reports the same number as everything else: a soft actor-critic
-agent, trained on one period and evaluated on held-out time, captures <b>77.8%</b>.</p>
-"""
-            + """
-<h3>What a real forecast is worth, as opposed to an idealized one</h3>
-
-<p>Everything above varies forecast quality by adding noise to the truth, which isolates
-the relationship and is not a forecast. So the last step is to run
-<a href="nodal.html"><code>nodal</code></a>'s actual models through the same dispatch and
-report the same capture rate.</p>
-
-<p>I expected the perturbed-truth ensemble to be an upper bound: unbiased, correctly
-centered, with none of the structure a real model has to learn. It is not, and the margin
-is not small.</p>
-"""
-            + fig(
-                "arb/caiso-model-value",
-                "At a CRPS of 11.27 the jump-diffusion model captures 66.1%, where a "
-                "perturbed-truth ensemble of the same CRPS captures about 26%. Forty points, at "
-                "identical forecast error. The reason is that i.i.d. noise destroys the "
-                "<em>ordering</em> of hours, and ordering is the only thing a dispatch optimizer "
-                "consumes — a forecast wrong about the level all day but right about which hours "
-                "are cheap still schedules correctly. CRPS averages over exactly that "
-                "distinction.",
-            )
-            + note(
-                "Which means the sensitivity number needs a caveat",
-                "<p>It shows up inside the real models too. Regime switching has the "
-                "<em>better</em> CRPS, 10.11 against 11.27, and captures slightly less, "
-                "65.3% against 66.1%. So 1.26 capture points per percent of CRPS removed "
-                "describes a family of forecasts that differ only in noise, and is not the "
-                "value of improving a real model by the same margin.</p><p>Two forecasts "
-                "with identical CRPS can be forty points apart in dispatch, and which one "
-                "you have depends on the structure of the error rather than its size. The "
-                "module docstring asserted the opposite before the study was run.</p>",
-            )
-            + note(
-                "Why the agent is not written here",
-                "<p>The first version was, with hand-rolled backpropagation, and it did "
-                "not learn. It converged on discharge-at-full-power-always, emptied the "
-                "battery in the opening hours of every episode and captured 0.5% of the "
-                "bound.</p><p>That chart would have been satisfying to publish — "
-                "reinforcement learning losing badly to a classical policy — and it would "
-                "have been a result about my gradients rather than about reinforcement "
-                "learning. An agent is only a fair baseline if it is a correct one, so the "
-                "implementation is stable-baselines3 and the part written here is the "
-                "environment, which is where the physics lives and where an error would "
-                "flatter the agent instead of hobbling it.</p>",
-            ),
+            "Run it yourself",
+            "The same year, solved in your browser",
+            arb_caiso.PANEL_SECTION,
+        ),
+        Section(
+            "Forecast value",
+            "What a better forecast is worth, in dollars",
+            arb_caiso.FORECAST,
+        ),
+        Section(
+            "Duration",
+            "What the next hour of storage is worth",
+            arb_caiso.DURATION,
+        ),
+        Section(
+            "Cycle cost",
+            "Degradation changes the shape, not just the volume",
+            arb_caiso.CYCLE,
         ),
         Section(
             "Risk",
@@ -2242,11 +2177,13 @@ RSK = Library(
 # ======================================================================
 # assembled
 # ======================================================================
-LIBRARIES = [FILT, NODAL, FIRM, ARB, PLAT, PACK, HZRD, RSK]
+LIBRARIES = [FILT, MKT, NODAL, FIRM, ARB, PLAT, PACK, HZRD, RSK]
 
 DIAGRAM = """<div class="diagram"><pre>
         <b>filt</b> ──────────────┬──────────────┐
    (numerics, backends)    │              │
+         <b>mkt</b> ─────────────▶│◀─────────────┤
+      (market data)        │              │
                         <b>nodal</b>           <b>firm</b> ◀─── <b>plat</b>
                    (price scenarios) (generation      (maps)
                            │          scenarios)        │

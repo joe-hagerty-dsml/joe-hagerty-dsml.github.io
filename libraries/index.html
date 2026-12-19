@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The suite — Joseph Hagerty</title>
-<meta name="description" content="Six composable Python libraries for power-system forecasting, optimization, risk and asset monitoring.">
+<meta name="description" content="Nine composable Python libraries for power-system forecasting, optimization, risk and asset monitoring.">
 <meta name="author" content="Joseph Hagerty">
 <link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="The suite — Joseph Hagerty">
-<meta property="og:description" content="Six composable Python libraries for power-system forecasting, optimization, risk and asset monitoring.">
+<meta property="og:description" content="Nine composable Python libraries for power-system forecasting, optimization, risk and asset monitoring.">
 <meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
@@ -30,6 +30,8 @@
   <h2>Libraries</h2>
   <ul class="strip">
       <li><a class="lib" href="filt.html"><b>filt</b><i>numerics, backends</i></a>
+      </li>
+      <li><a class="lib" href="mkt.html"><b>mkt</b><i>market data</i></a>
       </li>
       <li><a class="lib" href="nodal.html"><b>nodal</b><i>price scenarios</i></a>
       </li>
@@ -74,6 +76,8 @@ can be compared.</p>
 <div class="diagram"><pre>
         <b>filt</b> ──────────────┬──────────────┐
    (numerics, backends)    │              │
+         <b>mkt</b> ─────────────▶│◀─────────────┤
+      (market data)        │              │
                         <b>nodal</b>           <b>firm</b> ◀─── <b>plat</b>
                    (price scenarios) (generation      (maps)
                            │          scenarios)        │
@@ -91,6 +95,7 @@ can be compared.</p>
 </pre></div>
 <div class="cards">
   <a class="card" href="filt.html"><h4>filt</h4><p>The numerical core the rest of the suite is built on: scoring rules, Kalman and regime filters, and generalized-Pareto tail estimation.</p></a>
+  <a class="card" href="mkt.html"><h4>mkt</h4><p>The ISO fetch, the on-disk cache and the normalization, kept out of the libraries that consume them.</p></a>
   <a class="card" href="nodal.html"><h4>nodal</h4><p>Multi-ISO probabilistic price forecasting with a leakage-safe benchmark harness: the evaluation is fixed first and the models come second.</p></a>
   <a class="card" href="firm.html"><h4>firm</h4><p>Coherent probabilistic renewable generation forecasting, site to ISO, with the full reconciliation ladder and calibration diagnostics.</p></a>
   <a class="card" href="arb.html"><h4>arb</h4><p>Degradation-aware battery dispatch, risk-aware optimization and capture-rate backtests against a perfect-foresight upper bound.</p></a>

@@ -320,7 +320,7 @@ def main() -> None:
             LIBRARIES,
             None,
             "The suite — Joseph Hagerty",
-            "Six composable Python libraries for power-system forecasting, "
+            "Nine composable Python libraries for power-system forecasting, "
             "optimization, risk and asset monitoring.",
             "",
             "Open-source work",
