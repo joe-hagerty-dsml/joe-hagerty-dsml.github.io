@@ -133,7 +133,7 @@ to a single weighted pass over the order statistics.</p>
 </table></div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/filt/crps-complexity-dark.svg">
-    <img alt="Log-log timing of CRPS against ensemble size. The pairwise form climbs quadratically to over a second at 2048 members; the sorted form stays near a few milliseconds throughout." src="../assets/fig/filt/crps-complexity-light.svg" loading="lazy" decoding="async">
+    <img alt="Log-log timing of CRPS against ensemble size, on a real week of CAISO prices. The pairwise form climbs quadratically to over a second at 2048 members; the sorted form stays near a few milliseconds throughout." src="../assets/fig/filt/crps-complexity-light.svg" loading="lazy" decoding="async">
   </picture>
   <figcaption>Both implementations ship. The fast one is checked against the slow one on every test run, because an identity you believe is an identity you have not tested.</figcaption>
 </figure>
@@ -169,7 +169,7 @@ whole sample, including the future.</p>
 <figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/filt/markov-regimes-dark.svg">
-    <img alt="Three stacked panels: a simulated two-regime series with the true high-regime spans shaded, the filtered probability of the high regime showing ragged edges and brief false alarms, and the smoothed probability, which is visibly cleaner." src="../assets/fig/filt/markov-regimes-light.svg" loading="lazy" decoding="async">
+    <img alt="Three stacked panels over 600 hours of CAISO NP15 prices around the largest print of $583/MWh. The top shows the price with shading where the filtered probability exceeds one half; the middle shows that filtered probability, which conditions only on the past; the bottom shows the smoothed probability, which conditions on the whole sample and calls twelve hours high that the filter does not." src="../assets/fig/filt/markov-regimes-light.svg" loading="lazy" decoding="async">
   </picture>
   <figcaption>The smoothed panel is visibly cleaner, with fewer ragged edges and no brief false alarms. That is exactly why it gets used by mistake: it looks like a better signal because it is a better description, and it is unusable as a signal because it already knows how the story ends.</figcaption>
 </figure>
@@ -189,7 +189,7 @@ estimated from however many observations sit above your threshold, which is neve
 </div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/filt/hill-plot-dark.svg">
-    <img alt="Hill estimate of the tail index against k, for Pareto data with true alpha 2.5. The estimate is noisy for small k, settles near the true value for k between roughly 1200 and 3000, and drifts away as k grows further." src="../assets/fig/filt/hill-plot-light.svg" loading="lazy" decoding="async">
+    <img alt="Hill estimate of the tail index against k, for two years of CAISO NP15 day-ahead prices. There is no true value to draw. The estimate falls from about 1.9 at small k to about 6.1 at large k, with the flattest stretch between k of roughly 3,100 and 3,700 at around 4.6, shaded." src="../assets/fig/filt/hill-plot-light.svg" loading="lazy" decoding="async">
   </picture>
   <figcaption>Picking the threshold is a bias-variance trade made by eye against this plot. Too few exceedances and the estimate is noise; too many and the asymptotic argument stops holding. Nothing in the library pretends to automate it.</figcaption>
 </figure>
@@ -205,7 +205,7 @@ likelihood-ratio test instead and makes no symmetry assumption at all.</p>
 </div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/filt/profile-likelihood-dark.svg">
-    <img alt="Profile log-likelihood against the GPD shape parameter, with a horizontal cut at the chi-squared threshold. The profile interval extends further above the maximum-likelihood estimate than below it, and a symmetric Wald interval overlaid for comparison sits below it at both ends." src="../assets/fig/filt/profile-likelihood-light.svg" loading="lazy" decoding="async">
+    <img alt="Profile log-likelihood against the GPD shape parameter, for CAISO NP15 exceedances above the 98th percentile of $79, with a horizontal cut at the chi-squared threshold. The profile interval runs from 0.004 to 0.347 around an estimate of 0.150, so its upper arm is 1.34 times the lower, and the symmetric Wald endpoints overlaid for comparison sit inside it on the upper side." src="../assets/fig/filt/profile-likelihood-light.svg" loading="lazy" decoding="async">
   </picture>
   <figcaption>On the 180 exceedances plotted, the profile interval's upper arm runs 1.37 times its lower, and the symmetric Wald interval sits below it at both ends. The error is in the direction that costs money: a tail that might be heavier than you think is the case a reserve margin exists for.</figcaption>
 </figure>

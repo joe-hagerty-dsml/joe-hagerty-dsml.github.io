@@ -533,19 +533,20 @@ than a nested optimization.</p>
             + table(
                 ["λ", "E[R]", "CVaR₉₀", "mean given up", "tail gained"],
                 [
-                    ["0.00", "11,047", "6,153", "0", "0"],
-                    ["0.40", "10,934", "6,683", "114", "530"],
-                    ["0.75", "10,880", "6,714", "168", "561"],
-                    ["1.00", "8,233", "7,260", "2,815", "1,108"],
+                    ["0.00", "5,578", "3,253", "0", "0"],
+                    ["0.40", "5,539", "3,352", "39", "99"],
+                    ["0.75", "5,524", "3,372", "53", "119"],
+                    ["1.00", "5,386", "3,379", "191", "126"],
                 ],
             )
             + fig(
                 "arb/risk-frontier",
-                "The first $530 of tail protection costs $114 of expected revenue. The next $546 "
-                "costs $2,647. Where the curve is flat, taking the protection is close to free and "
-                "declining it is leaving an option on the table; where it turns, you are making a "
-                "judgment rather than an optimization, and the frontier's job is to show you which "
-                "of the two you are doing.",
+                "Every one of the 731 days CAISO produced in 2024 and 2025, as its own scenario. "
+                "The first $119 of tail protection costs $53 of expected revenue; the next $7 costs "
+                "$138. Where the curve is flat, taking the protection is close to free and declining "
+                "it is leaving an option on the table; where it turns, you are making a judgment "
+                "rather than an optimization, and the frontier's job is to show you which of the two "
+                "you are doing.",
             )
             + note(
                 "Checked rather than assumed",
@@ -565,6 +566,19 @@ interconnection, which means the battery's first job is not arbitrage at all. It
 recovering energy that would otherwise be clipped at zero marginal cost. The investment
 tax credit then caps how much it may charge from the grid, and that cap interacts with
 the clipping in a way that is not obvious until you run it.</p>
+
+<p>On a real June of SP15 price against real SP15 solar output &mdash; a pairing whose
+correlation is <b>&minus;0.84</b>, which is the duck curve rather than an assumption about
+it &mdash; <b>the 25% cap does not bind at any interconnection ratio tested</b>. Its column
+is identical to unrestricted grid charging to the first decimal. There is so much clipped
+solar to absorb that the battery never wants to draw a quarter of its energy from the grid,
+so the constraint the tax credit imposes costs nothing.</p>
+
+<p>That is the interaction, and it reversed when the figures moved off simulated prices.
+The earlier version of this table showed the cap costing 1.7 to 7.9 points of uplift,
+because its synthetic plant spilled 5,816 MWh at the tightest interconnection where the
+real one spills 21,914. A cap binds or does not bind depending on how much free energy is
+already on the near side of the meter, and that quantity is a property of the site.</p>
 """
             + table(
                 [
@@ -575,9 +589,9 @@ the clipping in a way that is not obvious until you run it.</p>
                     "none",
                 ],
                 [
-                    ["50%", "5,816", "+30.5%", "+28.8%", "+23.5%"],
-                    ["70%", "1,766", "+22.8%", "+16.9%", "+11.6%"],
-                    ["100%", "0", "+19.2%", "+11.3%", "+6.1%"],
+                    ["50%", "21,914", "+45.3%", "+45.3%", "+43.1%"],
+                    ["70%", "14,409", "+35.2%", "+35.2%", "+33.5%"],
+                    ["100%", "7,394", "+22.7%", "+22.7%", "+21.2%"],
                 ],
             )
             + fig(

@@ -102,7 +102,7 @@ physics. The bound is not achievable and that is the point of it.</p>
 </div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/dispatch-schedule-dark.svg">
-    <img alt="Three stacked panels over 72 hours: price, charge and discharge power, and state of charge. The battery charges in the overnight troughs, discharges into the evening peaks, and its state of charge walks between the usable limits once per day." src="../assets/fig/arb/dispatch-schedule-light.svg" loading="lazy" decoding="async">
+    <img alt="Three stacked panels over 72 hours of real SP15 day-ahead prices, from the most volatile stretch of 2025: price running from minus $33 to $53 with twenty-five hours below zero, charge and discharge power, and state of charge. The battery charges through the negative hours and discharges into the evening peaks." src="../assets/fig/arb/dispatch-schedule-light.svg" loading="lazy" decoding="async">
   </picture>
   <figcaption>Price, power and state of charge over three days. This schedule is solved exactly, with full knowledge of the prices, and it is the denominator everything else divides by.</figcaption>
 </figure>
@@ -302,17 +302,17 @@ than a nested optimization.</p>
 </div><div class="tw"><table>
 <thead><tr><th>λ</th><th>E[R]</th><th>CVaR₉₀</th><th>mean given up</th><th>tail gained</th></tr></thead>
 <tbody>
-<tr><td>0.00</td><td class="num">11,047</td><td class="num">6,153</td><td class="num">0</td><td class="num">0</td></tr>
-<tr><td>0.40</td><td class="num">10,934</td><td class="num">6,683</td><td class="num">114</td><td class="num">530</td></tr>
-<tr><td>0.75</td><td class="num">10,880</td><td class="num">6,714</td><td class="num">168</td><td class="num">561</td></tr>
-<tr><td>1.00</td><td class="num">8,233</td><td class="num">7,260</td><td class="num">2,815</td><td class="num">1,108</td></tr>
+<tr><td>0.00</td><td class="num">5,578</td><td class="num">3,253</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td>0.40</td><td class="num">5,539</td><td class="num">3,352</td><td class="num">39</td><td class="num">99</td></tr>
+<tr><td>0.75</td><td class="num">5,524</td><td class="num">3,372</td><td class="num">53</td><td class="num">119</td></tr>
+<tr><td>1.00</td><td class="num">5,386</td><td class="num">3,379</td><td class="num">191</td><td class="num">126</td></tr>
 </tbody>
 </table></div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/risk-frontier-dark.svg">
-    <img alt="Mean-CVaR efficient frontier. Expected revenue falls gently as CVaR rises from 6,150 to about 6,700 dollars, then drops steeply toward the maximum-CVaR point at 7,260." src="../assets/fig/arb/risk-frontier-light.svg" loading="lazy" decoding="async">
+    <img alt="Mean-CVaR efficient frontier, built from all 731 real price days of 2024 and 2025 rather than from simulated scenarios. Expected revenue falls from about $5,578 to $5,386 as CVaR rises from about $3,253 to $3,379 - a short, shallow curve that turns sharply at its end." src="../assets/fig/arb/risk-frontier-light.svg" loading="lazy" decoding="async">
   </picture>
-  <figcaption>The first $530 of tail protection costs $114 of expected revenue. The next $546 costs $2,647. Where the curve is flat, taking the protection is close to free and declining it is leaving an option on the table; where it turns, you are making a judgment rather than an optimization, and the frontier's job is to show you which of the two you are doing.</figcaption>
+  <figcaption>Every one of the 731 days CAISO produced in 2024 and 2025, as its own scenario. The first $119 of tail protection costs $53 of expected revenue; the next $7 costs $138. Where the curve is flat, taking the protection is close to free and declining it is leaving an option on the table; where it turns, you are making a judgment rather than an optimization, and the frontier's job is to show you which of the two you are doing.</figcaption>
 </figure><div class="note"><span class="lbl">Checked rather than assumed</span><p>Setting risk aversion to zero reproduces the risk-neutral program exactly, and the test suite asserts that rather than taking it on trust. Ancillary awards inside the stochastic program are non-anticipative across the auction window, so capacity sold day-ahead cannot be quietly re-bid once real-time prices arrive.</p></div>
 </section>
 
@@ -324,17 +324,30 @@ interconnection, which means the battery's first job is not arbitrage at all. It
 recovering energy that would otherwise be clipped at zero marginal cost. The investment
 tax credit then caps how much it may charge from the grid, and that cap interacts with
 the clipping in a way that is not obvious until you run it.</p>
+
+<p>On a real June of SP15 price against real SP15 solar output &mdash; a pairing whose
+correlation is <b>&minus;0.84</b>, which is the duck curve rather than an assumption about
+it &mdash; <b>the 25% cap does not bind at any interconnection ratio tested</b>. Its column
+is identical to unrestricted grid charging to the first decimal. There is so much clipped
+solar to absorb that the battery never wants to draw a quarter of its energy from the grid,
+so the constraint the tax credit imposes costs nothing.</p>
+
+<p>That is the interaction, and it reversed when the figures moved off simulated prices.
+The earlier version of this table showed the cap costing 1.7 to 7.9 points of uplift,
+because its synthetic plant spilled 5,816 MWh at the tightest interconnection where the
+real one spills 21,914. A cap binds or does not bind depending on how much free energy is
+already on the near side of the meter, and that quantity is a property of the site.</p>
 <div class="tw"><table>
 <thead><tr><th>POI as % of nameplate</th><th>spill, MWh</th><th>grid charging free</th><th>25% cap</th><th>none</th></tr></thead>
 <tbody>
-<tr><td>50%</td><td class="num">5,816</td><td class="num">+30.5%</td><td class="num">+28.8%</td><td class="num">+23.5%</td></tr>
-<tr><td>70%</td><td class="num">1,766</td><td class="num">+22.8%</td><td class="num">+16.9%</td><td class="num">+11.6%</td></tr>
-<tr><td>100%</td><td class="num">0</td><td class="num">+19.2%</td><td class="num">+11.3%</td><td class="num">+6.1%</td></tr>
+<tr><td>50%</td><td class="num">21,914</td><td class="num">+45.3%</td><td class="num">+45.3%</td><td class="num">+43.1%</td></tr>
+<tr><td>70%</td><td class="num">14,409</td><td class="num">+35.2%</td><td class="num">+35.2%</td><td class="num">+33.5%</td></tr>
+<tr><td>100%</td><td class="num">7,394</td><td class="num">+22.7%</td><td class="num">+22.7%</td><td class="num">+21.2%</td></tr>
 </tbody>
 </table></div><figure>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/fig/arb/colocated-uplift-dark.svg">
-    <img alt="Grouped bars of revenue uplift over the plant alone, at six interconnection ratios, under three grid-charging rules. Uplift falls as the interconnection widens, and the gap between unrestricted and no grid charging widens with it." src="../assets/fig/arb/colocated-uplift-light.svg" loading="lazy" decoding="async">
+    <img alt="Grouped bars of revenue uplift over the plant alone, at six interconnection ratios, under three grid-charging rules, computed on a real June of SP15 price and SP15 solar output whose correlation is minus 0.84. Uplift falls as the interconnection widens, from about 45 percent at half nameplate to about 23 percent at full. The unrestricted and 25-percent-cap bars are the same height throughout; only the no-grid-charging bar is lower, and only slightly." src="../assets/fig/arb/colocated-uplift-light.svg" loading="lazy" decoding="async">
   </picture>
   <figcaption>Uplift rises as the interconnection tightens, which is expected. The part that is not: the tax-credit constraint costs more where the spill is smaller. The credit is cheapest to keep exactly where the project is most over-built, because there the battery has plenty to charge from without touching the grid.</figcaption>
 </figure>
