@@ -184,7 +184,7 @@ function platCompute(ctx, params) {
           fig: "curve", title: "the tradeoff", height: 170,
           data: {
             series: [
-              { name: "per kWp (normalised)", pts: gcrs.map((g) => {
+              { name: "per kWp (normalized)", pts: gcrs.map((g) => {
                 const r = runYear(data, { ...design, mountKey: `tracking-${g.toFixed(2)}` });
                 return [g, (r.terms.net_poi / 1e9) * 1e6 / dcKw];
               }) },
