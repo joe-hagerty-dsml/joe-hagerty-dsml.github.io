@@ -11,7 +11,7 @@ Two views of the same twelve months, from one endpoint family:
 
 That pairing is the whole reason this is worth fetching. A hierarchical
 reconciliation study normally has to invent its own base forecasts, which means
-the result is partly a statement about the inventor's modelling. Here the base
+the result is partly a statement about the inventor's modeling. Here the base
 forecasts are CAISO's operational ones and the verification is CAISO's own
 metering, so reconciliation is measured against a number somebody was paid to
 get right.

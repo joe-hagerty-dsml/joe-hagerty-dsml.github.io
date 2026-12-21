@@ -3,7 +3,7 @@
     ~/Documents/repos/profile/pack/.venv/bin/python tools/pack_oxford_run.py
 
 Eight Kokam 740 mAh pouch cells, cycled at 40 C on an Artemis urban drive
-profile, characterised every 100 cycles to end of life. Published by the Howey
+profile, characterized every 100 cycles to end of life. Published by the Howey
 group at Oxford under the Open Database License.
 
 The page claims the calendar and cycle contributions to fade cannot be
@@ -118,12 +118,12 @@ def main() -> None:
         raise SystemExit(f"{CACHE} is missing - see the module docstring for the source")
     cells = load_cells()
     print(f"Oxford Battery Degradation Dataset 1: {len(cells)} cells, "
-          f"{sum(len(c['cycles']) for c in cells.values())} characterisation points")
+          f"{sum(len(c['cycles']) for c in cells.values())} characterization points")
 
     results: dict[str, object] = {
         "source": ("Oxford Battery Degradation Dataset 1, Howey group, University of "
                    "Oxford, ODbL. 8 Kokam SLPB533459H4 740 mAh pouch cells at 40 C on "
-                   "an Artemis urban drive cycle, characterised every 100 cycles."),
+                   "an Artemis urban drive cycle, characterized every 100 cycles."),
         "nominal_mah": NOMINAL_MAH,
         "cells": cells,
     }

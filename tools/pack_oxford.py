@@ -2,7 +2,7 @@ r"""pack's page, on the Oxford degradation archive.
 
 Every number here comes from the Oxford Battery Degradation Dataset 1 — eight
 Kokam SLPB533459H4 740 mAh pouch cells, cycled at 40 °C on an Artemis urban
-drive profile and characterised every 100 cycles to end of life, published by
+drive profile and characterized every 100 cycles to end of life, published by
 the Howey group under the Open Database License. Reproduced by
 ``tools/pack_oxford_run.py``; the findings are written up in
 ``docs/pack-findings.md``.
@@ -21,11 +21,11 @@ of them holds <b>exactly</b>, for a reason the page did not give, and the other
 is <b>wrong by half an exponent</b>.</p>
 
 <p>The archive is eight Kokam 740&nbsp;mAh pouch cells on one drive profile at one
-temperature, characterised every 100 cycles until they stopped. Seven land
+temperature, characterized every 100 cycles until they stopped. Seven land
 between 74% and 80% retention. Cell5 reaches 62% in 5,000 cycles and carries
 double everyone else's fit residual:</p>
 
-<table><thead><tr><th>cell</th><th>characterisations</th><th>last cycle</th>
+<table><thead><tr><th>cell</th><th>characterizations</th><th>last cycle</th>
 <th>retention</th><th>fit RMSE</th></tr></thead><tbody>
 <tr><td>Cell1</td><td>78</td><td>8,200</td><td>75.9%</td><td>0.0140</td></tr>
 <tr><td>Cell2</td><td>73</td><td>7,700</td><td>74.2%</td><td>0.0232</td></tr>
@@ -111,9 +111,9 @@ duty.</p>
 
 NORMALIZATION_NOTE = (
     "<p>Fade here is measured against each cell's <b>own first "
-    "characterisation</b>, not against the 740&nbsp;mAh nameplate. That is what "
+    "characterization</b>, not against the 740&nbsp;mAh nameplate. That is what "
     "fade means, and it is not a detail: these cells arrive between 727 and "
-    "739&nbsp;mAh, so normalising by nameplate folds up to 1.7 points of "
+    "739&nbsp;mAh, so normalizing by nameplate folds up to 1.7 points of "
     "manufacturing spread into a first measurement where the fade is only 1 to "
     "3 points to begin with. Done the wrong way the fitted exponent comes out "
     "0.55&ndash;0.70 and the disagreement with 0.5 looks half its real size. The "
@@ -130,7 +130,7 @@ of defeating it.</p>
 
 <p>The same constraint rules out one more thing. Injecting faults into real
 telemetry needs telemetry at a cadence this archive does not publish &mdash; it
-gives characterisation sweeps every 100 cycles, not a continuous operating
+gives characterization sweeps every 100 cycles, not a continuous operating
 record, so there is no residual series to inject into. The fault work on this
 page therefore runs on simulated telemetry, and says so where it appears.</p>
 

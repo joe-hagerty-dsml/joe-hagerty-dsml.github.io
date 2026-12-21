@@ -52,10 +52,11 @@
           <a href="#the-exponent">The exponent</a>
           <a href="#what-the-archive-cannot-support">What the archive cannot support</a>
           <a href="#faults">Faults</a>
+          <a href="#detection-floor">Detection floor</a>
           <a href="#caveats">Caveats</a>
         </div>
       </li>
-      <li><a class="lib" href="plant.html"><b>plant</b><i>plant modelling</i></a>
+      <li><a class="lib" href="plant.html"><b>plant</b><i>plant modeling</i></a>
       </li>
       <li><a class="lib" href="hzrd.html"><b>hzrd</b><i>hazard indices</i></a>
       </li>
@@ -218,11 +219,11 @@ of them holds <b>exactly</b>, for a reason the page did not give, and the other
 is <b>wrong by half an exponent</b>.</p>
 
 <p>The archive is eight Kokam 740&nbsp;mAh pouch cells on one drive profile at one
-temperature, characterised every 100 cycles until they stopped. Seven land
+temperature, characterized every 100 cycles until they stopped. Seven land
 between 74% and 80% retention. Cell5 reaches 62% in 5,000 cycles and carries
 double everyone else's fit residual:</p>
 
-<table><thead><tr><th>cell</th><th>characterisations</th><th>last cycle</th>
+<table><thead><tr><th>cell</th><th>characterizations</th><th>last cycle</th>
 <th>retention</th><th>fit RMSE</th></tr></thead><tbody>
 <tr><td>Cell1</td><td>78</td><td>8,200</td><td>75.9%</td><td>0.0140</td></tr>
 <tr><td>Cell2</td><td>73</td><td>7,700</td><td>74.2%</td><td>0.0232</td></tr>
@@ -307,7 +308,7 @@ duty.</p>
     <img alt="Left: capacity fade from beginning of life against equivalent full cycles, on log-log axes, for eight Oxford cells. Seven are drawn faintly and Cell5 is highlighted as an outlier. Two reference slopes run through the cloud: a dashed line at the library&#x27;s default exponent of 0.500, which is visibly shallower than the data, and a solid line at the fitted mean of 0.747, which tracks it. Right: fit RMSE per cell as paired horizontal bars, the exponent fixed at 0.5 against a free exponent. The free exponent gives the smaller residual on all eight cells, typically by a factor of three to four." src="../assets/fig/pack/oxford-exponent-light.svg" loading="lazy" decoding="async">
   </picture>
   <figcaption>Fade against cycles on log-log, where a power law is a straight line and the disagreement is a difference of slope. The library's 0.500 is visibly shallower than every cell; the fitted 0.747 tracks them. On the right, a free exponent gives the smaller residual on all eight, typically by three to four times.</figcaption>
-</figure><div class="note"><span class="lbl">Against the cell, not the nameplate</span><p>Fade here is measured against each cell's <b>own first characterisation</b>, not against the 740&nbsp;mAh nameplate. That is what fade means, and it is not a detail: these cells arrive between 727 and 739&nbsp;mAh, so normalising by nameplate folds up to 1.7 points of manufacturing spread into a first measurement where the fade is only 1 to 3 points to begin with. Done the wrong way the fitted exponent comes out 0.55&ndash;0.70 and the disagreement with 0.5 looks half its real size. The first version of the figure on this page did exactly that.</p></div>
+</figure><div class="note"><span class="lbl">Against the cell, not the nameplate</span><p>Fade here is measured against each cell's <b>own first characterization</b>, not against the 740&nbsp;mAh nameplate. That is what fade means, and it is not a detail: these cells arrive between 727 and 739&nbsp;mAh, so normalizing by nameplate folds up to 1.7 points of manufacturing spread into a first measurement where the fade is only 1 to 3 points to begin with. Done the wrong way the fitted exponent comes out 0.55&ndash;0.70 and the disagreement with 0.5 looks half its real size. The first version of the figure on this page did exactly that.</p></div>
 </section>
 
 <section id="what-the-archive-cannot-support">
@@ -321,7 +322,7 @@ of defeating it.</p>
 
 <p>The same constraint rules out one more thing. Injecting faults into real
 telemetry needs telemetry at a cadence this archive does not publish &mdash; it
-gives characterisation sweeps every 100 cycles, not a continuous operating
+gives characterization sweeps every 100 cycles, not a continuous operating
 record, so there is no residual series to inject into. The fault work on this
 page therefore runs on simulated telemetry, and says so where it appears.</p>
 
@@ -356,6 +357,101 @@ development an unclosed window returned 145%.</p>
   </picture>
   <span class="eqnote">The method now returns not-a-number rather than a plausible figure when the window has not closed.</span>
 </div>
+</section>
+
+<section id="detection-floor">
+<h2 class="sec">What it catches, what it misses, and the number that decides</h2>
+
+<p class="lede">A detector is a claim, and the claim is two numbers: how long it
+takes, and <b>how small a fault has to be before it never fires at all</b>. The
+second is the one that gets left out.</p>
+
+<p>So the sweep injects every fault the simulator has, at ascending severity, and
+records the smallest one ever caught on an instrumented cell &mdash; reading the
+channels a historian records rather than the ground-truth arrays sitting beside
+them in the same object.</p>
+
+<p>That distinction is the whole exercise. An instrument fault writes to the
+measurement and leaves the cell untouched, so a sweep reading the truth arrays
+reports every instrument fault as undetectable <em>by construction</em> and calls
+it a result. Pointing the same sweep at the telemetry changed six of the nine
+answers.</p>
+<table><thead><tr><th>fault kind</th><th>channel</th><th>smallest caught</th><th>latency there</th><th>severities tried</th></tr></thead><tbody>
+<tr class="win"><td>cell resistance growth</td><td>cell voltage</td><td>2 &times; nominal</td><td>0.68 h</td><td>7</td></tr>
+<tr class="win"><td>cell capacity fade</td><td>cell voltage</td><td>0.3 of capacity</td><td>1.90 h</td><td>6</td></tr>
+<tr><td>cell self discharge</td><td>cell voltage</td><td>never</td><td>&mdash;</td><td>6</td></tr>
+<tr class="win"><td>thermal sensor drift</td><td>module temperature</td><td>5 K/day</td><td>2.32 h</td><td>6</td></tr>
+<tr class="win"><td>thermal sensor stuck</td><td>module temperature</td><td>frozen</td><td>1.10 h</td><td>1</td></tr>
+<tr class="win"><td>coolant degradation</td><td>module temperature</td><td>0.9 of conductance</td><td>8.10 h</td><td>5</td></tr>
+<tr><td>contactor resistance</td><td>cell voltage</td><td>never</td><td>&mdash;</td><td>5</td></tr>
+<tr class="win"><td>voltage sense offset</td><td>cell voltage</td><td>0.005 V</td><td>0.65 h</td><td>5</td></tr>
+<tr><td>balancing failure</td><td>cell voltage</td><td>never</td><td>&mdash;</td><td>3</td></tr>
+</tbody></table>
+<p>Six of nine, every one of them with no false alarm anywhere else in
+the ninety channels. The three misses are not tuning. Self-discharge and
+balancing failure act through state of charge, which no instrument reports
+&mdash; it is an estimate, not a measurement &mdash; and their signature through
+the open-circuit curve is a few millivolts, under the noise of the sense chain.
+A contactor is not a cell-level object at all: its resistance is shared across
+the 468 cells in series behind it, so it moves every one of them together, and a
+residual comparing a cell against its siblings is blind to that by design.
+Injected at cell, module and rack scope it trips nothing in all three.</p>
+
+<h3>The default was calibrated against the wrong thing</h3>
+
+<p>The trip level had been set by measuring cross-talk across all 4,680
+ground-truth channels, where the residual genuinely needs a high threshold to
+name one cell alone. But a historian records ninety of those channels, one cell
+per module, and against the feed the detector actually runs on the picture is
+different:</p>
+
+<table><thead><tr><th>threshold / slack</th><th>healthy site</th>
+<th>faulted site</th><th>caught</th><th>latency</th></tr></thead><tbody>
+<tr><td>100 / 5.0</td><td>0 of 90</td><td>0 of 90</td><td>yes</td><td>0.67 h</td></tr>
+<tr><td>50 / 3.0</td><td>0 of 90</td><td>0 of 90</td><td>yes</td><td>0.50 h</td></tr>
+<tr><td>30 / 2.5</td><td>0 of 90</td><td>0 of 90</td><td>yes</td><td>0.43 h</td></tr>
+<tr class="win"><td>20 / 2.0</td><td>0 of 90</td><td>0 of 90</td><td>yes</td><td>0.37 h</td></tr>
+<tr><td>12 / 1.5</td><td>0 of 90</td><td>0 of 90</td><td>yes</td><td>0.32 h</td></tr>
+<tr><td>8 / 1.0</td><td>8 of 90</td><td>7 of 90</td><td>yes</td><td>0.27 h</td></tr>
+</tbody></table>
+
+<p><b>Everything from 100 down to 12 gives the same answer.</b> No false alarms on
+a healthy site, the faulted channel named and nothing else. Most of that range is
+free, and the strict end was buying no accuracy while paying twenty minutes of
+latency and three whole fault kinds &mdash; capacity fade, a stuck sensor and
+coolant loss all have floors at 20/2 and none at 100/5. The cliff is between 12
+and 8, where the drive profile alone starts tripping channels, and the default
+now sits a factor above it instead of beside it.</p>
+
+<h3>Four things that were wrong</h3>
+
+<p>Building the sweep found more bugs in the simulator than in the detector,
+which is the usual direction when the instrument is the thing under test.</p>
+
+<p>Instrument faults were stored as one value per cell and applied to the whole
+telemetry record, so a sense offset with a ten-hour onset was present in the
+first sample. The fault had no observable beginning, its latency was
+meaningless, and every baseline window was calibrated partly on it &mdash; which
+is exactly why it looked undetectable: the detector was centering out a constant
+that had been there all along. It now has the second-lowest floor on the table.
+Thermal drift had the same shape of error, scaled by absolute time, so a sensor
+that went bad ten hours in had already drifted ten hours' worth at that instant.
+The stale-quality flag marked a stuck sensor's entire history rather than the
+part after it stuck.</p>
+
+<p>And the detector's own latency counted a trip that <em>preceded</em> the onset
+as a catch. At the loosest tuning that produced a reported latency of minus eight
+hours, which is how it was found. A detection before the fault exists is a false
+alarm that happened to land on the cell of interest.</p>
+
+<p>Two statements published on this page were wrong as well. Coolant degradation
+was described as inherently common-mode and therefore invisible &mdash; but scope
+decides that, not kind. One cell losing contact with its cold plate heats
+relative to its siblings and the residual sees it; the same fault across a module
+moves the module together and the residual sees nothing. And a stuck sensor has
+no severity parameter at all, since the simulator freezes the reading at whatever
+it held, so its single row above is the entire sweep rather than a thin one.</p>
+
 </section>
 
 <section id="caveats">

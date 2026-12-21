@@ -107,7 +107,7 @@ FAULT = (
     r"""
 <p class="lede">The same megawatts pass or fail an interconnection screen
 depending on <i>what is making them</i>, and the factor is three to four. This
-is the clearest argument in the package for modelling technology rather than
+is the clearest argument in the package for modeling technology rather than
 treating it as a detail.</p>
 
 <p>An inverter is current-limited: its controller refuses to exceed its limit,
@@ -263,7 +263,7 @@ ECONOMICS = (
 effective load carrying capability, and multiplying nameplate by a capacity
 price overstates capacity revenue by <b>5.7&times;</b> at 30% solar
 penetration. It is the largest error available in renewable revenue
-modelling.</p>
+modeling.</p>
 
 <p>The decline is structural rather than regulatory: the first solar plant on
 a summer-peaking system shifts the net peak later and earns a good credit; the

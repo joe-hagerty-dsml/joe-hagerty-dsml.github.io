@@ -41,7 +41,7 @@ MATH = {
     "Ice load": (
         "A(t) = exp(−(T+1)²/8) · 1[T<2] · clip(P/2, 0, 2)\n"
         "L(t) = 0.45 · Σ_{s≤t} A(s) · clip(V/8, 0.2, 2)",
-        "The only cumulative sum on the page. The Gaussian centred just below "
+        "The only cumulative sum on the page. The Gaussian centered just below "
         "freezing is the accretion window; the wind factor is the droplet flux "
         "past the conductor.",
     ),

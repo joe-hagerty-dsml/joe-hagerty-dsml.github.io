@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import arb_caiso
 import filt_caiso
+import pack_detector
 import pack_oxford
 import plant_content
 import firm_caiso
@@ -1358,6 +1359,11 @@ development an unclosed window returned 145%.</p>
             ),
         ),
         Section(
+            "Detection floor",
+            "What it catches, what it misses, and the number that decides",
+            pack_detector.FLOOR,
+        ),
+        Section(
             "Caveats",
             "Three limits worth reading before trusting any of it",
             """
@@ -1759,7 +1765,7 @@ anything is compared. The ratio is 1.26.</p>
 
 <p>With that fixed, the honest measure is not spread but <em>pattern</em>: the correlation
 between each field and the same field computed with the terrain switched off. Across the
-whole country most models stay recognisable. <b>Above 1,200 m they do not.</b></p>
+whole country most models stay recognizable. <b>Above 1,200 m they do not.</b></p>
 <table><thead><tr><th>model</th><th>r, whole country</th><th>r, above 1,200 m</th></tr></thead><tbody><tr><td>Snow shedding</td><td>0.753</td><td>0.094</td></tr><tr><td>Line slap</td><td>0.791</td><td>0.078</td></tr><tr><td>Rain on snow</td><td>0.568</td><td>0.162</td></tr><tr><td>Wet snow accretion</td><td>0.818</td><td>0.492</td></tr><tr><td>Galloping onset</td><td>0.887</td><td>0.541</td></tr><tr><td>Ice load</td><td>0.907</td><td>0.559</td></tr><tr><td>Frost heave</td><td>0.808</td><td>0.867</td></tr><tr><td>Conductor heating</td><td>0.990</td><td>0.965</td></tr><tr><td>Soil saturation surplus</td><td>1.000</td><td>1.000</td></tr></tbody></table>
 
 <p>In the 5,020 alpine cells, snow shedding and line slap are <em>uncorrelated</em> with
@@ -2086,7 +2092,7 @@ RSK = Library(
 # ======================================================================
 PLANT = Library(
     slug="plant",
-    role="plant modelling",
+    role="plant modeling",
     standfirst="A power plant modelled from its parts \u2014 the electrical network, "
     "the equipment, the interconnection and the risk \u2014 rather than from "
     "percentages someone chose.",

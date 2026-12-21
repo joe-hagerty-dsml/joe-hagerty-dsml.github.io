@@ -220,7 +220,7 @@ accretion rate scales with the flux of supercooled droplets past the conductor. 
 only monotone field on the page: ice does not un-accrete, so the map on the last day is the
 map of everything the window deposited.</p>
 
-<p><b>Parameter estimation.</b> A Gaussian opportunity centred just below freezing, a wind
+<p><b>Parameter estimation.</b> A Gaussian opportunity centered just below freezing, a wind
 factor clipped to 0.2–2.0 around an 8 m/s reference, and a rate constant. These are shape
 parameters rather than fitted coefficients, and the index is <em>relative</em>: it ranks
 cells, and does not claim a millimetre of radial ice.</p>
