@@ -32,6 +32,41 @@ OUT = Path(__file__).resolve().parent.parent / "assets" / "math"
 INK = {"light": "#1b1f24", "dark": "#e8edf3"}
 
 EQUATIONS: dict[str, str] = {
+    # -- plant -----------------------------------------------------------
+    # The single-diode equation, which every PV figure in the suite
+    # eventually reduces to. Solved exactly by Lambert W rather than
+    # iterated, with a log-domain branch where the argument overflows.
+    "single-diode": r"$I \;=\; I_L - I_0\left[\exp\!\left("
+    r"\frac{V + I R_s}{n N_s V_{th}}\right) - 1\right]"
+    r" - \frac{V + I R_s}{R_{sh}}$",
+    # Infeed desensitization: what the utility relay stops seeing when a
+    # plant is added upstream of the fault. Derived by nodal analysis at the
+    # plant bus, with the inverter as the current source it physically is.
+    "infeed-relay": r"$I_{\mathrm{relay}} \;=\; I_{u0}"
+    r" - I_p\,\frac{Z_2}{Z_s + Z_1 + Z_2}$",
+    "infeed-fault": r"$I_{\mathrm{fault}} \;=\; I_{u0}"
+    r" + I_p\,\frac{Z_s + Z_1}{Z_s + Z_1 + Z_2}$",
+    # Levelized cost, with the denominator discounted - which is the whole
+    # point, and the thing most published LCOE figures get wrong.
+    "lcoe": r"$\mathrm{LCOE} \;=\; \frac{C_0 + \sum_t C_t\,(1+r)^{-t}}"
+    r"{\sum_t E_t\,(1+r)^{-t}}$",
+    # Fisher, not addition. The 30-50% error that produces a plausible number.
+    "fisher": r"$(1 + n) \;=\; (1 + r)(1 + i)$",
+    # The spread a storage cycle must beat before it is worth doing.
+    "spread-hurdle": r"$\Delta p_{\min} \;=\; p_{\mathrm{buy}}"
+    r"\left(\frac{1}{\eta_{\mathrm{rt}}} - 1\right)$",
+    # Why the calendar/cycle split is not identifiable at constant duty -
+    # the same algebra pack's Oxford section measures.
+    "quadrature-collapse": r"$\sqrt{(a\sqrt{N})^{2} + (b\sqrt{N})^{2}}"
+    r" \;=\; \sqrt{a^{2} + b^{2}}\,\sqrt{N}$",
+    # Tail value at risk by **rank**. Deliberately a separate key from the
+    # threshold form below, which rsk's page uses: the two agree on a
+    # continuous loss distribution and do not agree on a plant portfolio,
+    # where 96% of simulated years carry no loss at all and the threshold
+    # form collapses onto the mean.
+    "tvar-rank": r"$\mathrm{TVaR}_\alpha \;=\; \frac{1}{\lceil n(1-\alpha)\rceil}"
+    r"\sum_{i > \alpha n} L_{(i)}$",
+
     # ---- filt ---------------------------------------------------------
     "crps-definition": r"$\mathrm{CRPS}(F, y) \;=\; \int_{-\infty}^{\infty}"
     r"\left[\,F(x) - \mathbf{1}\{x \geq y\}\,\right]^{2}\,\mathrm{d}x$",

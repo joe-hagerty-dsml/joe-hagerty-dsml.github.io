@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import arb_caiso
 import filt_caiso
+import pack_oxford
+import plant_content
 import firm_caiso
 import hzrd_austria
 import mkt_content
@@ -1289,6 +1291,43 @@ out of it, since calendar fade does not move when you cycle more.</p>
             ),
         ),
         Section(
+            "Eight real cells",
+            "What the aging claims look like against an archive",
+            pack_oxford.CELLS,
+        ),
+        Section(
+            "One regressor",
+            "The split cannot be recovered, and the reason is algebra",
+            pack_oxford.IDENTIFIABILITY
+            + fig(
+                "pack/oxford-identifiability",
+                "Twenty-one calendar-versus-cycle splits drawn over Cell1's measured fade, "
+                "total damage held fixed. They coincide exactly and render as one line, which "
+                "is the finding: under constant duty the two mechanisms are the same regressor. "
+                "The residual moves by 7e-18 across the whole range, three orders of magnitude "
+                "below machine epsilon.",
+            )
+            + note("A limitation shared with the model", pack_oxford.IDENTIFIABILITY_NOTE),
+        ),
+        Section(
+            "The exponent",
+            "The square-root law is wrong for these cells, by a lot",
+            pack_oxford.EXPONENT
+            + fig(
+                "pack/oxford-exponent",
+                "Fade against cycles on log-log, where a power law is a straight line and the "
+                "disagreement is a difference of slope. The library's 0.500 is visibly shallower "
+                "than every cell; the fitted 0.747 tracks them. On the right, a free exponent "
+                "gives the smaller residual on all eight, typically by three to four times.",
+            )
+            + note("Against the cell, not the nameplate", pack_oxford.NORMALIZATION_NOTE),
+        ),
+        Section(
+            "What the archive cannot support",
+            "One profile, one temperature, every cell",
+            pack_oxford.LIMITS,
+        ),
+        Section(
             "Faults",
             "Four faults, and the three measurements that separate them",
             """
@@ -2045,7 +2084,178 @@ RSK = Library(
 # ======================================================================
 # assembled
 # ======================================================================
-LIBRARIES = [FILT, MKT, NODAL, FIRM, ARB, PLAT, PACK, HZRD, RSK]
+PLANT = Library(
+    slug="plant",
+    role="plant modelling",
+    standfirst="A power plant modelled from its parts \u2014 the electrical network, "
+    "the equipment, the interconnection and the risk \u2014 rather than from "
+    "percentages someone chose.",
+    blurb="Utility-scale generation and storage from resolved equipment: 24,796 parts, "
+    "conversion physics cross-checked against pvlib, a loss waterfall that closes, "
+    "interconnection priced from a bill of materials, and outage duration read off a "
+    "lead time.",
+    chips=["24,796 parts, 19 classes", "Cross-checked against pvlib"],
+    docs=[
+        ("Cost data", "docs/cost-data.md"),
+        ("Protection coordination", "docs/protection-coordination.md"),
+        ("Economics", "docs/economics.md"),
+        ("Downtime and risk", "docs/downtime-and-risk.md"),
+    ],
+    sections=[
+        Section(
+            "From parts",
+            "Losses and clearing times fall out of what was resolved",
+            plant_content.PARTS
+            + eq(
+                "single-diode",
+                "The single-diode equation: current equals photocurrent, less the "
+                "diode term in the exponential of voltage plus current times series "
+                "resistance over the thermal voltage, less the shunt term.",
+                "lg",
+                note="Solved exactly by Lambert W rather than iterated, with a "
+                "log-domain branch where the argument overflows.",
+            ),
+        ),
+        Section(
+            "The cross-check",
+            "Validated against pvlib, with the disagreements left in",
+            plant_content.CROSSCHECK,
+        ),
+        Section(
+            "Technology decides the screen",
+            "The same megawatts pass or fail by what is making them",
+            plant_content.FAULT
+            + fig(
+                "plant/fault-contribution",
+                "An inverter is current-limited and a machine is not, so the same "
+                "rating crosses the FERC fast-track screen at 34 MW or at 10 MW. The "
+                "screen is a fraction of the circuit's existing duty, which is why "
+                "the technology and not the megawatts decides it.",
+            ),
+        ),
+        Section(
+            "Three ways to connect",
+            "A failed screen is a purchase order, not a verdict",
+            plant_content.PATHS
+            + fig(
+                "plant/interconnection-paths",
+                "The same 50 MW plant priced from the catalogue three ways, on a log "
+                "axis because the range is 41x. Lead time is drawn separately "
+                "because it does not track cost: the step-up transformer sets a "
+                "135-week schedule that its price does not predict.",
+            ),
+        ),
+        Section(
+            "What the plant does to the feeder",
+            "A 1 MW plant passes every screen and breaks fuse saving",
+            plant_content.PROTECTION
+            + eq(
+                "infeed-relay",
+                "The current the utility relay sees equals the no-plant fault current "
+                "less the plant current times the ratio of plant-to-fault impedance "
+                "to total path impedance.",
+                "lg",
+            )
+            + eq(
+                "infeed-fault",
+                "The current at the fault equals the no-plant fault current plus the "
+                "plant current times the ratio of source-plus-upstream impedance to "
+                "total path impedance.",
+                "lg",
+                note="The two satisfy Kirchhoff at the plant bus by construction.",
+            )
+            + plant_content.PROTECTION_TAIL
+            + fig(
+                "plant/protection-desensitization",
+                "Extra fault duration in milliseconds, and the widening gap between "
+                "the current at the fault and the current the relay measures. The "
+                "position axis is the result that is easy to get backwards: the "
+                "effect is largest near the substation, not near the fault.",
+            )
+            + note("Not the plant's fault", plant_content.PROTECTION_NOTE),
+        ),
+        Section(
+            "The coordination explorer",
+            "Run the study yourself, on whatever plant you like",
+            plant_content.PANEL_SECTION,
+        ),
+        Section(
+            "Prices are bands",
+            "No SKU-level price database exists, so a point price is a fabrication",
+            plant_content.PRICES
+            + fig(
+                "plant/duration-crossover",
+                "Capital per kilowatt against duration from the technology bands, and "
+                "the efficiency penalty that erases every apparent capital win at "
+                "eight hours. Vanadium flow sits above lithium at every duration, so "
+                "the crossover the industry quotes no longer exists.",
+            ),
+        ),
+        Section(
+            "What a capacity market pays for",
+            "Not nameplate, and the gap reaches 5.7 times",
+            plant_content.ECONOMICS
+            + fig(
+                "plant/capacity-accreditation",
+                "Capacity credit against penetration for five technologies, and the "
+                "factor by which multiplying nameplate by a capacity price overstates "
+                "real revenue. The combined cycle is nearly flat; everything "
+                "weather-dependent or energy-limited is not.",
+            ),
+        ),
+        Section(
+            "Four conventions",
+            "The arithmetic is a spreadsheet's worth; the conventions are not",
+            plant_content.LCOE
+            + eq(
+                "lcoe",
+                "Levelized cost of energy equals capital plus the discounted sum of "
+                "annual costs, all divided by the discounted sum of annual energy.",
+                "lg",
+                note="The denominator is discounted. That is the whole point.",
+            )
+            + eq(
+                "fisher",
+                "One plus the nominal rate equals one plus the real rate times one "
+                "plus inflation.",
+                "md",
+            )
+            + plant_content.LCOE_TAIL,
+        ),
+        Section(
+            "The outage is the supply chain",
+            "A $1.9M transformer is a $12.8M loss",
+            plant_content.DOWNTIME
+            + fig(
+                "plant/outage-leadtime",
+                "Lost revenue by replacement strategy against the transformer's own "
+                "cost, and the same loss swept against the one assumption it turns "
+                "on. The lead time is read off the part's own cost band, so this "
+                "figure stops agreeing with the claim if the catalogue changes.",
+            ),
+        ),
+        Section(
+            "The bad year",
+            "96% of years carry no loss, so the average describes none of them",
+            plant_content.TAIL
+            + eq(
+                "tvar-rank",
+                "Tail value at risk equals the mean of the worst ceiling of n times "
+                "one minus alpha ordered losses.",
+                "lg",
+            )
+            + note("Why not the threshold form", plant_content.TAIL_NOTE),
+        ),
+        Section(
+            "Caveats",
+            "What this does not do for you",
+            plant_content.CAVEATS,
+        ),
+    ],
+)
+
+
+LIBRARIES = [FILT, MKT, NODAL, FIRM, ARB, PLAT, PACK, PLANT, HZRD, RSK]
 
 DIAGRAM = """<div class="diagram"><pre>
         <b>filt</b> ──────────────┬──────────────┐
@@ -2066,6 +2276,11 @@ DIAGRAM = """<div class="diagram"><pre>
                                                         │
         <b>hzrd</b> ─────────────▶ <b>rsk</b> ◀───────────────────────┘
    (hazard indices)    (asset &amp; portfolio risk)
+                            │
+                            ▼
+                          <b>plant</b>
+                 (a plant from its parts:
+              equipment, network, interconnection)
 </pre></div>"""
 
 _CARDS = "".join(

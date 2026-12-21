@@ -16,6 +16,8 @@ plat    renderer-scaling
 plat    palette
 plat    palette-cvd
 plat    renderer-timing
+pack    oxford-exponent
+pack    oxford-identifiability
 pack    soc-observability
 pack    resistance-cadence
 pack    heat-generation
@@ -40,3 +42,9 @@ arb	caiso-generation-value
 # fleet, and a figure making a claim about "this fleet" has to be about the
 # fleet the page is about. They remain in firm's own repository, where its
 # theory.md is still about that fleet and still uses them.
+plant   fault-contribution
+plant   interconnection-paths
+plant   protection-desensitization
+plant   duration-crossover
+plant   capacity-accreditation
+plant   outage-leadtime

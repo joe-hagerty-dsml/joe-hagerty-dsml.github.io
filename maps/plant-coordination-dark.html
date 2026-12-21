@@ -1,0 +1,1338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A plant that passes every screen · feeder protection</title>
+<style>
+  :root { color-scheme: light dark; }
+  html, body { margin: 0; min-height: 100%; background: #1a1a19;
+               color: #ffffff;
+               font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI",
+               Roboto, Helvetica, Arial, sans-serif; }
+  /* One column, because a page whose whole purpose is a model and its
+     answer has no second thing competing for the width. */
+  #page { max-width: 62rem; margin: 0 auto; padding: 26px 20px 60px;
+          display: grid; grid-template-columns: 19rem 1fr; gap: 22px;
+          align-items: start; }
+  @media (max-width: 760px) { #page { grid-template-columns: 1fr; } }
+  #head { grid-column: 1 / -1; }
+  #head h1 { margin: 0 0 4px; font-size: 19px; letter-spacing: -.01em; }
+  #head p { margin: 0; font-size: 13px; color: #c3c2b7; max-width: 46rem; }
+  .plat-panel { background: #1a1a19; color: #ffffff;
+                border: 1px solid #2c2c2a; border-radius: 10px;
+                padding: 12px 14px; }
+  #compute { position: sticky; top: 16px; }
+  #out { min-width: 0; }
+  #out .plat-panel { margin-bottom: 14px; }
+  #compute { width: 270px; display: none; }
+  body.has-compute #compute { display: block; }
+
+  #compute h2 { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em;
+                text-transform: uppercase; color: #c3c2b7; }
+  #compute #compute-params-head { margin: 2px 0 6px; font-size: 10.5px;
+                 letter-spacing: .05em; text-transform: uppercase;
+                 color: #c3c2b7; cursor: pointer; user-select: none; }
+  #compute #compute-params-head::before { content: '▾'; font-size: 9px;
+                 margin-right: 5px; display: inline-block; }
+  #compute #compute-params-head[aria-expanded="false"]::before {
+                 transform: rotate(-90deg); }
+  #compute .prow { display: grid; grid-template-columns: 1fr auto;
+                   gap: 2px 8px; margin-bottom: 7px; font-size: 12px; }
+  #compute .prow label { color: #c3c2b7; }
+  #compute .prow output { font-variant-numeric: tabular-nums; font-size: 11px; }
+  #compute .prow input { grid-column: 1 / -1; width: 100%; accent-color: #3987e5; }
+  #compute .prow .choice { grid-column: 1 / -1; display: flex; margin: 2px 0 1px; }
+  #compute .prow .choice button { flex: 1; padding: 4px 6px; font-size: 11px;
+                                  border: 1px solid #2c2c2a; background: none;
+                                  color: #c3c2b7; border-radius: 0; }
+  #compute .prow .choice button:first-child { border-radius: 7px 0 0 7px; }
+  #compute .prow .choice button:last-child { border-radius: 0 7px 7px 0; }
+  #compute .prow .choice button[aria-pressed="true"] { background: #3987e5;
+                                  color: #fff; border-color: #3987e5; }
+  /* A set of independent toggles wraps rather than sharing one row: with
+     four or more of them a single row squeezes every label to nothing. */
+  #compute .prow .multi { grid-column: 1 / -1; display: flex; flex-wrap: wrap;
+                          gap: 3px; margin: 2px 0 1px; }
+  #compute .prow .multi button { padding: 3px 7px; font-size: 10.5px;
+                          border: 1px solid #2c2c2a; border-radius: 999px;
+                          background: none; color: #c3c2b7; cursor: pointer; }
+  #compute .prow .multi button[aria-pressed="true"] { background: #3987e5;
+                          color: #fff; border-color: #3987e5; }
+  #compute .prow .ph { grid-column: 1 / -1; font-size: 10.5px; color: #c3c2b7; }
+  #compute button { padding: 6px 13px; border: 1px solid #3987e5; border-radius: 8px;
+                    background: #3987e5; color: #fff; font: inherit; font-size: 12px;
+                    cursor: pointer; }
+  #compute button[disabled] { opacity: .55; cursor: progress; }
+  #compute #compute-state { margin-left: 9px; font-size: 11px; color: #c3c2b7;
+                            font-variant-numeric: tabular-nums; }
+  #compute-out { margin-top: 9px; font-size: 12px; }
+  #compute-out .srow { display: flex; justify-content: space-between; gap: 10px;
+                       padding: 2px 0; border-top: 1px solid #2c2c2a;
+                       font-variant-numeric: tabular-nums; }
+  #compute-out .srow span:first-child { color: #c3c2b7; }
+  #compute-out .bandkey { display: flex; align-items: center; gap: 6px;
+                          margin-top: 7px; font-size: 11px; color: #c3c2b7; }
+  #compute-out .bandkey i { width: 14px; height: 10px; border-radius: 2px;
+                            display: inline-block; }
+  #compute-report h3 { margin: 10px 0 3px; font-size: 10.5px; letter-spacing: .05em;
+                       text-transform: uppercase; color: #c3c2b7; }
+  #compute-report .srow { display: flex; justify-content: space-between; gap: 10px;
+                          padding: 2px 0; font-size: 12px;
+                          font-variant-numeric: tabular-nums; }
+  #compute-report .srow span:first-child { color: #c3c2b7; }
+  #compute-report .gnote { margin: 1px 0 4px; font-size: 10.5px; color: #c3c2b7; }
+  #compute-report .gnote.lead { margin: 0 0 5px; }
+  #compute-report .gfig { margin: 4px 0 8px; color: #c3c2b7; }
+  .plat-fig { margin: 5px 0 9px; }
+  .plat-fig canvas { display: block; width: 100%; touch-action: none; }
+  .fig-head { display: flex; align-items: center; gap: 6px; font-size: 10.5px;
+              color: #c3c2b7; margin-bottom: 2px; }
+  .fig-head span { flex: 1; }
+  .fig-pop { border: 1px solid #2c2c2a; background: none; color: #c3c2b7;
+             border-radius: 5px; font-size: 11px; line-height: 1;
+             padding: 2px 5px; cursor: pointer; }
+  .fig-pop:hover { border-color: #3987e5; color: #3987e5; }
+  .fig-foot { margin: 1px 0 0; font-size: 10px; color: #c3c2b7; }
+  /* Undocked: a real window, over the map, that the reader sizes. */
+  .fig-window { position: fixed; left: 20vw; top: 16vh; z-index: 9;
+                width: 520px; height: 420px; resize: both; overflow: hidden;
+                display: flex; flex-direction: column; padding: 8px 10px 10px; }
+  .fig-window .plat-fig { flex: 1; display: flex; flex-direction: column;
+                          margin: 0; min-height: 0; }
+  .fig-window .plat-fig canvas { flex: 1; min-height: 0; }
+  .fig-bar { display: flex; align-items: center; gap: 8px; cursor: move;
+             font-size: 10px; color: #c3c2b7; margin-bottom: 4px;
+             user-select: none; }
+  .fig-bar span { flex: 1; }
+  .fig-close { border: 0; background: none; color: #c3c2b7; cursor: pointer;
+               font-size: 15px; line-height: 1; padding: 0 2px; }
+  .fig-close:hover { color: #3987e5; }
+  #compute-select { display: none; margin-top: 10px; padding-top: 9px;
+                    border-top: 2px solid #3987e5; }
+  #compute-select.on { display: block; }
+  #compute-select h2 { margin: 0 0 2px; font-size: 13px; text-transform: none;
+                       letter-spacing: 0; color: #ffffff; }
+  #compute-select .sub { margin: 0 0 7px; font-size: 11px; color: #c3c2b7; }
+  #compute-select h3 { margin: 9px 0 3px; font-size: 10.5px; letter-spacing: .05em;
+                       text-transform: uppercase; color: #c3c2b7; }
+  #compute-select .srow { display: flex; justify-content: space-between; gap: 10px;
+                          padding: 2px 0; font-size: 12px;
+                          font-variant-numeric: tabular-nums; }
+  #compute-select .srow span:first-child { color: #c3c2b7; }
+  #compute-select .gnote { margin: 1px 0 4px; font-size: 10.5px; color: #c3c2b7; }
+  /* Every panel folds. A map that needs seven controls, an equipment key
+     and a model panel does not have room for all of them open at once,
+     and a reader who cannot put one away is reading the map through a
+     letterbox. */
+  .plat-panel > h2.fold { cursor: pointer; user-select: none; display: flex;
+                          align-items: center; gap: 6px; }
+  .plat-panel > h2.fold::before { content: '▾'; font-size: 9px; width: 8px;
+                                  transition: transform .12s; }
+  .plat-panel.collapsed > h2.fold::before { transform: rotate(-90deg); }
+  .plat-panel.collapsed > *:not(h2) { display: none; }
+  .plat-panel > h2.fold .count { margin-left: auto; font-weight: normal;
+                                 font-size: 10px; opacity: .8; }
+
+  /* On a page with no map the model is the page, so its panel is not
+     hidden until a model is found - it is the reason the page exists. */
+  #compute { display: block; width: auto; }
+  #compute-report .gfig { margin: 6px 0 10px; }
+</style>
+</head>
+<body>
+<div id="page">
+  <div id="head"><h1>A plant that passes every screen · feeder protection</h1><p>A 12.47 kV feeder, 150 MVA at the bus, with an inverter-coupled plant on it. Every number is recomputed in the browser when you move a slider. Start at 1 MW: it passes both conventional screens with its fault contribution at 8% of the threshold, and it still defeats the fuse-saving scheme on the lateral.</p></div>
+<div class="plat-panel" id="compute"><h2>run the coordination study</h2><h3 id="compute-params-head" role="button" tabindex="0" aria-expanded="true">parameters</h3><div class="params"><div class="prow"><label for="cp-plantMw">plant rating</label><input type="range" id="cp-plantMw" data-param="plantMw" min="0.5" max="30.0" step="0.5" value="1.0"><output id="cpv-plantMw">1 MW</output><span class="ph">The penetration screen on this feeder allows 1.2 MW and the fault-contribution screen allows far more. Both are reported below so you can watch them stay green.</span></div><div class="prow"><label for="cp-position">plant position</label><input type="range" id="cp-position" data-param="position" min="2.0" max="95.0" step="1.0" value="25.0"><output id="cpv-position">25%</output><span class="ph">How far along the feeder the plant connects. The effect is largest near the substation, not near the fault, which is the result most people get backwards.</span></div><div class="prow"><label for="cp-feederOhm">feeder impedance</label><input type="range" id="cp-feederOhm" data-param="feederOhm" min="0.2" max="4.0" step="0.05" value="1.3"><output id="cpv-feederOhm">1.3 ohm</output><span class="ph">End to end. About 1.3 ohm is 10 km of 500 kcmil aluminium. The answer scales with this, which is why the library refuses to default it.</span></div><div class="prow"><label>relay curve</label><input type="hidden" data-param="curve" value="1"><div class="seg choice"><button type="button" data-choice="curve" data-value="0" aria-pressed="false">moderately inverse</button><button type="button" data-choice="curve" data-value="1" aria-pressed="true">very inverse</button><button type="button" data-choice="curve" data-value="2" aria-pressed="false">extremely inverse</button></div><span class="ph">IEEE C37.112. These are different curves under names IEC 60255-151 also uses, and a study that mixes the two coordinates on paper and not in the field.</span></div><div class="prow"><label for="cp-pickupA">relay pickup</label><input type="range" id="cp-pickupA" data-param="pickupA" min="200.0" max="1200.0" step="25.0" value="600.0"><output id="cpv-pickupA">600 A</output><span class="ph">Set above peak load. Move it close to the fault current and watch the same plant cost far more time - the milliseconds depend on where on the curve you land.</span></div><div class="prow"><label for="cp-timeDial">time dial</label><input type="range" id="cp-timeDial" data-param="timeDial" min="0.1" max="5.0" step="0.1" value="1.0"><output id="cpv-timeDial">1</output><span class="ph">Scales the whole curve. Coordination margin buys itself here.</span></div><div class="prow"><label for="cp-lateralA">lateral fault current</label><input type="range" id="cp-lateralA" data-param="lateralA" min="300.0" max="1500.0" step="10.0" value="700.0"><output id="cpv-lateralA">700 A</output><span class="ph">The fuse-saving question is asked at a lateral fault, not at the feeder end. Above about 726 A the fuse beats any fast curve and the scheme cannot work regardless.</span></div></div><button type="button" id="compute-run">recompute</button><span id="compute-state"></span><p class="hint">Infeed by nodal analysis at the plant bus, with the inverter as the current source it physically is; relay curves by IEEE C37.112 with the published constants; the fuse as the two curves it actually has. The same arithmetic the library does offline, checked against it across twenty-five cases to 1.6e-16.</p><div id="compute-out"></div><div id="compute-report"></div><div id="compute-select"></div></div>
+  <div id="out"></div>
+</div>
+<script>
+// The caller's model, ahead of the harness that calls it, so the run
+// button is only shown once platCompute is known to exist.
+// The protection engine, re-implemented for the browser.
+//
+// Every expression here is a port of plant.sku.protection and
+// plant.interconnect.coordination. The port is checked against the library by
+// tools/plant_protection_crosscheck.py, which runs both over the same grid and
+// reports the worst relative difference; a port that is not checked is a
+// second implementation of the physics rather than a view of the first.
+//
+// Nothing here is fitted or tuned. The curve constants are the published IEEE
+// C37.112 and IEC 60255-151 values and the fuse coefficients come off the
+// shipped SKU record.
+
+const CURVES = {
+  moderately_inverse: { a: 0.0515, b: 0.114, p: 0.02, label: "moderately inverse" },
+  very_inverse: { a: 19.61, b: 0.491, p: 2.0, label: "very inverse" },
+  extremely_inverse: { a: 28.2, b: 0.1217, p: 2.0, label: "extremely inverse" },
+};
+
+const CTI_RELAY_FUSE = 0.2;
+const CTI_RELAY_RELAY = 0.3;
+
+// 100 K tin link, 15 kV class, as shipped in plant.sku.switching.
+const FUSE_100K = {
+  label: "100 K lateral fuse",
+  ratedA: 100.0,
+  minMeltCoefficient: 38304237.15413342,
+  minMeltExponent: 2.861,
+  totalClearCoefficient: 61286779.44661347,
+  totalClearExponent: 2.861,
+};
+
+// t = TD * (A / (M^p - 1) + B), M = I / pickup. Below pickup the relay does
+// not operate at all, which is Infinity rather than a large number: a caller
+// that plots a large number draws a curve where there is none.
+function relayTime(curve, pickupA, timeDial, currentA, minimumTimeS = 0.0) {
+  const k = CURVES[curve];
+  const m = currentA / pickupA;
+  if (!(m > 1.0)) return Infinity;
+  const t = timeDial * (k.a / (Math.pow(m, k.p) - 1.0) + k.b);
+  return Math.max(t, minimumTimeS);
+}
+
+// t = C * I^-E, the two-curve fuse model. Minimum melt is when it starts to
+// damage; total clear is when the arc is out. Coordinating against the wrong
+// one is the classic fuse error.
+function fuseMinMelt(fuse, currentA) {
+  return fuse.minMeltCoefficient * Math.pow(currentA, -fuse.minMeltExponent);
+}
+function fuseTotalClear(fuse, currentA) {
+  return fuse.totalClearCoefficient * Math.pow(currentA, -fuse.totalClearExponent);
+}
+
+// Source impedance behind the substation bus, from the utility's fault duty.
+function sourceOhm(voltageKv, faultMva) {
+  return (voltageKv * voltageKv) / faultMva;
+}
+
+// An inverter is current-limited, so its contribution is its rated current
+// times the converter limit and then it stops. This is the whole reason the
+// technology and not the megawatts decides an interconnection screen.
+function inverterContributionKa(plantMw, voltageKv, limitPu) {
+  const ratedKa = (plantMw * 1e6) / (Math.sqrt(3.0) * voltageKv * 1e3) / 1e3;
+  return ratedKa * limitPu;
+}
+
+// The infeed divider, derived by nodal analysis at the plant bus:
+//
+//   I_relay = I_u0 - Ip * Z2 / (Zs + Z1 + Z2)
+//   I_fault = I_u0 + Ip * (Zs + Z1) / (Zs + Z1 + Z2)
+//
+// The two satisfy Kirchhoff at the plant bus by construction. The reduction
+// grows with the plant-to-fault impedance, which is the standard
+// reach-reduction result and the opposite of what intuition suggests.
+function infeed(params) {
+  const {
+    voltageKv, faultMva, feederOhm, poiPositionPu, faultDistancePu,
+    plantMw, limitPu, curve, pickupA, timeDial,
+  } = params;
+
+  const zSource = sourceOhm(voltageKv, faultMva);
+  const zToPoi = feederOhm * poiPositionPu;
+  const zPoiToFault = feederOhm * (faultDistancePu - poiPositionPu);
+  const zTotal = zSource + zToPoi + zPoiToFault;
+
+  const withoutPlantKa = voltageKv / (Math.sqrt(3.0) * zTotal);
+  const plantKa = inverterContributionKa(plantMw, voltageKv, limitPu);
+  const downstreamShare = zPoiToFault / zTotal;
+
+  const relayKa = Math.max(0.0, withoutPlantKa - plantKa * downstreamShare);
+  const totalKa = withoutPlantKa + plantKa * (1.0 - downstreamShare);
+
+  const baselineS = relayTime(curve, pickupA, timeDial, withoutPlantKa * 1000.0);
+  const relayS = relayTime(curve, pickupA, timeDial, relayKa * 1000.0);
+
+  return {
+    zSource, zTotal, withoutPlantKa, plantKa, relayKa, totalKa,
+    downstreamShare, baselineS, relayS,
+    extraS: relayS - baselineS,
+    desensitization: withoutPlantKa > 0 ? 1.0 - relayKa / withoutPlantKa : 0.0,
+    picksUp: Number.isFinite(relayS),
+  };
+}
+
+// Fuse saving: the recloser must clear before the fuse starts to melt. Plant
+// infeed raises the current through the fuse without raising what the recloser
+// sees, which is exactly the direction that defeats the scheme.
+//
+// The baseline is evaluated too, because a scheme that was already broken
+// before the plant arrived is not the plant's doing - and an early version of
+// this calculation could not tell the two apart.
+function fuseSaving(fuse, lateralA, plantKa, recloserDelayS) {
+  const throughFuseA = lateralA + plantKa * 1000.0;
+  const meltWith = fuseMinMelt(fuse, throughFuseA);
+  const meltWithout = fuseMinMelt(fuse, lateralA);
+  const clear = recloserDelayS + CTI_RELAY_FUSE;
+  return {
+    throughFuseA, meltWith, meltWithout, clear,
+    holdsWith: clear <= meltWith,
+    holdsWithout: clear <= meltWithout,
+    alreadyBroken: clear > meltWithout,
+  };
+}
+
+// Where the fuse becomes faster than any recloser fast curve. Above this
+// current the scheme cannot work, plant or no plant.
+function fuseSavingCrossoverA(fuse, recloserDelayS) {
+  const t = recloserDelayS + CTI_RELAY_FUSE;
+  return Math.pow(fuse.minMeltCoefficient / t, 1.0 / fuse.minMeltExponent);
+}
+
+// The two conventional screens a reader will want to check the plant against,
+// so the page can show it passing them while the protection fails.
+function screens(params) {
+  const { voltageKv, faultMva, plantMw, limitPu, peakLoadMw, faultFraction } = params;
+  const utilityKa = faultMva / (Math.sqrt(3.0) * voltageKv);
+  const plantKa = inverterContributionKa(plantMw, voltageKv, limitPu);
+  return {
+    penetration: {
+      value: plantMw, limit: 0.15 * peakLoadMw,
+      passed: plantMw <= 0.15 * peakLoadMw, units: "MW",
+    },
+    faultContribution: {
+      value: plantKa, limit: faultFraction * utilityKa,
+      passed: plantKa <= faultFraction * utilityKa, units: "kA",
+      share: plantKa / (faultFraction * utilityKa),
+    },
+  };
+}
+
+function logspace(lo, hi, n) {
+  const a = Math.log10(lo), b = Math.log10(hi);
+  return Array.from({ length: n }, (_, i) => Math.pow(10, a + ((b - a) * i) / (n - 1)));
+}
+
+// The panel's compute entry point. Reads the protection engine above it in
+// the bundle and turns one plant into the thing the interconnection screens
+// never ask: what does it do to the protection that was already there.
+
+function platCompute(ctx, params) {
+  const voltageKv = 12.47;
+  const faultMva = 150.0;
+  const peakLoadMw = 8.0;
+
+  const plantMw = params.plantMw;
+  const poiPositionPu = params.position / 100;
+  const feederOhm = params.feederOhm;
+  const pickupA = params.pickupA;
+  const timeDial = params.timeDial;
+  const curveKeys = ["moderately_inverse", "very_inverse", "extremely_inverse"];
+  const curve = curveKeys[Math.round(params.curve)];
+  const lateralA = params.lateralA;
+  const limitPu = 1.2;
+
+  const r = infeed({
+    voltageKv, faultMva, feederOhm, poiPositionPu, faultDistancePu: 1.0,
+    plantMw, limitPu, curve, pickupA, timeDial,
+  });
+
+  const sc = screens({
+    voltageKv, faultMva, plantMw, limitPu, peakLoadMw, faultFraction: 0.1,
+  });
+  const fs = fuseSaving(FUSE_100K, lateralA, r.plantKa, 0.05);
+  const crossover = fuseSavingCrossoverA(FUSE_100K, 0.05);
+
+  const summary = [
+    ["relay sees", r.relayKa.toFixed(3) + " kA"],
+    ["fault is", r.totalKa.toFixed(3) + " kA"],
+    ["extra clearing time",
+      r.picksUp ? (r.extraS * 1000).toFixed(0) + " ms" : "relay never operates"],
+    ["conventional screens",
+      (sc.penetration.passed ? 1 : 0) + (sc.faultContribution.passed ? 1 : 0) + " of 2 pass"],
+  ];
+
+  const report = [];
+
+  // ---------------------------------------------------------------
+  // The screens first, because the whole point is that they pass.
+  report.push({
+    title: "the screens the utility actually runs",
+    note:
+      "Both are a fraction of something the circuit already has, so they scale "
+      + "with the plant and notice nothing else. A plant can sit far inside both "
+      + "and still break the feeder, which is what the rest of this panel is about.",
+    rows: [
+      ["penetration vs peak load",
+        plantMw.toFixed(1) + " MW against " + sc.penetration.limit.toFixed(1)
+        + " MW  " + (sc.penetration.passed ? "pass" : "FAIL")],
+      ["fault contribution",
+        sc.faultContribution.value.toFixed(3) + " kA against "
+        + sc.faultContribution.limit.toFixed(3) + " kA  "
+        + (sc.faultContribution.passed ? "pass" : "FAIL")],
+      ["and that is",
+        (100 * sc.faultContribution.share).toFixed(0)
+        + "% of the fault-contribution threshold"],
+    ],
+  });
+
+  // ---------------------------------------------------------------
+  // The time-current curves, which is where the effect is visible.
+  const currents = logspace(pickupA * 1.02, 20000, 160);
+  const relayPts = [];
+  for (const i of currents) {
+    const t = relayTime(curve, pickupA, timeDial, i);
+    if (Number.isFinite(t) && t < 100) relayPts.push([i, t]);
+  }
+  const meltPts = [];
+  const clearPts = [];
+  for (const i of logspace(100, 20000, 160)) {
+    const m = fuseMinMelt(FUSE_100K, i);
+    const c = fuseTotalClear(FUSE_100K, i);
+    if (m < 100) meltPts.push([i, m]);
+    if (c < 100) clearPts.push([i, c]);
+  }
+
+  const marks = [
+    { x: r.relayKa * 1000, label: "relay sees" },
+    { x: r.totalKa * 1000, label: "fault" },
+  ];
+
+  report.push({
+    title: "where the relay lands on its own curve",
+    note:
+      "The relay's curve has not moved. What moved is the current it measures, "
+      + "and the two marks are how far apart the fault and the measurement now "
+      + "are. The same fractional reduction costs far more time near pickup than "
+      + "high on the curve, which is why this is reported in milliseconds rather "
+      + "than as a current ratio.",
+    rows: [
+      ["curve", CURVES[curve].label + ", TD " + timeDial.toFixed(1)],
+      ["without the plant",
+        Number.isFinite(r.baselineS) ? r.baselineS.toFixed(3) + " s" : "no pickup"],
+      ["with the plant",
+        r.picksUp ? r.relayS.toFixed(3) + " s" : "below pickup — never operates"],
+      ["desensitization", (100 * r.desensitization).toFixed(1) + "%"],
+      ["", "", {
+        fig: "curve", title: "time-current", height: 210, logx: true, logy: true,
+        data: {
+          series: [
+            { name: "utility relay", pts: relayPts },
+            { name: "fuse minimum melt", pts: meltPts, color: "rgb(214,69,38)" },
+            { name: "fuse total clear", pts: clearPts, color: "rgb(155,142,196)" },
+          ],
+          xlab: "current (A)", ylab: "operating time (s)",
+          marks,
+          foot:
+            "Both axes are logarithmic, which is how a coordination study is "
+            + "plotted and the reason an inverse-time curve looks straight.",
+        },
+      }],
+    ],
+  });
+
+  // ---------------------------------------------------------------
+  // Position is the counter-intuitive one, so it gets its own sweep.
+  const sweep = [];
+  for (let p = 2; p <= 95; p += 1) {
+    const s = infeed({
+      voltageKv, faultMva, feederOhm, poiPositionPu: p / 100,
+      faultDistancePu: 1.0, plantMw, limitPu, curve, pickupA, timeDial,
+    });
+    if (Number.isFinite(s.extraS)) sweep.push([p, s.extraS * 1000]);
+  }
+
+  report.push({
+    title: "why moving the plant closer to the fault helps",
+    note:
+      "The reduction in relay current scales with the plant-to-fault impedance, "
+      + "so a plant sitting at the fault feeds it locally and the relay never "
+      + "notices. That is the standard reach-reduction result and it is the "
+      + "opposite of what intuition suggests, which is why it is drawn rather "
+      + "than asserted.",
+    rows: [
+      ["plant at", (100 * poiPositionPu).toFixed(0) + "% of the feeder"],
+      ["", "", {
+        fig: "curve", title: "extra clearing time by position", height: 180,
+        data: {
+          series: [{ name: "extra time", pts: sweep }],
+          xlab: "plant position along the feeder (%)", ylab: "extra time (ms)",
+          marks: [{ x: 100 * poiPositionPu, label: "this plant" }],
+        },
+      }],
+    ],
+  });
+
+  // ---------------------------------------------------------------
+  // Fuse saving: where a plant far below every screen still bites.
+  const fuseRows = [
+    ["lateral fault, no plant", lateralA.toFixed(0) + " A"],
+    ["through the fuse, with it", fs.throughFuseA.toFixed(0) + " A"],
+    ["fuse melts in",
+      (fs.meltWith * 1000).toFixed(0) + " ms, against a "
+      + (fs.clear * 1000).toFixed(0) + " ms recloser fast curve plus margin"],
+    ["crossover current", crossover.toFixed(0) + " A"],
+  ];
+  let fuseNote;
+  if (fs.alreadyBroken) {
+    fuseNote =
+      "This scheme is already broken at this current without the plant: the fuse "
+      + "melts in " + (fs.meltWithout * 1000).toFixed(0) + " ms and no recloser "
+      + "fast curve beats it. Every fuse-saving scheme has a crossover above "
+      + "which the fuse wins, this study point is above it, and the plant is not "
+      + "the cause. Lower the lateral current below " + crossover.toFixed(0)
+      + " A to see the case where it is.";
+  } else if (!fs.holdsWith) {
+    fuseNote =
+      "The scheme held without the plant and does not hold with it. A temporary "
+      + "fault the recloser would have cleared now melts the fuse, so a momentary "
+      + "outage becomes a truck roll — caused by a plant that passes every screen "
+      + "above. The scheme turns on a few tens of amperes at a crossover rather "
+      + "than on the circuit's fault duty, which is why it takes so little.";
+  } else {
+    fuseNote =
+      "The scheme still holds. It is closest to failing just below the crossover "
+      + "current, so raise the lateral fault toward " + crossover.toFixed(0)
+      + " A, or raise the plant, to find the edge.";
+  }
+
+  report.push({
+    title: fs.holdsWith
+      ? "fuse saving still works"
+      : (fs.alreadyBroken ? "fuse saving was already broken" : "fuse saving is gone"),
+    note: fuseNote,
+    rows: fuseRows,
+  });
+
+  return { summary, report };
+}
+
+</script>
+<script>
+const SPEC = {"data":{},"computeAuto":true,"accent":"#3987e5","muted":"#c3c2b7","badgeInk":"#ffffff","badgeDim":"#c3c2b7","badgeFace":"#1a1a19","badgeOnFace":"#3987e5","accentRGB":[57,135,229,255],"mutedRGB":[195,194,183,215]};
+
+function unpack(payload) {
+  // Kept for signature compatibility with the map viewer, so a model
+  // written against one host runs unchanged on the other.
+  if (!payload || !payload.b64) return payload;
+  const bin = atob(payload.b64);
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const kinds = {uint8: Uint8Array, uint32: Uint32Array, float32: Float32Array};
+  return new (kinds[payload.dtype] || Uint8Array)(buf.buffer);
+}
+
+const COMPUTE = {bands: [], params: {}, stale: true, selected: null};
+
+function computeCtx() {
+  return {data: SPEC.data, unpack};
+}
+
+// ------------------------------------------------------------- figures
+// A chart in a side panel is a thumbnail of an argument. These undock
+// into a window the reader can size and move, and the three-dimensional
+// ones can be turned, because a point cloud seen from one angle is a
+// scatter plot with a third of its information hidden behind itself.
+const FIGS = {};
+let FIG_N = 0;
+
+function figureHTML(spec) {
+  const id = 'fig' + (++FIG_N);
+  const r0 = spec.fig === 'surface' ? {rx: -0.62, ry: 0.62}
+    : {rx: -0.38, ry: 0.72};
+  FIGS[id] = {spec, rx: r0.rx, ry: r0.ry, sel: null};
+  const h = spec.height || 180;
+  return '<div class="plat-fig" data-fig="' + id + '">' +
+    '<div class="fig-head"><span>' + (spec.title || '') + '</span>' +
+    '<button type="button" class="fig-pop" data-pop="' + id + '" ' +
+    'title="open in a window">&#10530;</button></div>' +
+    '<canvas data-canvas="' + id + '" style="height:' + h + 'px"></canvas>' +
+    '<p class="fig-foot" data-foot="' + id + '"></p></div>';
+}
+
+function figColors() {
+  return {
+    ink: SPEC.badgeInk, muted: SPEC.muted, accent: SPEC.accent,
+    face: SPEC.badgeFace,
+    grid: 'rgba(' + SPEC.mutedRGB.slice(0, 3).join(',') + ',.22)',
+    warm: 'rgb(214,69,38)', cool: 'rgb(42,120,214)',
+  };
+}
+
+function drawFigure(id) {
+  const st = FIGS[id];
+  if (!st) return;
+  const cv = document.querySelector('[data-canvas="' + id + '"]');
+  if (!cv || !cv.clientWidth) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  g.font = '9px -apple-system, system-ui, sans-serif';
+  const kind = st.sel ? 'pairCopula' : st.spec.fig;
+  const fn = DRAW[kind];
+  if (fn) fn(g, w, h, st);
+  const foot = document.querySelector('[data-foot="' + id + '"]');
+  if (foot) foot.textContent = st.note || st.spec.foot || '';
+}
+
+// A unit cube, rotated and projected. Mild perspective rather than none,
+// because an orthographic cube reads as a flat hexagon until it moves.
+function project3(p, st, w, h) {
+  // A surface uses less of the unit cube than a point cloud does, so it
+  // is drawn larger or it floats in a mostly empty panel.
+  const s = Math.min(w, h) * (st.spec && st.spec.fig === 'surface' ? 0.92 : 0.62);
+  const cx = Math.cos(st.rx), sx = Math.sin(st.rx);
+  const cy = Math.cos(st.ry), sy = Math.sin(st.ry);
+  const x = p[0] - 0.5, y = p[1] - 0.5, z = p[2] - 0.5;
+  const X = x * cy + z * sy;
+  let Z = -x * sy + z * cy;
+  const Y = y * cx - Z * sx;
+  Z = y * sx + Z * cx;
+  const k = 1 / (1 + Z * 0.5);
+  return [w / 2 + X * s * k, h / 2 - Y * s * k, Z];
+}
+
+const CUBE_EDGES = [
+  [0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4],
+  [0, 4], [1, 5], [2, 6], [3, 7],
+];
+const CUBE_PTS = [
+  [0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0],
+  [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1],
+];
+
+const DRAW = {};
+
+// Three perils at once. The corner box is the region where all three sit
+// in their worst decile - the joint exceedance a two-way plot cannot
+// show, and the one that decides whether capital is diversified.
+DRAW.scatter3d = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const q = d.q || 0.1;
+  g.strokeStyle = c.grid;
+  g.lineWidth = 1;
+  for (const [a, b] of CUBE_EDGES) {
+    const p = project3(CUBE_PTS[a], st, w, h);
+    const r = project3(CUBE_PTS[b], st, w, h);
+    g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(r[0], r[1]); g.stroke();
+  }
+  const lo = 1 - q;
+  const corner = [
+    [lo, lo, lo], [1, lo, lo], [lo, 1, lo], [1, 1, lo],
+    [lo, lo, 1], [1, lo, 1], [lo, 1, 1], [1, 1, 1],
+  ];
+  g.strokeStyle = c.warm;
+  g.globalAlpha = 0.75;
+  for (const [a, b] of CUBE_EDGES) {
+    const p = project3(corner[a], st, w, h);
+    const r = project3(corner[b], st, w, h);
+    g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(r[0], r[1]); g.stroke();
+  }
+  g.globalAlpha = 1;
+  const pts = d.pts.map(p => {
+    const q3 = project3(p, st, w, h);
+    const hot = p[0] > lo && p[1] > lo && p[2] > lo;
+    return [q3[0], q3[1], q3[2], hot];
+  });
+  pts.sort((a, b) => b[2] - a[2]);
+  for (const p of pts) {
+    g.fillStyle = p[3] ? c.warm : c.muted;
+    g.globalAlpha = p[3] ? 0.95 : 0.3;
+    g.beginPath();
+    g.arc(p[0], p[1], p[3] ? 2.1 : 1.2, 0, 6.2832);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = c.muted;
+  (d.labels || []).forEach((lab, i) => {
+    const axis = [[1, 0, 0], [0, 1, 0], [0, 0, 1]][i].map(v => v ? 1.12 : -0.08);
+    const p = project3(axis, st, w, h);
+    g.fillText(lab, p[0] - 8, p[1]);
+  });
+  st.note = 'drag to turn · ' + d.pts.length.toLocaleString() + ' simulated years';
+};
+
+// Rank against rank, with the joint-exceedance corner shaded. Its area
+// is the probability, which is the point of drawing it rather than
+// quoting a coefficient.
+function copulaPanel(g, w, h, pts, labels, q, c, tau) {
+  const m = 20, X = w - m - 6, Y = h - m - 6;
+  // Binned density, not a dot per year. A copula of two thousand points
+  // drawn as dots is a grey fog whatever the dependence is; binning
+  // makes the corners legible, which is the whole reason to look.
+  // Few bins and then smoothed. Two thousand points over six hundred
+  // bins is three points a bin, so an unsmoothed density is a
+  // checkerboard of sampling error at roughly fifty per cent a cell -
+  // which swamps the few per cent of real dependence it is there to
+  // show. A 3x3 kernel raises the effective count per cell an order of
+  // magnitude and leaves real structure standing.
+  const nb = 12;
+  const raw = new Float64Array(nb * nb);
+  for (const p of pts) {
+    const i = Math.min(nb - 1, Math.floor(p[0] * nb));
+    const j = Math.min(nb - 1, Math.floor(p[1] * nb));
+    raw[j * nb + i] += 1;
+  }
+  const bins = new Float64Array(nb * nb);
+  for (let j = 0; j < nb; j++) {
+    for (let i = 0; i < nb; i++) {
+      let acc = 0, cnt = 0;
+      for (let dj = -1; dj <= 1; dj++) {
+        for (let di = -1; di <= 1; di++) {
+          const jj = j + dj, ii = i + di;
+          if (jj < 0 || ii < 0 || jj >= nb || ii >= nb) continue;
+          acc += raw[jj * nb + ii];
+          cnt++;
+        }
+      }
+      bins[j * nb + i] = acc / cnt;
+    }
+  }
+  // Against the uniform, because the question is never "where are the
+  // points" but "where are there more than independence would put".
+  const expect = pts.length / (nb * nb);
+  // A fixed scale, not the brightest cell: auto-scaling to the noisiest
+  // bin makes every panel look equally dependent.
+  const mx = 0.35;
+  const bw = (X - m) / nb, bh = (Y - 6) / nb;
+  for (let j = 0; j < nb; j++) {
+    for (let i = 0; i < nb; i++) {
+      const r = bins[j * nb + i] / expect - 1;
+      const a = Math.min(1, Math.abs(r) / mx);
+      if (a < 0.04) continue;
+      g.fillStyle = (r >= 0 ? 'rgba(42,120,214,' : 'rgba(214,69,38,')
+        + (0.08 + 0.72 * a).toFixed(3) + ')';
+      g.fillRect(m + i * bw, Y - (j + 1) * bh, bw + 0.5, bh + 0.5);
+    }
+  }
+  g.strokeStyle = c.grid;
+  g.strokeRect(m, 6, X - m, Y - 6);
+  const cw = (X - m) * q, ch = (Y - 6) * q;
+  g.strokeStyle = c.warm;
+  g.lineWidth = 1.4;
+  g.strokeRect(X - cw, 6, cw, ch);
+  g.lineWidth = 1;
+  g.fillStyle = c.muted;
+  g.fillText(labels[0], m, h - 6);
+  g.save();
+  g.translate(10, Y);
+  g.rotate(-Math.PI / 2);
+  g.fillText(labels[1], 0, 0);
+  g.restore();
+  if (tau !== undefined) {
+    g.fillStyle = c.ink;
+    g.fillText('tau ' + tau.toFixed(2), m + 4, 18);
+  }
+  g.fillStyle = c.muted;
+  g.fillText('±35% against independence, smoothed', m, h - 16);
+}
+
+DRAW.copula = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  copulaPanel(g, w, h, d.pts, d.labels, d.q || 0.1, c, d.tau);
+  st.note = d.foot || '';
+};
+
+DRAW.pairCopula = (g, w, h, st) => {
+  const d = st.spec.data;
+  const key = st.sel.join(',');
+  const pr = d.pairs[key];
+  if (!pr) { st.sel = null; drawFigure(st.id); return; }
+  // The same surface the headline pair gets. A drill-down that answered
+  // in a different visual language would make the two incomparable.
+  const sub = {
+    spec: {fig: 'surface', wire: st.spec.wire, data: {
+      pts: pr.pts, q: d.q || 0.1, nb: 12, tau: pr.tau,
+      labels: [d.labels[st.sel[0]].split(' ')[0],
+               d.labels[st.sel[1]].split(' ')[0]],
+    }},
+    rx: st.rx, ry: st.ry, grid: st.pairGrid,
+  };
+  DRAW.surface(g, w, h, sub);
+  st.pairGrid = sub.grid;
+  st.note = sub.note + ' · click to go back';
+};
+
+// The matrix. Labels in a gutter rather than over the cells, which is
+// what the first version got wrong.
+DRAW.matrix = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const n = d.labels.length;
+  const gut = 52, top = 13;
+  const cell = Math.min((w - gut - 4) / n, (h - top - 6) / n);
+  st.geom = {gut, top, cell, n};
+  for (let i = 0; i < n; i++) {
+    const short = d.labels[i].split(' ')[0];
+    g.fillStyle = c.muted;
+    g.textAlign = 'right';
+    g.fillText(short, gut - 5, top + cell * i + cell / 2 + 3);
+    g.textAlign = 'center';
+    g.fillText(short, gut + cell * i + cell / 2, top - 3);
+    g.textAlign = 'left';
+    for (let j = 0; j < n; j++) {
+      const v = d.m[i][j];
+      const mag = Math.min(1, Math.abs(v) / (d.scale || 1));
+      g.fillStyle = i === j ? 'rgba(130,130,130,.18)'
+        : (v >= 0 ? 'rgba(42,120,214,' : 'rgba(214,69,38,')
+          + (0.10 + 0.78 * mag).toFixed(2) + ')';
+      g.fillRect(gut + cell * j, top + cell * i, cell - 1.5, cell - 1.5);
+      if (i !== j) {
+        g.fillStyle = c.ink;
+        g.textAlign = 'center';
+        g.fillText(v.toFixed(2), gut + cell * j + cell / 2,
+                   top + cell * i + cell / 2 + 3);
+        g.textAlign = 'left';
+      }
+    }
+  }
+  st.note = d.pairs ? 'click a cell for that pair’s copula' : '';
+};
+
+// Axes for the ordinary charts. Log where the data spans decades,
+// because a loss curve on linear axes is a vertical line and a floor.
+function axes(g, w, h, c, opts) {
+  const m = {l: 42, r: 8, t: 10, b: 20};
+  g.strokeStyle = c.grid;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(m.l, m.t); g.lineTo(m.l, h - m.b); g.lineTo(w - m.r, h - m.b);
+  g.stroke();
+  g.fillStyle = c.muted;
+  g.textAlign = 'right';
+  g.fillText(opts.ylab || '', m.l - 4, m.t + 6);
+  g.textAlign = 'center';
+  g.fillText(opts.xlab || '', (m.l + w - m.r) / 2, h - 4);
+  g.textAlign = 'left';
+  return m;
+}
+
+DRAW.curve = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const m = axes(g, w, h, c, d);
+  const tx = v => d.logx ? Math.log10(Math.max(v, 1e-9)) : v;
+  const ty = v => d.logy ? Math.log10(Math.max(v, 1e-9)) : v;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const s of d.series) {
+    for (const p of s.pts) {
+      x0 = Math.min(x0, tx(p[0])); x1 = Math.max(x1, tx(p[0]));
+      y0 = Math.min(y0, ty(p[1])); y1 = Math.max(y1, ty(p[1]));
+    }
+  }
+  if (d.y0 !== undefined) y0 = ty(d.y0);
+  const sx = v => m.l + (tx(v) - x0) / Math.max(x1 - x0, 1e-9) * (w - m.l - m.r);
+  const sy = v => h - m.b - (ty(v) - y0) / Math.max(y1 - y0, 1e-9) * (h - m.t - m.b);
+  (d.marks || []).forEach(mk => {
+    g.strokeStyle = c.warm;
+    g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(sx(mk.x), m.t); g.lineTo(sx(mk.x), h - m.b); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = c.warm;
+    g.fillText(mk.label, sx(mk.x) + 3, m.t + 8);
+  });
+  d.series.forEach((s, i) => {
+    g.strokeStyle = s.color || (i ? c.warm : c.cool);
+    g.lineWidth = 1.8;
+    g.beginPath();
+    s.pts.forEach((p, k) => {
+      const X = sx(p[0]), Y = sy(p[1]);
+      if (k) g.lineTo(X, Y); else g.moveTo(X, Y);
+    });
+    g.stroke();
+    if (s.name) {
+      g.fillStyle = g.strokeStyle;
+      g.fillText(s.name, m.l + 4, m.t + 8 + i * 11);
+    }
+  });
+  g.fillStyle = c.muted;
+  g.textAlign = 'right';
+  g.fillText(d.fmt ? d.fmt(d.logy ? Math.pow(10, y1) : y1) : '', m.l - 4, m.t + 6);
+  g.fillText(d.fmt ? d.fmt(d.logy ? Math.pow(10, y0) : y0) : '', m.l - 4, h - m.b);
+  g.textAlign = 'left';
+  st.note = d.foot || '';
+};
+
+// Vertical bars against a reference level. The reference is the point:
+// a PIT histogram is read against uniform, a pinball profile against the
+// loss a calibrated forecast would take, and a bar chart with no line on
+// it leaves the reader estimating flatness by eye.
+DRAW.bars = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const m = axes(g, w, h, c, d);
+  const bars = d.bars;
+  const n = bars.length;
+  const top = d.max !== undefined
+    ? d.max
+    : Math.max(...bars.map(b => b.value), d.reference || 0) * 1.12;
+  const plotW = w - m.l - m.r, plotH = h - m.t - m.b;
+  const bw = plotW / n;
+  const sy = v => h - m.b - (v / Math.max(top, 1e-9)) * plotH;
+
+  bars.forEach((b, i) => {
+    const x = m.l + i * bw;
+    const y = sy(b.value);
+    g.fillStyle = b.color || c.cool;
+    // Bars that exceed the reference are the interesting half, so they
+    // carry the warm color unless the caller has already chosen one.
+    if (!b.color && d.reference !== undefined && b.value > d.reference) {
+      g.fillStyle = c.warm;
+    }
+    g.globalAlpha = 0.85;
+    g.fillRect(x + 0.5, y, Math.max(bw - 1, 1), h - m.b - y);
+    g.globalAlpha = 1;
+  });
+
+  if (d.reference !== undefined) {
+    g.strokeStyle = c.ink;
+    g.setLineDash([4, 3]);
+    g.beginPath();
+    g.moveTo(m.l, sy(d.reference));
+    g.lineTo(w - m.r, sy(d.reference));
+    g.stroke();
+    g.setLineDash([]);
+    if (d.referenceLabel) {
+      g.fillStyle = c.muted;
+      g.fillText(d.referenceLabel, m.l + 4, sy(d.reference) - 3);
+    }
+  }
+
+  g.fillStyle = c.muted;
+  g.textAlign = 'right';
+  g.fillText(d.fmt ? d.fmt(top) : top.toFixed(2), m.l - 4, m.t + 6);
+  g.textAlign = 'left';
+  // Only the end labels, because twenty tick labels in 150 pixels is a
+  // grey smear that reads as decoration.
+  if (d.tickLo || d.tickHi) {
+    g.fillStyle = c.muted;
+    g.fillText(d.tickLo || '', m.l, h - m.b + 11);
+    g.textAlign = 'right';
+    g.fillText(d.tickHi || '', w - m.r, h - m.b + 11);
+    g.textAlign = 'left';
+  }
+  st.note = d.foot || '';
+};
+
+DRAW.lorenz = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const m = axes(g, w, h, c, {xlab: d.xlab, ylab: d.ylab});
+  const sx = v => m.l + v * (w - m.l - m.r);
+  const sy = v => h - m.b - v * (h - m.t - m.b);
+  g.strokeStyle = c.grid;
+  g.setLineDash([3, 3]);
+  g.beginPath(); g.moveTo(sx(0), sy(0)); g.lineTo(sx(1), sy(1)); g.stroke();
+  g.setLineDash([]);
+  g.strokeStyle = c.cool;
+  g.lineWidth = 1.9;
+  g.beginPath();
+  d.pts.forEach((p, k) => {
+    if (k) g.lineTo(sx(p[0]), sy(p[1])); else g.moveTo(sx(p[0]), sy(p[1]));
+  });
+  g.stroke();
+  g.fillStyle = 'rgba(42,120,214,.10)';
+  g.beginPath();
+  g.moveTo(sx(0), sy(0));
+  d.pts.forEach(p => g.lineTo(sx(p[0]), sy(p[1])));
+  g.lineTo(sx(1), sy(0));
+  g.fill();
+  st.note = d.foot || '';
+};
+
+DRAW.waterfall = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const m = {l: 64, r: 8, t: 8, b: 16};
+  const bars = d.bars;
+  const max = Math.max(...bars.map(b => b.value), d.total || 0);
+  const bh = Math.min(16, (h - m.t - m.b) / bars.length - 3);
+  bars.forEach((b, i) => {
+    const y = m.t + i * (bh + 3);
+    const len = (b.value / Math.max(max, 1e-9)) * (w - m.l - m.r);
+    g.fillStyle = b.color || c.cool;
+    g.globalAlpha = 0.85;
+    g.fillRect(m.l, y, Math.max(len, 1), bh);
+    g.globalAlpha = 1;
+    g.fillStyle = c.muted;
+    g.textAlign = 'right';
+    g.fillText(b.name.split(' ')[0], m.l - 5, y + bh - 3);
+    g.textAlign = 'left';
+    g.fillStyle = c.ink;
+    g.fillText(b.label || '', m.l + len + 4, y + bh - 3);
+  });
+  st.note = d.foot || '';
+};
+
+// The copula density as a surface, which is what a copula actually is.
+// Height is c(u,v), so the volume under any patch of it is the
+// probability of landing in that patch - the tail corner is shaded and
+// its volume printed, because that number is the reason to look.
+function copulaGrid(pts, nb) {
+  const raw = new Float64Array(nb * nb);
+  for (const p of pts) {
+    const i = Math.min(nb - 1, Math.floor(p[0] * nb));
+    const j = Math.min(nb - 1, Math.floor(p[1] * nb));
+    raw[j * nb + i] += 1;
+  }
+  const expect = pts.length / (nb * nb);
+  const sm = new Float64Array(nb * nb);
+  for (let j = 0; j < nb; j++) {
+    for (let i = 0; i < nb; i++) {
+      let acc = 0, cnt = 0;
+      for (let dj = -1; dj <= 1; dj++) {
+        for (let di = -1; di <= 1; di++) {
+          const jj = j + dj, ii = i + di;
+          if (jj < 0 || ii < 0 || jj >= nb || ii >= nb) continue;
+          acc += raw[jj * nb + ii];
+          cnt++;
+        }
+      }
+      // 1.0 is independence, by construction: a uniform copula has
+      // density one everywhere, so the surface is flat at that height
+      // and every departure is readable as a multiple of it.
+      sm[j * nb + i] = acc / cnt / expect;
+    }
+  }
+  return sm;
+}
+
+DRAW.surface = (g, w, h, st) => {
+  const c = figColors();
+  const d = st.spec.data;
+  const nb = d.nb || 14;
+  const grid = st.grid || (st.grid = copulaGrid(d.pts, nb));
+  const q = d.q || 0.1;
+  let mx = 0;
+  for (let k = 0; k < grid.length; k++) mx = Math.max(mx, grid[k]);
+  mx = Math.max(mx, 1.4);
+  // Centred on the cube's own middle, so the surface sits in the frame
+  // rather than hanging off the bottom of it.
+  const zOf = v => 0.18 + 0.64 * (v / mx);
+
+  // Vertex heights, averaged from the cells that meet at each corner,
+  // so the surface is a terrain rather than a staircase.
+  const nv = nb + 1;
+  const hv = new Float64Array(nv * nv);
+  for (let j = 0; j < nv; j++) {
+    for (let i = 0; i < nv; i++) {
+      let acc = 0, cnt = 0;
+      for (const [dj, di] of [[-1, -1], [-1, 0], [0, -1], [0, 0]]) {
+        const jj = j + dj, ii = i + di;
+        if (jj < 0 || ii < 0 || jj >= nb || ii >= nb) continue;
+        acc += grid[jj * nb + ii];
+        cnt++;
+      }
+      hv[j * nv + i] = cnt ? acc / cnt : 1;
+    }
+  }
+
+  const P = (u, v, z) => project3([u, z, v], st, w, h);
+
+  // The floor, so the surface has something to stand on and the corner
+  // footprint is visible under it.
+  g.strokeStyle = c.grid;
+  g.lineWidth = 1;
+  const floor = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  g.beginPath();
+  floor.forEach((p, k) => {
+    const r = P(p[0], p[1], 0);
+    if (k) g.lineTo(r[0], r[1]); else g.moveTo(r[0], r[1]);
+  });
+  g.closePath();
+  g.stroke();
+  g.fillStyle = 'rgba(214,69,38,.12)';
+  g.strokeStyle = c.warm;
+  g.beginPath();
+  [[1 - q, 1 - q], [1, 1 - q], [1, 1], [1 - q, 1]].forEach((p, k) => {
+    const r = P(p[0], p[1], 0);
+    if (k) g.lineTo(r[0], r[1]); else g.moveTo(r[0], r[1]);
+  });
+  g.closePath();
+  g.fill();
+  g.stroke();
+
+  // Quads, painted back to front. No depth buffer here, so the order is
+  // the only thing stopping the far side of the surface drawing over
+  // the near side.
+  const quads = [];
+  for (let j = 0; j < nb; j++) {
+    for (let i = 0; i < nb; i++) {
+      const pts = [
+        P(i / nb, j / nb, zOf(hv[j * nv + i])),
+        P((i + 1) / nb, j / nb, zOf(hv[j * nv + i + 1])),
+        P((i + 1) / nb, (j + 1) / nb, zOf(hv[(j + 1) * nv + i + 1])),
+        P(i / nb, (j + 1) / nb, zOf(hv[(j + 1) * nv + i])),
+      ];
+      const depth = (pts[0][2] + pts[1][2] + pts[2][2] + pts[3][2]) / 4;
+      const v = grid[j * nb + i];
+      const tail = (i + 0.5) / nb > 1 - q && (j + 0.5) / nb > 1 - q;
+      quads.push({pts, depth, v, tail});
+    }
+  }
+  quads.sort((a, b) => b.depth - a.depth);
+  for (const qd of quads) {
+    // Sequential, not diverging: denser is darker. A reader should not
+    // have to learn that red means less.
+    const t = Math.min(1, Math.max(0, (qd.v - 0.4) / Math.max(mx - 0.4, 0.2)));
+    qd.pts.forEach(() => {});
+    g.fillStyle = qd.tail
+      ? `rgba(214,69,38,${(0.25 + 0.65 * t).toFixed(3)})`
+      : `rgba(42,120,214,${(0.10 + 0.72 * t).toFixed(3)})`;
+    g.strokeStyle = `rgba(255,255,255,${st.spec.wire === false ? 0 : 0.35})`;
+    g.beginPath();
+    qd.pts.forEach((p, k) => { if (k) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+
+  g.fillStyle = c.muted;
+  g.fillText(d.labels[0], ...P(1.14, 0, 0).slice(0, 2));
+  g.fillText(d.labels[1], ...P(0, 1.14, 0).slice(0, 2));
+  if (d.tau !== undefined) {
+    g.fillStyle = c.ink;
+    g.fillText('tau ' + d.tau.toFixed(2), 8, 12);
+  }
+  // The volume under the shaded corner is its probability, and that is
+  // the whole claim of the picture.
+  let vol = 0;
+  for (const qd of quads) if (qd.tail) vol += qd.v / (nb * nb);
+  st.note = 'drag to turn · height 1 is independence · shaded corner holds '
+    + (100 * vol).toFixed(1) + '% of years, against ' + (100 * q * q).toFixed(1)
+    + '% under independence';
+};
+
+// Undocking. A figure in a 19-rem column is a thumbnail; the same figure
+// in a window the reader has dragged wide is a chart.
+function popFigure(id) {
+  const node = document.querySelector('[data-fig="' + id + '"]');
+  if (!node || node.closest('.fig-window')) return;
+  const home = document.createElement('span');
+  home.className = 'fig-home';
+  home.dataset.home = id;
+  node.parentNode.insertBefore(home, node);
+  const win = document.createElement('div');
+  win.className = 'plat-panel fig-window';
+  win.dataset.win = id;
+  const bar = document.createElement('div');
+  bar.className = 'fig-bar';
+  bar.innerHTML = '<span>drag to move, corner to size</span>' +
+    '<button type="button" class="fig-close">&times;</button>';
+  win.appendChild(bar);
+  win.appendChild(node);
+  document.body.appendChild(win);
+  const cv = node.querySelector('canvas');
+  if (cv) cv.style.height = '';
+  let dx = 0, dy = 0, moving = false;
+  bar.addEventListener('pointerdown', ev => {
+    if (ev.target.closest('.fig-close')) return;
+    moving = true;
+    dx = ev.clientX - win.offsetLeft;
+    dy = ev.clientY - win.offsetTop;
+    bar.setPointerCapture(ev.pointerId);
+  });
+  bar.addEventListener('pointermove', ev => {
+    if (!moving) return;
+    win.style.left = Math.max(0, ev.clientX - dx) + 'px';
+    win.style.top = Math.max(0, ev.clientY - dy) + 'px';
+  });
+  bar.addEventListener('pointerup', () => { moving = false; });
+  bar.querySelector('.fig-close').addEventListener('click', () => {
+    home.parentNode.insertBefore(node, home);
+    home.remove();
+    win.remove();
+    if (cv) cv.style.height = (FIGS[id].spec.height || 180) + 'px';
+    drawFigure(id);
+  });
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => drawFigure(id)).observe(win);
+  }
+  drawFigure(id);
+}
+
+function wireFigures(root) {
+  (root || document).querySelectorAll('.plat-fig').forEach(node => {
+    const id = node.dataset.fig;
+    const st = FIGS[id];
+    if (!st || st.wired) return;
+    st.wired = true;
+    st.id = id;
+    const cv = node.querySelector('canvas');
+    const pop = node.querySelector('.fig-pop');
+    if (pop) pop.addEventListener('click', () => popFigure(id));
+    const spins = st.spec.fig === 'scatter3d' || st.spec.fig === 'surface'
+      || (st.spec.fig === 'matrix' && st.spec.data.pairs);
+    if (cv && spins) {
+      let last = null;
+      cv.style.cursor = 'grab';
+      cv.addEventListener('pointerdown', ev => {
+        last = [ev.clientX, ev.clientY];
+        cv.setPointerCapture(ev.pointerId);
+        cv.style.cursor = 'grabbing';
+      });
+      cv.addEventListener('pointermove', ev => {
+        if (!last) return;
+        st.ry += (ev.clientX - last[0]) * 0.011;
+        st.rx += (ev.clientY - last[1]) * 0.011;
+        st.rx = Math.max(-1.4, Math.min(1.4, st.rx));
+        last = [ev.clientX, ev.clientY];
+        drawFigure(id);
+      });
+      const stop = () => { last = null; cv.style.cursor = 'grab'; };
+      cv.addEventListener('pointerup', stop);
+      cv.addEventListener('pointerleave', stop);
+    }
+    if (cv && st.spec.fig === 'matrix' && st.spec.data.pairs) {
+      cv.style.cursor = 'pointer';
+      cv.addEventListener('click', ev => {
+        if (st.sel) { st.sel = null; st.pairGrid = null; drawFigure(id); return; }
+        const r = cv.getBoundingClientRect();
+        const gm = st.geom;
+        if (!gm) return;
+        const j = Math.floor((ev.clientX - r.left - gm.gut) / gm.cell);
+        const i = Math.floor((ev.clientY - r.top - gm.top) / gm.cell);
+        if (i < 0 || j < 0 || i >= gm.n || j >= gm.n || i === j) return;
+        const a = Math.min(i, j), b = Math.max(i, j);
+        if (st.spec.data.pairs[a + ',' + b]) {
+          st.sel = [a, b];
+          st.pairGrid = null;
+          drawFigure(id);
+        }
+      });
+    }
+    drawFigure(id);
+  });
+}
+
+
+function renderReport(res) {
+  const el = document.getElementById('out');
+  if (!el) return;
+  document.querySelectorAll('.fig-window .fig-close').forEach(b => b.click());
+  for (const k of Object.keys(FIGS)) delete FIGS[k];
+  const groups = (res && res.report) || [];
+  el.innerHTML = groups.map(g => {
+    const rows = (g.rows || []).map(([k, v, note]) => {
+      const head = (k || v)
+        ? `<div class="srow"><span>${k}</span><span>${v}</span></div>` : '';
+      if (!note) return head;
+      if (typeof note === 'object' && note.fig) return head + figureHTML(note);
+      return head + (String(note).trimStart().startsWith('<')
+        ? `<div class="gfig">${note}</div>`
+        : `<p class="gnote">${note}</p>`);
+    }).join('');
+    return '<div class="plat-panel" id="compute-report">'
+      + (g.title ? `<h3>${g.title}</h3>` : '')
+      + (g.note ? `<p class="gnote lead">${g.note}</p>` : '') + rows + '</div>';
+  }).join('');
+  wireFigures(el);
+}
+
+function renderComputeOut(res, ms) {
+  const out = document.getElementById('compute-out');
+  if (!out) return;
+  out.innerHTML = ((res && res.summary) || []).map(
+    ([k, v]) => `<div class="srow"><span>${k}</span><span>${v}</span></div>`).join('');
+}
+
+function wireFolds() {
+  document.querySelectorAll('.plat-panel').forEach(panel => {
+    const h = panel.querySelector(':scope > h2');
+    if (!h || h.classList.contains('fold')) return;
+    h.classList.add('fold');
+    h.setAttribute('role', 'button');
+    h.setAttribute('tabindex', '0');
+    const set = open => {
+      panel.classList.toggle('collapsed', !open);
+      h.setAttribute('aria-expanded', String(open));
+    };
+    const toggle = () => set(panel.classList.contains('collapsed'));
+    h.addEventListener('click', toggle);
+    h.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); }
+    });
+    set(panel.dataset.fold !== 'closed');
+  });
+}
+
+(function wire() {
+  const runBtn = document.getElementById('compute-run');
+  if (!runBtn || typeof platCompute !== 'function') return;
+  const readParams = () => {
+    const out = {};
+    document.querySelectorAll('#compute [data-param]').forEach(el => {
+      out[el.dataset.param] = Number(el.value);
+      const o = document.getElementById('cpv-' + el.dataset.param);
+      if (o) o.textContent = el.value;
+    });
+    return out;
+  };
+  const markStale = () => {
+    const st = document.getElementById('compute-state');
+    if (st) st.textContent = 'parameters changed';
+  };
+  const run = () => {
+    const st = document.getElementById('compute-state');
+    runBtn.disabled = true;
+    if (st) st.textContent = 'running…';
+    setTimeout(() => {
+      const t0 = performance.now();
+      let res = null, err = null;
+      try {
+        res = platCompute(computeCtx(), readParams());
+      } catch (e) {
+        err = e;
+      }
+      const ms = Math.round(performance.now() - t0);
+      if (err) {
+        if (st) st.textContent = 'failed';
+        const o = document.getElementById('compute-out');
+        if (o) o.innerHTML = `<p class="gnote">${String(err.message || err)}</p>`;
+        runBtn.disabled = false;
+        return;
+      }
+      renderComputeOut(res, ms);
+      renderReport(res);
+      if (st) st.textContent = `${ms} ms`;
+      runBtn.disabled = false;
+    }, 16);
+  };
+  document.querySelectorAll('#compute [data-param]').forEach(el =>
+    el.addEventListener('input', () => { readParams(); markStale(); }));
+  document.querySelectorAll('#compute [data-bit]').forEach(b =>
+    b.addEventListener('click', () => {
+      const hidden = document.querySelector(
+        `#compute input[data-param="${b.dataset.bit}"]`);
+      if (!hidden) return;
+      const bit = 1 << Number(b.dataset.value);
+      const mask = Number(hidden.value) ^ bit;
+      if (!mask) return;
+      hidden.value = mask;
+      b.setAttribute('aria-pressed', String(!!(mask & bit)));
+      readParams();
+      run();
+    }));
+  document.querySelectorAll('#compute [data-choice]').forEach(b =>
+    b.addEventListener('click', () => {
+      const key = b.dataset.choice;
+      document.querySelectorAll(`#compute [data-choice="${key}"]`).forEach(o =>
+        o.setAttribute('aria-pressed', String(o === b)));
+      const hidden = document.querySelector(`#compute input[data-param="${key}"]`);
+      if (hidden) hidden.value = b.dataset.value;
+      readParams();
+      run();
+    }));
+  const head = document.getElementById('compute-params-head');
+  const box = document.querySelector('#compute .params');
+  if (head && box) {
+    head.addEventListener('click', () => {
+      const open = box.style.display === 'none';
+      box.style.display = open ? '' : 'none';
+      head.setAttribute('aria-expanded', String(open));
+    });
+  }
+  runBtn.addEventListener('click', run);
+  readParams();
+  wireFolds();
+  if (SPEC.computeAuto) run();
+})();
+</script>
+</body>
+</html>
