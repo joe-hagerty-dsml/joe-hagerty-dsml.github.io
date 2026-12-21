@@ -9,6 +9,7 @@ account comes from the commit that fixed it.
 from __future__ import annotations
 
 import arb_caiso
+import filt_caiso
 import firm_caiso
 import hzrd_austria
 import mkt_content
@@ -154,12 +155,6 @@ estimated from however many observations sit above your threshold, which is neve
                 "The probability that X minus u exceeds x, given X exceeds u, equals one plus xi times x over sigma, raised to the power minus one over xi.",
                 "md",
             )
-            + fig(
-                "filt/hill-plot",
-                "Picking the threshold is a bias-variance trade made by eye against this plot. Too "
-                "few exceedances and the estimate is noise; too many and the asymptotic argument "
-                "stops holding. Nothing in the library pretends to automate it.",
-            )
             + """
 <p>A Wald interval assumes the log-likelihood is roughly quadratic near its maximum. For
 this parameter it is skewed, because a finite sample rules out a heavier tail much less
@@ -171,13 +166,46 @@ likelihood-ratio test instead and makes no symmetry assumption at all.</p>
                 "The set of xi such that twice the difference between the maximized log-likelihood and the profile log-likelihood at xi is at most the chi-squared critical value with one degree of freedom.",
                 "md",
             )
+            + """
+<p class="muted">Both claims in this subsection are measured further down, on real
+exceedances rather than on a sample with a known answer, and one of them comes out
+differently.</p>
+""",
+        ),
+        Section(
+            "The threshold",
+            "The threshold is the model, and nothing picks it for you",
+            filt_caiso.THRESHOLD
+            + fig(
+                "filt/hill-plot",
+                "The same question in the other parameterization. On an exact Pareto sample "
+                "this figure carried a dashed true alpha and the reader's job was to notice the "
+                "estimate sitting on it; here there is no line to draw, the estimate spans a "
+                "factor of three across k, and the flattest window is found rather than asserted.",
+            ),
+        ),
+        Section(
+            "Two intervals",
+            "One of them is undefined exactly when you need it",
+            filt_caiso.INTERVALS
             + fig(
                 "filt/profile-likelihood",
-                "On the 180 exceedances plotted, the profile interval's upper arm runs 1.37 times "
-                "its lower, and the symmetric Wald interval sits below it at both ends. The error "
-                "is in the direction that costs money: a tail that might be heavier than you think "
-                "is the case a reserve margin exists for.",
+                "CAISO NP15 above the 98th percentile. The profile interval is read where the "
+                "curve clears the cut, with the scale re-optimized at every shape; Wald fits a "
+                "parabola at the peak instead, which is why the two agree when the curve is "
+                "symmetric and not otherwise.",
             ),
+        ),
+        Section(
+            "One bug",
+            "A fit outside the support of its own likelihood",
+            filt_caiso.BUG,
+        ),
+        Section(
+            "Backends",
+            "Tested in CI, except that they were not",
+            filt_caiso.BACKENDS
+,
         ),
         Section(
             "Caveats",
