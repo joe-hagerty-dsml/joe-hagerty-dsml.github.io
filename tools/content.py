@@ -2100,9 +2100,10 @@ PLANT = Library(
     "conversion physics cross-checked against pvlib, a loss waterfall that closes, "
     "interconnection priced from a bill of materials, and outage duration read off a "
     "lead time.",
-    chips=["24,796 parts, 19 classes", "Cross-checked against pvlib"],
+    chips=["24,796 parts, 19 classes", "Cross-checked against pvlib and OpenDSS"],
     docs=[
         ("Cost data", "docs/cost-data.md"),
+        ("OpenDSS", "docs/opendss.md"),
         ("Protection coordination", "docs/protection-coordination.md"),
         ("Economics", "docs/economics.md"),
         ("Downtime and risk", "docs/downtime-and-risk.md"),
@@ -2251,6 +2252,11 @@ PLANT = Library(
                 "lg",
             )
             + note("Why not the threshold form", plant_content.TAIL_NOTE),
+        ),
+        Section(
+            "Exactly zero",
+            "The quantity a balanced solver cannot have",
+            plant_content.UNBALANCED,
         ),
         Section(
             "Caveats",

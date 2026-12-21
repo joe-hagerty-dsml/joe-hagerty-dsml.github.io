@@ -387,6 +387,62 @@ TAIL_NOTE = (
     "<a href=\"rsk.html\">rsk</a>'s page carries the other one.</p>"
 )
 
+UNBALANCED = (
+    r"""
+<p class="lede">The collection system is solved by a backward-forward sweep on
+a radial tree: fast, correct for a balanced plant, and <b>unable to see phases
+at all</b>. So one quantity it reports is zero by construction rather than by
+measurement &mdash; the residual current, the vector sum of the three phases,
+which flows in the neutral or the earth.</p>
+
+<table><thead><tr><th>case</th><th>a</th><th>b</th><th>c</th>
+<th>residual</th><th>imbalance</th></tr></thead><tbody>
+<tr><td>balanced</td><td>125.65</td><td>125.65</td><td>125.65</td>
+<td><b>0.00</b></td><td>0.0%</td></tr>
+<tr><td>one phase carrying 600 kW</td><td>96.87</td><td>125.83</td><td>125.80</td>
+<td><b>31.94</b></td><td>24.9%</td></tr>
+<tr><td>the same at 1.2 MW</td><td>70.86</td><td>126.02</td><td>125.96</td>
+<td><b>64.14</b></td><td>51.3%</td></tr>
+</tbody></table>
+
+<p>Amperes in the earth, on a plant the sweep calls perfectly symmetric. That
+number sets a ground-fault relay's pickup and decides whether a 50N element
+nuisance-trips, and no amount of work on the balanced solver produces it.
+That is the whole argument for exporting to OpenDSS rather than growing a
+second solver here. Losing whole three-phase inverters, by contrast, <i>is</i>
+balanced and the sweep models it correctly &mdash; the benchmark shows both, so
+the scope is stated rather than implied.</p>
+
+<p><b>The gate turned out sharper than expected.</b> The roadmap asked for a
+hand-calculated voltage drop on a trivial radial circuit before trusting
+anything on an 8,500-node feeder. The phasor fixed point agrees with OpenDSS
+to <b>4.3&times;10<sup>&minus;7</sup></b> &mdash; and that residual is
+<i>exactly</i> the gap between <code>sourcebus</code> and 1.0 pu, which is what
+says there is no unit error left: every remaining difference is the source's
+own impedance. The failure mode here is not a crash but a factor of 1,000 or a
+&radic;3 that a large feeder absorbs without complaining.</p>
+
+<p>Building it corrected two mistakes of mine. The formula everyone remembers
+is off by 3.5&times;10<sup>&minus;5</sup> and I first assumed that was the
+approximation it makes; it is not, because dropping the quadrature term is
+worth only 5&times;10<sup>&minus;6</sup>. The rest is the load model &mdash; a
+constant-power load draws more current as the voltage it caused sags. And my
+first fixed point referenced the current's angle to the source rather than to
+the load voltage, which gives 1.1&times;10<sup>&minus;5</sup> and looks close
+enough to accept.</p>
+
+<p><b>The performance problem is the design problem</b>, so it is decided at
+the call site rather than discovered: a snapshot mode for anything inside an
+optimization loop, a weighted representative mode two orders of magnitude
+cheaper than a year, and a full-year mode that is <i>refused</i> without an
+explicit confirmation. The difference between a thirty-second call and a
+forty-minute one should be a decision. What representative-day reduction
+cannot see is <i>sequence</i> &mdash; a tap changer hunting, a battery's state
+of charge &mdash; and the result says so rather than leaving it in a
+docstring.</p>
+"""
+)
+
 CAVEATS = (
     r"""
 <p><b>Failures are aggregated as independent, and they are not.</b> Many units
@@ -399,11 +455,20 @@ once is the strong half. Episode resampling is
 <a href="rsk.html">rsk</a>'s job, handed off as a data contract rather than an
 import for the same reason the <a href="hzrd.html">hzrd</a> bridge is.</p>
 
-<p><b>Two of nine phases are not built.</b> Unbalanced three-phase power flow
-and quasi-static time series through OpenDSS, and the interactive panel this
-page is still missing. The power flow that exists is a backward-forward sweep
-on a radial tree, which is correct for a collection system and is not a
-substitute for an unbalanced solver on a real feeder.</p>
+<p><b>The host feeder is missing.</b> The OpenDSS export produces the plant
+side; attaching it to a published IEEE 13 / 34 / 123 / 8500-node test feeder
+is the next step and needs the feeder definitions, which
+<code>dss-python</code> does not bundle. Until then the unbalanced results
+above are about the collection system rather than about a real distribution
+circuit.</p>
+
+<p><b>Zero-sequence impedance is taken as three times positive-sequence.</b>
+That is the conventional screening assumption for cable in a duct bank and it
+is wrong for an overhead line with an earth return, where Carson can put
+r<sub>0</sub> at four to six times r<sub>1</sub>. Unbalanced fault results on
+overhead sections should not be trusted without real sequence data. Line
+capacitance is zero, which biases voltage rise <i>downward</i> &mdash; the
+optimistic direction.</p>
 
 <p><b>The field-repairable fraction is the least certain number in the
 package</b> and it moves the outage loss by a factor of four across a range
