@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 
 ASSET = Path(__file__).resolve().parent.parent / "assets" / "pack-detector.json"
+PANEL = "../maps/pack-faults-light.html"
 
 # What a severity means, per kind. The sweep stores a bare number; without
 # this the table would read "0.3" with no indication of 0.3 of what.
@@ -97,6 +98,12 @@ A contactor is not a cell-level object at all: its resistance is shared across
 the 468 cells in series behind it, so it moves every one of them together, and a
 residual comparing a cell against its siblings is blind to that by design.
 Injected at cell, module and rack scope it trips nothing in all three.</p>
+
+<p class="muted"><a href='""" + PANEL + r"""'><b>The fault-injection
+explorer</b></a> puts both controls on sliders over the same nine faults. The residual, the
+statistic, the trip, the latency, the floor and the number of healthy channels it names are
+all recomputed as you move them &mdash; the same arithmetic pack runs offline, checked
+against it across 220 detections with no disagreement.</p>
 
 <h3>The default was calibrated against the wrong thing</h3>
 
