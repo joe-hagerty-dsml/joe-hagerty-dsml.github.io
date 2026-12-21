@@ -16,6 +16,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from build_pages import eq
+
 ASSET = Path(__file__).resolve().parent.parent / "assets" / "pack-detector.json"
 PANEL = "../maps/pack-faults-light.html"
 
@@ -86,7 +88,41 @@ measurement and leaves the cell untouched, so a sweep reading the truth arrays
 reports every instrument fault as undetectable <em>by construction</em> and calls
 it a result. Pointing the same sweep at the telemetry changed six of the nine
 answers.</p>
+
+<p>What the detector watches is a cell against its siblings &mdash; never against
+a model of the duty cycle, which would detect common-mode faults but inherit
+every error in that model, and on a drive profile those errors are larger than
+the faults worth finding:</p>
 """
+    + eq(
+        "pack-residual",
+        "The residual of cell i at time t is its measurement minus the median "
+        "across cells. It is then standardized by the median absolute deviation "
+        "across cells, scaled by 1.4826, and the channel's own baseline median "
+        "is subtracted.",
+        "lg",
+        "Every term is a median, so one badly faulted cell cannot drag the "
+        "baseline it is compared against. The scale is taken across cells at "
+        "each step rather than along each channel's own history: the duty cycle "
+        "moves every cell together, and dividing by a per-channel spread makes "
+        "the statistic a function of load. The final term is what stops position "
+        "in the string being mistaken for a fault.",
+    )
+    + r"""
+<p>The statistic is a two-sided CUSUM over that residual, which accumulates while
+the residual exceeds the slack <em>k</em> and decays back to zero while it does
+not:</p>
+"""
+    + eq(
+        "pack-cusum",
+        "The positive CUSUM at time t is the maximum of zero and the previous "
+        "value plus the residual minus the slack; the negative CUSUM is the "
+        "minimum of zero and the previous value plus the residual plus the slack.",
+        "lg",
+        "It fires when either arm passes the trip level h. Because the statistic "
+        "is a sum rather than a sample, h is not a per-sample sigma and the "
+        "numbers are larger than that intuition suggests - the default is 20.",
+    )
     + _TABLE
     + f"""
 <p>{_WORDS[_CAUGHT].capitalize()} of {_WORDS[_TOTAL]}, every one of them with no false alarm anywhere else in

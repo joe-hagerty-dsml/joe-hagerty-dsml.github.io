@@ -376,7 +376,28 @@ measurement and leaves the cell untouched, so a sweep reading the truth arrays
 reports every instrument fault as undetectable <em>by construction</em> and calls
 it a result. Pointing the same sweep at the telemetry changed six of the nine
 answers.</p>
-<table><thead><tr><th>fault kind</th><th>channel</th><th>smallest caught</th><th>latency there</th><th>severities tried</th></tr></thead><tbody>
+
+<p>What the detector watches is a cell against its siblings &mdash; never against
+a model of the duty cycle, which would detect common-mode faults but inherit
+every error in that model, and on a drive profile those errors are larger than
+the faults worth finding:</p>
+<div class="eq lg">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/pack-residual-dark.svg">
+    <img alt="The residual of cell i at time t is its measurement minus the median across cells. It is then standardized by the median absolute deviation across cells, scaled by 1.4826, and the channel&#x27;s own baseline median is subtracted." src="../assets/math/pack-residual-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <span class="eqnote">Every term is a median, so one badly faulted cell cannot drag the baseline it is compared against. The scale is taken across cells at each step rather than along each channel's own history: the duty cycle moves every cell together, and dividing by a per-channel spread makes the statistic a function of load. The final term is what stops position in the string being mistaken for a fault.</span>
+</div>
+<p>The statistic is a two-sided CUSUM over that residual, which accumulates while
+the residual exceeds the slack <em>k</em> and decays back to zero while it does
+not:</p>
+<div class="eq lg">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/math/pack-cusum-dark.svg">
+    <img alt="The positive CUSUM at time t is the maximum of zero and the previous value plus the residual minus the slack; the negative CUSUM is the minimum of zero and the previous value plus the residual plus the slack." src="../assets/math/pack-cusum-light.svg" loading="lazy" decoding="async">
+  </picture>
+  <span class="eqnote">It fires when either arm passes the trip level h. Because the statistic is a sum rather than a sample, h is not a per-sample sigma and the numbers are larger than that intuition suggests - the default is 20.</span>
+</div><table><thead><tr><th>fault kind</th><th>channel</th><th>smallest caught</th><th>latency there</th><th>severities tried</th></tr></thead><tbody>
 <tr class="win"><td>cell resistance growth</td><td>cell voltage</td><td>2 &times; nominal</td><td>0.68 h</td><td>7</td></tr>
 <tr class="win"><td>cell capacity fade</td><td>cell voltage</td><td>0.3 of capacity</td><td>1.90 h</td><td>6</td></tr>
 <tr><td>cell self discharge</td><td>cell voltage</td><td>never</td><td>&mdash;</td><td>6</td></tr>

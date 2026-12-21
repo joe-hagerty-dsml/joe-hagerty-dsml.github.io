@@ -133,6 +133,19 @@ EQUATIONS: dict[str, str] = {
     r"\left(P_{dc}-B\right) \;+\; C\left(P_{dc}-B\right)^{2}$",
     "rte": r"$\eta_{\mathrm{AC\!-\!AC}} \;=\; \frac{E_{\mathrm{out}}}"
     r"{E_{\mathrm{in}} + E_{\mathrm{aux}} - \Delta E_{\mathrm{stored}}}$",
+    # The sibling residual, scaled across the pack at each step rather than
+    # against each channel's own history, then re-centred on the channel's
+    # own baseline so that position in the string is not mistaken for a
+    # fault. Every term here is a median: one badly faulted cell must not be
+    # allowed to move the baseline it is being compared against.
+    "pack-residual": r"$r_{i,t} \;=\; v_{i,t} - \mathrm{med}_j\,v_{j,t},"
+    r"\qquad z_{i,t} \;=\; \frac{r_{i,t} - \mathrm{med}_j\,r_{j,t}}"
+    r"{1.4826\;\mathrm{MAD}_j\,\left(r_{j,t}\right)} \;-\; b_i$",
+    # Two-sided CUSUM. The slack k is what keeps the statistic from
+    # accumulating under the null; the trip level h is not a per-sample
+    # sigma, because the statistic is a sum.
+    "pack-cusum": r"$S^{+}_{t} \;=\; \max\!\left(0,\;S^{+}_{t-1} + z_t - k\right),"
+    r"\qquad S^{-}_{t} \;=\; \min\!\left(0,\;S^{-}_{t-1} + z_t + k\right)$",
     # ---- hzrd ---------------------------------------------------------
     "conductor-temperature": r"$T_c \;=\; T_a \;+\; \frac{q_{\mathrm{in}}}"
     r"{d\left(3.6 + 2.1\,(U/d)^{0.6}\right)}$",
