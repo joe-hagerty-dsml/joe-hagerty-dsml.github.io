@@ -2254,6 +2254,11 @@ PLANT = Library(
             + note("Why not the threshold form", plant_content.TAIL_NOTE),
         ),
         Section(
+            "The energy explorer",
+            "Twelve loss terms, because one derate cannot have them",
+            plant_content.ENERGY_SECTION,
+        ),
+        Section(
             "Exactly zero",
             "The quantity a balanced solver cannot have",
             plant_content.UNBALANCED,

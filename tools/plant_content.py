@@ -10,6 +10,61 @@ twice rather than a number transcribed from one into the other.
 from __future__ import annotations
 
 PANEL = "../maps/plant-coordination-light.html"
+ENERGY_PANEL = "../maps/plant-energy-light.html"
+
+ENERGY_SECTION = (
+    r"""
+<p class="lede">A derate is a percentage, and a percentage cannot represent a
+loss that is paid when the plant generates nothing.
+<a href='""" + ENERGY_PANEL + r"""'><b>The energy explorer</b></a> runs 8,760
+hours in your browser and reports <b>twelve loss terms by cause</b>, which is
+the only way that term is visible.</p>
+
+<p>Transformer no-load loss and inverter night tare run whether the sun is up
+or not. Multiply them into a yield figure and they disappear, because the
+quantity they would multiply is zero at night. Carry them as terms and they
+are a fixed annual cost that <i>does not fall when you make the plant
+smaller</i> &mdash; which is exactly the kind of thing a sizing decision turns
+on.</p>
+
+<p>Two more distinctions the panel keeps apart. <b>Clipping is a choice</b>:
+raising the DC/AC ratio buys morning and evening energy and pays for it in
+converted power the inverter refuses. <b>Curtailment is someone else's</b>,
+and it is paid for twice &mdash; once as the energy, and again as the
+transformer losses the plant incurred carrying it before throwing it away. A
+single derate collapses both into the same number.</p>
+
+<p>And the ground cover ratio cuts both ways. A tracker backtracks harder when
+rows are closer, so packing them costs 7.3% of plane-of-array irradiance
+between 0.25 and 0.50 on this site &mdash; while putting more megawatts on the
+same land. Energy per kilowatt falls as energy per acre rises, and which one
+to optimise is a land-cost question rather than an engineering one.</p>
+
+<p><b>The browser model is validated against the library, one-sided and
+stated</b>, which is what the roadmap asked for. It never overstates delivered
+energy: across five designs and twelve terms it runs <b>0.03% low</b>, with
+the transformer no-load terms agreeing exactly.</p>
+
+<p>It was not one-sided to begin with. The first version came out <b>0.23%
+high</b>, and the fix was not a tolerance &mdash; it was three accounting bugs
+that the panel's own closure residual found and nothing else would have: night
+tare counted as a loss but never drawn from the interconnection point
+(111&nbsp;MWh), the DC present below the inverter's starting power never
+accounted at all because the tare branch short-circuited it
+(1.6&nbsp;MWh), and night-time import clamped at zero so the plant appeared to
+pay its no-load loss from nowhere (45&nbsp;kWh). A waterfall that closes to
+float precision is not a nicety; it is the only reason those were findable.</p>
+
+<p>One term is deliberately absent. The converter's <b>DC input current
+limit</b> is worth 1.1% of ideal DC and is left out rather than approximated,
+because approximating it was tried and came out 233% wrong: a current-limited
+array does not sit still, it moves up its IV curve to a higher voltage, so the
+power recovered is not the limit times the nominal voltage. Getting it right
+needs the curve at every hour, which is the expensive thing the panel ships a
+result for instead of re-deriving.</p>
+"""
+)
+
 
 PANEL_SECTION = (
     r"""
