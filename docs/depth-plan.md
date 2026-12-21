@@ -216,10 +216,17 @@ uses rather than demos written for the occasion.
 Phase 0  plat.Panel ................ done - unblocked five artifacts
 Phase 1  arb ....................... done - CAISO fetch landed here, plus mkt
 Phase 2  nodal ..................... done - reused the CAISO data entirely
-Phase 3  firm ...................... reuses CAISO, completes forecast → value
-Phase 4  filt ...................... reuses all three series, no new data
-Phase 5  pack ..................... new dataset, fully independent
+Phase 3  firm ...................... done - reconciliation, two claims reversed
+Phase 4  filt ...................... done - the tail playground, on CAISO
+Phase 5  pack ..................... done - Oxford archive, detector, explorer
 ```
+
+All six are built. What pack's phase asked for and did not get is the second
+finding: the calendar-versus-cycle split demonstrated on cycling data where
+duty genuinely varies. The Oxford archive is one profile at one temperature,
+so it cannot test that claim, and the page says so rather than implying the
+claim was checked. It needs an archive with varying duty, which is a data
+problem rather than a modeling one.
 
 ### What phases 0-2 actually cost, against the estimate
 
