@@ -2096,11 +2096,11 @@ PLANT = Library(
     standfirst="A power plant modelled from its parts \u2014 the electrical network, "
     "the equipment, the interconnection and the risk \u2014 rather than from "
     "percentages someone chose.",
-    blurb="Utility-scale generation and storage from resolved equipment: 24,796 parts, "
+    blurb="Utility-scale generation and storage from resolved equipment: 24,810 parts, "
     "conversion physics cross-checked against pvlib, a loss waterfall that closes, "
     "interconnection priced from a bill of materials, and outage duration read off a "
     "lead time.",
-    chips=["24,796 parts, 19 classes", "Cross-checked against pvlib and OpenDSS"],
+    chips=["24,810 parts, 19 classes", "Cross-checked against pvlib and OpenDSS"],
     docs=[
         ("Cost data", "docs/cost-data.md"),
         ("OpenDSS", "docs/opendss.md"),
@@ -2257,6 +2257,11 @@ PLANT = Library(
             "The energy explorer",
             "Twelve loss terms, because one derate cannot have them",
             plant_content.ENERGY_SECTION,
+        ),
+        Section(
+            "The wrong cable",
+            "Every number downstream was internally consistent",
+            plant_content.CONDUCTORS,
         ),
         Section(
             "Exactly zero",

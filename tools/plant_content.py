@@ -102,14 +102,14 @@ by importing it.</p>
 
 PARTS = (
     r"""
-<p class="lede">SAM ships fourteen equipment libraries specifying roughly
-24,000 parts to four decimal places. Not one of them carries a price, and none
-of them is connected to a network model. This library resolves a plant from
-those parts and then makes the losses, the clearing times and the capital
-fall out of what was resolved &mdash; rather than from a percentage someone
-chose.</p>
+<p class="lede">This library resolves a plant from real equipment records and
+then makes the losses, the clearing times and the capital <i>fall out of what
+was resolved</i> &mdash; rather than from a percentage someone chose. The
+parts come from the public equipment libraries: NREL SAM ships fourteen of
+them, specifying roughly 24,000 parts to four decimal places, and not one
+carries a price.</p>
 
-<p>Loaded together the catalogue is <b>24,796 parts across 19 classes</b>: the
+<p>Loaded together the catalogue is <b>24,810 parts across 19 classes</b>: the
 CEC module and inverter lists, SAM's wind turbines, SRCC-certified solar
 thermal collectors, physical trough collectors and receivers, plus
 representative transformers, conductors, switchgear, relays, instrument
@@ -440,6 +440,53 @@ TAIL_NOTE = (
     "<b>2%</b> of its independent value instead of above it. The two "
     "definitions agree on a continuous loss distribution, which is why "
     "<a href=\"rsk.html\">rsk</a>'s page carries the other one.</p>"
+)
+
+CONDUCTORS = (
+    r"""
+<p class="lede">A 600&nbsp;V cable was running on a 34.5&nbsp;kV feeder, and
+on a 1,437&nbsp;V string, for the whole of phase 2. The conductor table had
+<b>no medium-voltage records at all</b> and <b>no 2&nbsp;kV records at
+all</b> &mdash; every entry was 0.6&nbsp;kV class.</p>
+
+<p><b>The reason nothing noticed is the part worth keeping.</b> A conductor is
+asked for exactly one number by each model that touches it: resistance by the
+loss model, ampacity by the sizing model. Both are perfectly well defined on
+entirely the wrong cable, so every number downstream was internally
+consistent. Nothing in the chain <i>could</i> notice. Only a check on the
+property that neither model consults can.</p>
+
+<p>The table now carries three voltage classes for the three circuits a plant
+actually has &mdash; 600&nbsp;V building wire for the inverter's AC output,
+2&nbsp;kV PV&nbsp;Wire for the DC strings, 35&nbsp;kV cable for the
+collection feeders &mdash; and <code>Feeder.__post_init__</code> and
+<code>check_block</code> refuse a conductor rated below its circuit voltage.
+The feeder check failed <b>48 tests</b> on its first run, every one of them
+the fixture rather than the check.</p>
+
+<p>The two cases landed differently, which is the useful part:</p>
+
+<table><thead><tr><th>case</th><th>energy</th><th>what actually changed</th>
+</tr></thead><tbody>
+<tr><td>35 kV feeder</td><td>1.21% &rarr; 1.20%</td>
+<td>the reported <b>loading</b>. A segment at 440&nbsp;A reads
+<b>0.99&nbsp;pu</b> against the NEC table and <b>0.70&nbsp;pu</b> against
+IEEE&nbsp;835 &mdash; an overload alarm, or a comfortably loaded cable.</td></tr>
+<tr><td>2 kV strings</td><td>+0.03 points</td>
+<td>the <b>design</b>. PV&nbsp;Wire is rated on the 90&nbsp;&deg;C ampacity
+column, so the combiner run needs 12 parallel sets rather than 13 &mdash;
+<b>$63,720</b> of 750&nbsp;kcmil aluminium not bought.</td></tr>
+</tbody></table>
+
+<p>The medium-voltage ampacities are IEEE&nbsp;835 direct-burial figures
+rather than NEC table values, because a buried MV circuit is not governed by
+the NEC table at all: it depends on soil thermal resistivity, burial depth,
+circuit spacing and load factor. They are representative rather than
+computed &mdash; a real study solves Neher-McGrath for its own
+conditions &mdash; and every record carries its basis in
+<code>install_method</code> so the three tables cannot be compared by
+accident.</p>
+"""
 )
 
 UNBALANCED = (

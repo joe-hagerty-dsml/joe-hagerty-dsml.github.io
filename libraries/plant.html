@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>plant — plant modeling</title>
-<meta name="description" content="Utility-scale generation and storage from resolved equipment: 24,796 parts, conversion physics cross-checked against pvlib, a loss waterfall that closes, interconnection priced from a bill of materials, and outage duration read off a lead time.">
+<meta name="description" content="Utility-scale generation and storage from resolved equipment: 24,810 parts, conversion physics cross-checked against pvlib, a loss waterfall that closes, interconnection priced from a bill of materials, and outage duration read off a lead time.">
 <meta name="author" content="Joseph Hagerty">
 <link rel="canonical" href="https://joe-hagerty-dsml.github.io/libraries/plant.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="plant — plant modeling">
-<meta property="og:description" content="Utility-scale generation and storage from resolved equipment: 24,796 parts, conversion physics cross-checked against pvlib, a loss waterfall that closes, interconnection priced from a bill of materials, and outage duration read off a lead time.">
+<meta property="og:description" content="Utility-scale generation and storage from resolved equipment: 24,810 parts, conversion physics cross-checked against pvlib, a loss waterfall that closes, interconnection priced from a bill of materials, and outage duration read off a lead time.">
 <meta property="og:url" content="https://joe-hagerty-dsml.github.io/libraries/plant.html">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231f3864'/><text x='50' y='70' font-size='56' font-family='Helvetica,Arial' font-weight='bold' fill='white' text-anchor='middle'>JH</text></svg>">
@@ -57,6 +57,7 @@
           <a href="#the-outage-is-the-supply-chain">The outage is the supply chain</a>
           <a href="#the-bad-year">The bad year</a>
           <a href="#the-energy-explorer">The energy explorer</a>
+          <a href="#the-wrong-cable">The wrong cable</a>
           <a href="#exactly-zero">Exactly zero</a>
           <a href="#caveats">Caveats</a>
         </div>
@@ -83,20 +84,20 @@
   <a class="btn" href="https://github.com/joe-hagerty-dsml/plant/blob/main/docs/economics.md">Economics</a>
   <a class="btn" href="https://github.com/joe-hagerty-dsml/plant/blob/main/docs/downtime-and-risk.md">Downtime and risk</a>
 </div>
-  <div class="chips"><span class="chip">24,796 parts, 19 classes</span><span class="chip">Cross-checked against pvlib and OpenDSS</span></div>
+  <div class="chips"><span class="chip">24,810 parts, 19 classes</span><span class="chip">Cross-checked against pvlib and OpenDSS</span></div>
 </header>
 
 <section id="from-parts">
 <h2 class="sec">Losses and clearing times fall out of what was resolved</h2>
 
-<p class="lede">SAM ships fourteen equipment libraries specifying roughly
-24,000 parts to four decimal places. Not one of them carries a price, and none
-of them is connected to a network model. This library resolves a plant from
-those parts and then makes the losses, the clearing times and the capital
-fall out of what was resolved &mdash; rather than from a percentage someone
-chose.</p>
+<p class="lede">This library resolves a plant from real equipment records and
+then makes the losses, the clearing times and the capital <i>fall out of what
+was resolved</i> &mdash; rather than from a percentage someone chose. The
+parts come from the public equipment libraries: NREL SAM ships fourteen of
+them, specifying roughly 24,000 parts to four decimal places, and not one
+carries a price.</p>
 
-<p>Loaded together the catalogue is <b>24,796 parts across 19 classes</b>: the
+<p>Loaded together the catalogue is <b>24,810 parts across 19 classes</b>: the
 CEC module and inverter lists, SAM's wind turbines, SRCC-certified solar
 thermal collectors, physical trough collectors and receivers, plus
 representative transformers, conductors, switchgear, relays, instrument
@@ -563,6 +564,54 @@ array does not sit still, it moves up its IV curve to a higher voltage, so the
 power recovered is not the limit times the nominal voltage. Getting it right
 needs the curve at every hour, which is the expensive thing the panel ships a
 result for instead of re-deriving.</p>
+
+</section>
+
+<section id="the-wrong-cable">
+<h2 class="sec">Every number downstream was internally consistent</h2>
+
+<p class="lede">A 600&nbsp;V cable was running on a 34.5&nbsp;kV feeder, and
+on a 1,437&nbsp;V string, for the whole of phase 2. The conductor table had
+<b>no medium-voltage records at all</b> and <b>no 2&nbsp;kV records at
+all</b> &mdash; every entry was 0.6&nbsp;kV class.</p>
+
+<p><b>The reason nothing noticed is the part worth keeping.</b> A conductor is
+asked for exactly one number by each model that touches it: resistance by the
+loss model, ampacity by the sizing model. Both are perfectly well defined on
+entirely the wrong cable, so every number downstream was internally
+consistent. Nothing in the chain <i>could</i> notice. Only a check on the
+property that neither model consults can.</p>
+
+<p>The table now carries three voltage classes for the three circuits a plant
+actually has &mdash; 600&nbsp;V building wire for the inverter's AC output,
+2&nbsp;kV PV&nbsp;Wire for the DC strings, 35&nbsp;kV cable for the
+collection feeders &mdash; and <code>Feeder.__post_init__</code> and
+<code>check_block</code> refuse a conductor rated below its circuit voltage.
+The feeder check failed <b>48 tests</b> on its first run, every one of them
+the fixture rather than the check.</p>
+
+<p>The two cases landed differently, which is the useful part:</p>
+
+<table><thead><tr><th>case</th><th>energy</th><th>what actually changed</th>
+</tr></thead><tbody>
+<tr><td>35 kV feeder</td><td>1.21% &rarr; 1.20%</td>
+<td>the reported <b>loading</b>. A segment at 440&nbsp;A reads
+<b>0.99&nbsp;pu</b> against the NEC table and <b>0.70&nbsp;pu</b> against
+IEEE&nbsp;835 &mdash; an overload alarm, or a comfortably loaded cable.</td></tr>
+<tr><td>2 kV strings</td><td>+0.03 points</td>
+<td>the <b>design</b>. PV&nbsp;Wire is rated on the 90&nbsp;&deg;C ampacity
+column, so the combiner run needs 12 parallel sets rather than 13 &mdash;
+<b>$63,720</b> of 750&nbsp;kcmil aluminium not bought.</td></tr>
+</tbody></table>
+
+<p>The medium-voltage ampacities are IEEE&nbsp;835 direct-burial figures
+rather than NEC table values, because a buried MV circuit is not governed by
+the NEC table at all: it depends on soil thermal resistivity, burial depth,
+circuit spacing and load factor. They are representative rather than
+computed &mdash; a real study solves Neher-McGrath for its own
+conditions &mdash; and every record carries its basis in
+<code>install_method</code> so the three tables cannot be compared by
+accident.</p>
 
 </section>
 
