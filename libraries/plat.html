@@ -44,6 +44,8 @@
           <a href="#the-bottleneck">The bottleneck</a>
           <a href="#color">Color</a>
           <a href="#space-time-cubes">Space-time cubes</a>
+          <a href="#compute">Compute</a>
+          <a href="#the-figure-kit">The figure kit</a>
           <a href="#honesty">Honesty</a>
         </div>
       </li>
@@ -330,6 +332,112 @@ so a steep camera angle can show a lower slice through an upper one. There is no
 fallback, because a cube is a three-dimensional object and the Leaflet path has no
 altitude at all. And the altitude axis is a display quantity rather than a measurement,
 which is why every step is labeled with its own time value rather than its height.</p>
+
+</section>
+
+<section id="compute">
+<h2 class="sec">Ship the model, not a picture of it</h2>
+
+<p class="lede">A figure is an author's answer at the author's parameters. The reader who
+wants a different threshold, a different fold, a different trip level has to take the
+author's word for what would happen &mdash; and the author's word is exactly what is
+being argued about.</p>
+
+<p><code>Compute</code> is the answer to that: a panel carries its data, a set of declared
+parameters, and the model itself as source. Move a control and the model re-runs in the
+page. Seven panels across six of these library pages now work that way, carrying
+<b>forty-eight parameters</b> between them &mdash; a dispatch optimizer, a rolling-origin
+forecast evaluation, an extreme-value fit, a fault detector, a plant energy balance, a
+protection coordination study, and a copula-based portfolio risk model.</p>
+
+<p>Every parameter arrives at the model as a number. A discrete control sends the index of
+its choice rather than its label, because a parameter that arrives as a string invites a
+typo nobody catches until a reader has already drawn a conclusion from a silently ignored
+branch. <code>Param.multi</code> is the one shape that cannot be a single number and is
+one anyway: it draws its choices as independent toggles and sends a bitmask, so that a set
+is still a row of numbers and the hash that restores a view does not need a special case
+for one parameter that is secretly an array.</p>
+
+<h3>A re-implementation is a liability unless it is checked</h3>
+
+<p>The page has no server, so each of these ships a JavaScript re-implementation of
+arithmetic that already exists in Python. That is a straightforwardly dangerous thing to
+do. A re-implementation that is almost right is worse than no panel at all, because it
+publishes a number the library would not agree with, under the library's name.</p>
+
+<p>So every one of them is crosschecked against the library it re-implements, and the
+agreement is published rather than assumed:</p>
+
+<table><thead><tr><th>panel</th><th>what is compared</th>
+<th>agreement</th></tr></thead><tbody>
+<tr><td>filt &mdash; tail fitting</td><td>12 generalized Pareto fits</td>
+<td>likelihood to 6&times;10<sup>&minus;16</sup>, interval endpoints to 6&times;10<sup>&minus;6</sup></td></tr>
+<tr class="win"><td>pack &mdash; fault detection</td><td>220 detections at five tunings</td>
+<td><b>exact</b>, 0 differ</td></tr>
+<tr><td>nodal &mdash; forecast scoring</td><td>three models, rolling origin</td>
+<td>0.10&ndash;0.21%, and inside the seed spread for the stochastic one</td></tr>
+<tr><td>plant &mdash; energy balance</td><td>every loss term</td>
+<td>transformer no-load terms exact</td></tr>
+<tr><td>arb, plant &mdash; dispatch, protection</td><td>engine against library</td>
+<td>checked on every build</td></tr>
+</tbody></table>
+
+<p>The one that justifies the whole practice is pack's. The browser engine and the library
+agree on all 220 detections exactly rather than approximately, which is not luck: the
+statistic is a sequential loop over the same float64 values in the same order, with no
+reduction whose associativity could differ. Where a quantity <em>is</em> order-dependent
+the agreement is quoted as a number instead, and nodal's is quoted against its own seed
+spread, because a stochastic model that matched to six digits would mean the seed had been
+fixed rather than the model reproduced.</p>
+
+<p>And one of them found a bug in the library rather than in the port. filt's
+maximum-likelihood fit was returning points outside the support of its own likelihood on
+two of twelve fits, and the disagreement is what exposed it; the JavaScript was right
+about both. That is the argument for the practice stated as plainly as it can be: a second
+implementation is a test the first cannot write for itself.</p>
+
+</section>
+
+<section id="the-figure-kit">
+<h2 class="sec">A declarative spec fails quietly, so it gets exercised</h2>
+
+<p>Panels draw into a small canvas kit rather than a charting library: nine figure kinds
+&mdash; curve, bars, waterfall, lorenz, matrix, surface, and three for copulas &mdash; each
+a function from a plain object to a canvas. Seven of the nine are in use across the site.
+The other three &mdash; a copula panel, its drill-down, and a three-peril scatter &mdash;
+were written for the risk work, which in the end draws its dependence structure with a
+surface and a matrix instead. Worth saying rather than carrying them as though they were
+load-bearing.</p>
+
+<p>The kit is small on purpose, but the reason it needs testing is not its size. It is that
+<b>a declarative figure spec has a failure mode a computation does not</b>. Code that is
+wrong throws. A spec that is wrong is handed to a renderer that reads the fields it knows
+and ignores the rest, so the page builds, deploys and serves perfectly, and the only
+report is a blank space in a browser nobody opened during the build.</p>
+
+<p>That is not hypothetical. Both of these survived being written and read, and only a
+checker found either:</p>
+
+<ul>
+<li>A panel's figures were written under a <code>figures:</code> key, beside the
+<code>rows:</code> the renderer actually reads. <b>Every chart in it would have been
+absent</b>, under four sections of prose describing figures that were not there. Caught
+before it shipped, by the checker written in the same sitting.</li>
+<li>Another asked for a figure kind called <code>bar</code>, which the kit does not
+define, and handed it data shaped for a <code>curve</code> &mdash; two independent errors
+in one spec, with no symptom between them. That one <em>had</em> shipped, and had been
+served as a published page with a blank where its chart belonged.</li>
+</ul>
+
+<p>So each panel has a checker that runs <code>platCompute</code> across its parameter
+space and feeds every figure spec it emits to the kit's own <code>DRAW</code> function
+against a stub canvas, failing on a throw, on an unknown kind, and on a figure that
+returns cleanly having drawn nothing. Across the site that is <b>285 parameter sets and
+1,040 figures</b> on every run.</p>
+
+<p>The kit those checkers use is lifted out of the plat module at check time rather than
+vendored beside them. A vendored copy drifts, and a checker that passes against a stale
+copy of the renderer is a checker that has stopped checking the thing it is named after.</p>
 
 </section>
 

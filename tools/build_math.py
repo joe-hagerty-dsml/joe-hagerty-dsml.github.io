@@ -134,7 +134,7 @@ EQUATIONS: dict[str, str] = {
     "rte": r"$\eta_{\mathrm{AC\!-\!AC}} \;=\; \frac{E_{\mathrm{out}}}"
     r"{E_{\mathrm{in}} + E_{\mathrm{aux}} - \Delta E_{\mathrm{stored}}}$",
     # The sibling residual, scaled across the pack at each step rather than
-    # against each channel's own history, then re-centred on the channel's
+    # against each channel's own history, then re-centered on the channel's
     # own baseline so that position in the string is not mistaken for a
     # fault. Every term here is a median: one badly faulted cell must not be
     # allowed to move the baseline it is being compared against.

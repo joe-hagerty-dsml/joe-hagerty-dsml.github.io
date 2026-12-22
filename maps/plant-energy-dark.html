@@ -476,14 +476,20 @@ function platCompute(ctx, params) {
       ["ideal DC", dcGwh.toFixed(3) + " GWh"],
       ["delivered at POI", netGwh.toFixed(3) + " GWh"],
       ["closure residual", (out.residual / 1e3).toFixed(6) + " kWh"],
+      // The kit draws `bars` from a `bars` array of {value}, not from the
+      // `series`/`pts` shape a curve takes. This asked for `bar`, which the
+      // kit does not define, with curve-shaped data - so it drew nothing at
+      // all and reported no error, which is the failure mode a figure spec
+      // has and a compute does not.
       ["", "", {
-        fig: "bar", title: "loss by cause (% of ideal DC)", height: 200,
+        fig: "bars", title: "loss by cause (% of ideal DC)", height: 200,
         data: {
-          series: [{
-            name: "loss",
-            pts: causes.map(([label, watts]) => [label, 100 * watts / t.ideal_dc]),
-          }],
-          ylab: "% of ideal DC",
+          bars: causes.map(([, watts]) => ({value: 100 * watts / t.ideal_dc})),
+          tickLo: causes.length ? causes[0][0] : "",
+          tickHi: causes.length ? causes[causes.length - 1][0] : "",
+          fmt: v => v.toFixed(1) + "%",
+          foot: "Ordered as the rows above: "
+            + causes.map(([label]) => label).join(", ") + ".",
         },
       }],
     ],
